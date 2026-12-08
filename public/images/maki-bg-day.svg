@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <!-- Soft pastel periwinkle & ice-blue daylight room gradient matching Maki Cat avatar -->
+    <linearGradient id="roomWallDay" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c9dcff"/>
+      <stop offset="38%" stop-color="#e3eeff"/>
+      <stop offset="72%" stop-color="#eef5ff"/>
+      <stop offset="100%" stop-color="#d2e2ff"/>
+    </linearGradient>
+    <linearGradient id="windowSkyDay" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#7ca7ff"/>
+      <stop offset="42%" stop-color="#b7d4ff"/>
+      <stop offset="78%" stop-color="#e5f2ff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <radialGradient id="windowBloomDay" cx="84%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#dbeafe" stop-opacity="0.58"/>
+      <stop offset="70%" stop-color="#a5b4fc" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shelfGradDay" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8ca8e8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#b7cdfa" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="lightShaftDay" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52"/>
+      <stop offset="60%" stop-color="#e0eeff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="softBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="deepBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Base pastel periwinkle room backdrop -->
+  <rect width="1920" height="1080" fill="url(#roomWallDay)"/>
+
+  <!-- Left background depth-of-field bookshelf & cozy cat plushie (matching avatar left corner) -->
+  <g filter="url(#softBlur)" opacity="0.72">
+    <rect x="-20" y="0" width="380" height="1080" fill="url(#shelfGradDay)"/>
+    <!-- Shelf tiers -->
+    <rect x="0" y="250" width="350" height="22" rx="6" fill="#7c9ae0" opacity="0.55"/>
+    <rect x="0" y="545" width="365" height="24" rx="6" fill="#7c9ae0" opacity="0.55"/>
+    <rect x="0" y="835" width="380" height="26" rx="6" fill="#7c9ae0" opacity="0.5"/>
+    <!-- Pastel books on top shelf -->
+    <rect x="35" y="130" width="34" height="120" rx="5" fill="#93b4f6"/>
+    <rect x="76" y="148" width="28" height="102" rx="5" fill="#b4c8fa"/>
+    <rect x="112" y="122" width="38" height="128" rx="5" fill="#7d9ee8"/>
+    <rect x="158" y="152" width="30" height="98" rx="5" fill="#dbe7ff"/>
+    <!-- Cute white chibi cat figurine on top shelf -->
+    <g transform="translate(245, 200)">
+      <ellipse cx="0" cy="24" rx="28" ry="26" fill="#ffffff"/>
+      <circle cx="0" cy="-8" r="24" fill="#ffffff"/>
+      <polygon points="-20,-22 -14,-44 -2,-26" fill="#ffffff"/>
+      <polygon points="20,-22 14,-44 2,-26" fill="#ffffff"/>
+      <circle cx="-8" cy="-10" r="2.8" fill="#4f6bb8"/>
+      <circle cx="8" cy="-10" r="2.8" fill="#4f6bb8"/>
+    </g>
+    <!-- Fluffy round white cat plushie on middle shelf -->
+    <g transform="translate(155, 470)">
+      <ellipse cx="0" cy="22" rx="74" ry="58" fill="#ffffff"/>
+      <polygon points="-58,-12 -46,-54 -14,-26" fill="#ffffff"/>
+      <polygon points="58,-12 46,-54 14,-26" fill="#ffffff"/>
+      <polygon points="-50,-16 -43,-42 -22,-25" fill="#dbeafe"/>
+      <polygon points="50,-16 43,-42 22,-25" fill="#dbeafe"/>
+      <circle cx="-24" cy="14" r="5" fill="#4a5f9e"/>
+      <circle cx="24" cy="14" r="5" fill="#4a5f9e"/>
+      <ellipse cx="-38" cy="26" rx="10" ry="5" fill="#fbcfe8" opacity="0.65"/>
+      <ellipse cx="38" cy="26" rx="10" ry="5" fill="#fbcfe8" opacity="0.65"/>
+      <path d="M-6 22 Q0 28 6 22" stroke="#4a5f9e" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <!-- Cozy blue storage box -->
+    <rect x="40" y="610" width="240" height="225" rx="22" fill="#8faef0" opacity="0.55"/>
+    <rect x="75" y="655" width="170" height="145" rx="16" fill="#bfd4ff" opacity="0.55"/>
+  </g>
+
+  <!-- Right tall sunlit anime winter window (matching avatar right window) -->
+  <g transform="translate(1335, 36)">
+    <!-- Outer window frame -->
+    <rect x="0" y="0" width="560" height="860" rx="26" fill="url(#windowSkyDay)" stroke="#eef4ff" stroke-width="18"/>
+    <!-- Distant snowy skyline & sunlit foliage silhouettes -->
+    <g filter="url(#softBlur)">
+      <rect x="30" y="540" width="95" height="295" rx="8" fill="#99b9f5" opacity="0.5"/>
+      <rect x="145" y="480" width="110" height="355" rx="8" fill="#88aaf0" opacity="0.45"/>
+      <rect x="285" y="520" width="125" height="315" rx="8" fill="#9fbef8" opacity="0.45"/>
+      <!-- Soft anime tree canopy clouds outside window -->
+      <circle cx="110" cy="250" r="105" fill="#ffffff" opacity="0.72"/>
+      <circle cx="250" cy="210" r="130" fill="#e0efff" opacity="0.68"/>
+      <circle cx="430" cy="280" r="125" fill="#ffffff" opacity="0.75"/>
+      <circle cx="380" cy="430" r="95" fill="#bfd9ff" opacity="0.52"/>
+    </g>
+    <!-- Glowing sun / window bokeh -->
+    <circle cx="340" cy="230" r="145" fill="#ffffff" opacity="0.55" filter="url(#deepBlur)"/>
+    <!-- Window mullions -->
+    <line x1="280" y1="0" x2="280" y2="860" stroke="#f8fbff" stroke-width="16" opacity="0.92"/>
+    <line x1="0" y1="360" x2="560" y2="360" stroke="#f8fbff" stroke-width="14" opacity="0.92"/>
+    <line x1="0" y1="680" x2="560" y2="680" stroke="#f8fbff" stroke-width="12" opacity="0.88"/>
+    <!-- Sheer fluttering white curtain on left side of window -->
+    <path d="M-25 -20 Q110 220 55 520 T120 960 L-60 960 Z" fill="#ffffff" opacity="0.58" filter="url(#softBlur)"/>
+    <!-- Windowsill -->
+    <rect x="-35" y="845" width="625" height="34" rx="12" fill="#e2ecff" stroke="#ffffff" stroke-width="4"/>
+  </g>
+
+  <!-- Diagonal luminous window sunbeams across room -->
+  <path d="M1380 40 L420 1080 L1080 1080 L1890 260 Z" fill="url(#lightShaftDay)"/>
+  <path d="M1600 0 L760 1080 L1240 1080 L1920 340 Z" fill="url(#lightShaftDay)" opacity="0.7"/>
+  <rect width="1920" height="1080" fill="url(#windowBloomDay)"/>
+
+  <!-- Dreamy floating bokeh light circles -->
+  <g fill="#ffffff" opacity="0.52" filter="url(#softBlur)">
+    <circle cx="520" cy="210" r="46"/>
+    <circle cx="880" cy="145" r="28"/>
+    <circle cx="1180" cy="310" r="54"/>
+    <circle cx="1510" cy="520" r="38"/>
+    <circle cx="640" cy="790" r="62"/>
+    <circle cx="1290" cy="840" r="42"/>
+  </g>
+
+  <!-- Signature Maki Cat glowing white doodle accents (subtle edges so UI stays crisp) -->
+  <g filter="url(#neonGlow)" opacity="0.82">
+    <!-- Left glowing hand-drawn heart -->
+    <path d="M210 300 C196 276, 158 282, 162 310 C166 336, 210 358, 210 358 C210 358, 254 336, 258 310 C262 282, 224 276, 210 300 Z" stroke="#ffffff" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    <!-- Right glowing hand-drawn heart -->
+    <path d="M1730 165 C1718 145, 1686 150, 1690 174 C1694 196, 1730 214, 1730 214 C1730 214, 1766 196, 1770 174 C1774 150, 1742 145, 1730 165 Z" stroke="#ffffff" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    <!-- Glowing cute cat paw print top-right -->
+    <g transform="translate(1785, 345) rotate(12)" fill="#ffffff">
+      <ellipse cx="0" cy="12" rx="18" ry="13"/>
+      <circle cx="-18" cy="-8" r="7"/>
+      <circle cx="-6" cy="-16" r="7.5"/>
+      <circle cx="8" cy="-16" r="7.5"/>
+      <circle cx="19" cy="-7" r="7"/>
+    </g>
+    <!-- Glowing cute cat paw print bottom-left -->
+    <g transform="translate(195, 725) rotate(-14)" fill="#ffffff" opacity="0.72">
+      <ellipse cx="0" cy="10" rx="14" ry="10"/>
+      <circle cx="-14" cy="-6" r="5.5"/>
+      <circle cx="-4" cy="-13" r="6"/>
+      <circle cx="7" cy="-13" r="6"/>
+      <circle cx="15" cy="-5" r="5.5"/>
+    </g>
+    <!-- Four-point anime sparkles -->
+    <path d="M1615 260 L1621 276 L1637 282 L1621 288 L1615 304 L1609 288 L1593 282 L1609 276 Z" fill="#ffffff"/>
+    <path d="M320 210 L324 222 L336 226 L324 230 L320 242 L316 230 L304 226 L316 222 Z" fill="#ffffff"/>
+    <path d="M1480 680 L1485 694 L1499 699 L1485 704 L1480 718 L1475 704 L1461 699 L1475 694 Z" fill="#ffffff"/>
+  </g>
+</svg>

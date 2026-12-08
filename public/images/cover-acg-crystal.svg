@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="acgBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#082f49"/>
+      <stop offset="50%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#67e8f9"/>
+    </linearGradient>
+    <linearGradient id="crystal1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#acgBg)"/>
+  <circle cx="600" cy="338" r="245" fill="#ffffff" opacity="0.08"/>
+  <circle cx="600" cy="338" r="185" stroke="#bae6fd" stroke-width="2" stroke-dasharray="10 10" opacity="0.5"/>
+
+  <!-- Floating Ice Crystals -->
+  <polygon points="240,120 295,250 240,380 185,250" fill="url(#crystal1)" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="955,145 1020,295 955,445 890,295" fill="url(#crystal1)" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="355,410 390,490 355,570 320,490" fill="url(#crystal1)" opacity="0.75"/>
+
+  <!-- Central Glass Vinyl Disc -->
+  <g transform="translate(600, 338)">
+    <circle r="142" fill="#0f172a" stroke="#7dd3fc" stroke-width="4"/>
+    <circle r="118" stroke="#38bdf8" stroke-width="1.5" opacity="0.45"/>
+    <circle r="96" stroke="#bae6fd" stroke-width="1.5" opacity="0.35"/>
+    <circle r="72" stroke="#38bdf8" stroke-width="1.5" opacity="0.45"/>
+    <circle r="48" fill="url(#crystal1)"/>
+    <circle r="12" fill="#0f172a" stroke="#ffffff" stroke-width="3"/>
+    <!-- 6-point snowflake emblem -->
+    <g stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+      <line x1="0" y1="-34" x2="0" y2="34"/>
+      <line x1="-29" y1="-17" x2="29" y2="17"/>
+      <line x1="-29" y1="17" x2="29" y2="-17"/>
+    </g>
+  </g>
+
+  <!-- Sparkles -->
+  <g fill="#ffffff" opacity="0.9">
+    <path d="M440 135 L446 150 L461 156 L446 162 L440 177 L434 162 L419 156 L434 150 Z"/>
+    <path d="M790 480 L795 492 L807 497 L795 502 L790 514 L785 502 L773 497 L785 492 Z"/>
+    <circle cx="515" cy="540" r="6"/><circle cx="725" cy="145" r="5"/><circle cx="145" cy="500" r="5"/>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="dusk" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0b1e47"/>
+      <stop offset="48%" stop-color="#1e40af"/>
+      <stop offset="82%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="30%" stop-color="#7dd3fc" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#dusk)"/>
+
+  <!-- Aurora ribbon -->
+  <path d="M-40 180 Q280 70 590 165 T1240 120 L1240 250 Q860 285 570 215 T-40 270 Z" fill="#67e8f9" opacity="0.22"/>
+
+  <!-- Snowy rooftops & Japanese town silhouettes -->
+  <path d="M0 445 L140 380 L280 420 L420 365 L520 425 L680 390 L835 340 L995 405 L1200 355 L1200 675 L0 675 Z" fill="#0f2552"/>
+  <path d="M0 510 L1200 510 L1200 675 L0 675 Z" fill="#e0f2fe"/>
+  <path d="M460 510 L740 510 L960 675 L240 675 Z" fill="#bae6fd"/>
+  <path d="M565 510 L635 510 L710 675 L490 675 Z" fill="#ffffff" opacity="0.55"/>
+
+  <!-- Power lines (iconic anime slice-of-life detail) -->
+  <path d="M0 155 Q580 265 1200 185" stroke="#0c1b3a" stroke-width="2.5" opacity="0.7" fill="none"/>
+  <path d="M0 190 Q600 295 1200 225" stroke="#0c1b3a" stroke-width="2" opacity="0.55" fill="none"/>
+
+  <!-- Glowing Streetlamp -->
+  <line x1="255" y1="220" x2="255" y2="575" stroke="#0f172a" stroke-width="10"/>
+  <path d="M255 225 Q295 215 320 245" stroke="#0f172a" stroke-width="8" fill="none"/>
+  <circle cx="320" cy="256" r="115" fill="url(#lampGlow)"/>
+  <circle cx="320" cy="256" r="14" fill="#ffffff"/>
+
+  <!-- Warm convenience store glow in distance -->
+  <rect x="855" y="438" width="160" height="72" rx="6" fill="#fef9c3" opacity="0.88"/>
+  <rect x="855" y="426" width="160" height="14" fill="#38bdf8"/>
+
+  <!-- Snowflakes -->
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="135" cy="115" r="5"/><circle cx="430" cy="95" r="6"/><circle cx="780" cy="135" r="4"/>
+    <circle cx="965" cy="88" r="6"/><circle cx="1095" cy="195" r="5"/><circle cx="620" cy="235" r="5"/>
+    <circle cx="380" cy="335" r="4"/><circle cx="885" cy="275" r="5"/><circle cx="160" cy="390" r="6"/>
+  </g>
+</svg>

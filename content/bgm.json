@@ -1,0 +1,50 @@
+[
+  {
+    "id": "crystal-snowfall",
+    "title": "雪之华 · Crystal Music Box",
+    "artist": "Maki Ambient Synth",
+    "duration": "03:24",
+    "cover": "/images/cover-acg-crystal.svg",
+    "audioUrl": "",
+    "bpm": 74,
+    "scale": [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66],
+    "chords": [
+      [261.63, 329.63, 392.0, 493.88],
+      [220.0, 261.63, 329.63, 392.0],
+      [174.61, 220.0, 261.63, 329.63],
+      [196.0, 246.94, 293.66, 392.0]
+    ]
+  },
+  {
+    "id": "aurora-lullaby",
+    "title": "极光夜曲 · Glacier Nocturne",
+    "artist": "Snowfield Lo-Fi",
+    "duration": "04:08",
+    "cover": "/images/cover-snow-street.svg",
+    "audioUrl": "",
+    "bpm": 66,
+    "scale": [440.0, 493.88, 523.25, 659.25, 783.99, 880.0, 987.77],
+    "chords": [
+      [220.0, 261.63, 329.63, 440.0],
+      [174.61, 220.0, 261.63, 349.23],
+      [261.63, 329.63, 392.0, 523.25],
+      [196.0, 246.94, 293.66, 392.0]
+    ]
+  },
+  {
+    "id": "winter-window",
+    "title": "窗边的热可可 · Blue Hour",
+    "artist": "KyoAni Café Mood",
+    "duration": "02:56",
+    "cover": "/images/cover-winter-desk.svg",
+    "audioUrl": "",
+    "bpm": 82,
+    "scale": [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66],
+    "chords": [
+      [293.66, 369.99, 440.0, 554.37],
+      [246.94, 293.66, 369.99, 440.0],
+      [196.0, 246.94, 293.66, 369.99],
+      [220.0, 277.18, 329.63, 440.0]
+    ]
+  }
+]

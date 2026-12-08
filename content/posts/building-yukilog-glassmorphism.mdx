@@ -1,0 +1,71 @@
+---
+title: "Maki Cat の小破站建站手记：用 Next.js 15 与 Tailwind CSS 4 打造冰蓝毛玻璃小破站"
+date: "2026-12-08"
+summary: "记录从零搭建这座二次元冰雪小屋的架构思考：如何把 Next.js 15 App Router、React 19、Tailwind CSS 4 极致毛玻璃质感与 GitHub / R2 云存储融为一体。"
+category: "架构与设计"
+cover: "/uploads/20261208-img_1765-d1251577.png"
+covers:
+  - "/uploads/20261208-img_1765-d1251577.png"
+  - "/uploads/20261208-img_2207-74379eb5.jpg"
+  - "/uploads/20261208-img_0336-41fca339.jpg"
+mood: "❄️ 初雪落成"
+featured: true
+tags:
+  - "Next.js 15"
+  - "Tailwind CSS 4"
+  - "毛玻璃UI"
+  - "全栈架构"
+---
+一直想给自己搭一个真正属于冬天的精神自留地——不是千篇一律的极简黑白模板，而是一打开就仿佛推开一扇结着薄霜的玻璃窗，窗外有缓缓飘落的六角雪花，空气里是清冽的冰蓝色光影。
+
+今天，**Maki Cat の小破站** 终于落成了。这篇文章用来记录它的技术选型与视觉打磨细节。
+
+## 为什么选择 Git MDX + 云对象存储架构
+
+个人生活博客最重要的不是堆砌复杂的数据库表，而是**长期可维护、零迁移成本、写作无阻力**。因此我采用了如下分层方案：
+
+| 模块 | 选型方案 | 核心收益 |
+| --- | --- | --- |
+| 前端框架 | Next.js 15 (App Router) + React 19 | 服务端组件零额外 JS 负担，极佳 SEO 与首屏速度 |
+| 样式体系 | Tailwind CSS 4 (`@theme` + `@custom-variant`) | 原子化开发效率 + 自定义冰晶双主题毛玻璃变量 |
+| 文章内容 | Git 仓库 MDX + `gray-matter` + Shiki | 天然 Git 版本控制，写作即代码，支持自定义交互组件 |
+| 图片媒体 | S3 / Cloudflare R2 兼容图床（本地自动降级） | 免流量费 CDN 加速，写作台拖拽即传 |
+| 在线发布 | GitHub Contents API | 无需打开本地 IDE，在 `/studio` 网页端即可提交推送 |
+
+<IceCallout title="架构设计小贴士" type="tip">
+  在本地开发时，即使尚未配置 <code>GITHUB_TOKEN</code> 或 <code>S3_BUCKET</code>，写作台也会自动降级写入本地 <code>content/</code> 与 <code>public/uploads/</code> 目录，保证开箱即用。
+</IceCallout>
+
+## 极致毛玻璃（Glassmorphism）的三个光学秘诀
+
+很多毛玻璃设计看起来发灰发脏，核心原因在于只写了 `backdrop-blur`，而忽略了真实冰晶玻璃的**折射与高光层次**：
+
+1. **高饱和度背板滤镜**：搭配 `backdrop-filter: blur(22px) saturate(185%)`，让背景中的冰蓝极光与云层色彩透出晶莹感。
+2. **双层高光描边**：顶部 1px 使用极亮的纯白或浅冰蓝 `inset 0 1px 0`，模拟来自天空的边缘漫反射；底部使用极淡的折射阴影。
+3. **昼夜双主题独立调色**：在「冰晶雪昼」下使用高透乳白冰雾；在「极光雪夜」下切换为深海蓝晶玻璃，避免刺眼泛白。
+
+```css
+.ice-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 12px 40px -10px rgba(14, 116, 198, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+```
+
+## 交互式 Canvas 飘雪与性能权衡
+
+为了不让全屏雪花动画拖慢页面帧率，雪花引擎做了三点克制的设计：
+
+- **双形态粒子**：80% 为柔和虚焦雪点，20% 绘制精致六角冰晶旋转飘落；
+- **鼠标微风视差**：根据指针水平位置施加极轻的风场偏移，让雪花似乎能感受到你的视线；
+- **尊重无障碍偏好**：自动读取 `prefers-reduced-motion`，同时顶部导航栏支持一键切换「轻雪 / 暴雪 / 静止」。
+
+<AnimeQuote author="紫罗兰永恒花园" work="Violet Evergarden">
+  如果雪花落下有声音，那一定是时光在轻轻替我们收藏那些闪闪发光的瞬间。
+</AnimeQuote>
+
+愿这座雪境小屋，能陪我稳稳记下未来的每一个春夏秋冬。

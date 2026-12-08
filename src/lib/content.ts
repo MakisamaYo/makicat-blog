@@ -1,0 +1,331 @@
+import fs from "fs";
+import path from "path";
+import matter from "gray-matter";
+
+export interface TocHeading {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+export interface PostMeta {
+  slug: string;
+  title: string;
+  date: string;
+  summary: string;
+  category: string;
+  tags: string[];
+  cover: string;
+  covers: string[];
+  featured?: boolean;
+  mood?: string;
+  readingTime: number;
+  wordCount: number;
+}
+
+export interface PostDetail extends PostMeta {
+  content: string;
+  headings: TocHeading[];
+}
+
+export interface MomentItem {
+  id: string;
+  date: string;
+  content: string;
+  mood: string;
+  location?: string;
+  weather?: string;
+  tags: string[];
+  images?: string[];
+  likes: number;
+}
+
+export interface AcgItem {
+  id: string;
+  title: string;
+  originalTitle?: string;
+  kind: "anime" | "game" | "music";
+  status: "watching" | "completed" | "wishlist";
+  rating: number;
+  progress: string;
+  progressPercent: number;
+  cover: string;
+  comment: string;
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface FriendLink {
+  id: string;
+  name: string;
+  url: string;
+  avatar: string;
+  desc: string;
+  tag: string;
+}
+
+export interface BgmTrackItem {
+  id: string;
+  title: string;
+  artist: string;
+  cover: string;
+  audioUrl?: string;
+  duration?: string;
+  bpm?: number;
+  scale?: number[];
+  chords?: number[][];
+}
+
+const CONTENT_DIR = path.join(process.cwd(), "content");
+const POSTS_DIR = path.join(CONTENT_DIR, "posts");
+const MOMENTS_FILE = path.join(CONTENT_DIR, "moments.json");
+const ACG_FILE = path.join(CONTENT_DIR, "acg.json");
+const FRIENDS_FILE = path.join(CONTENT_DIR, "friends.json");
+const BGM_FILE = path.join(CONTENT_DIR, "bgm.json");
+
+export function slugifyHeading(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[`*_~[\]()]/g, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
+function calculateStats(markdown: string): { wordCount: number; readingTime: number } {
+  const plain = markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[#*_>`~[\]()!-]/g, " ");
+  const cjkChars = (plain.match(/[\u4e00-\u9fff\u3040-\u30ff]/g) || []).length;
+  const latinWords = (plain.replace(/[\u4e00-\u9fff\u3040-\u30ff]/g, " ").match(/[A-Za-z0-9]+/g) || []).length;
+  const wordCount = cjkChars + latinWords;
+  const readingTime = Math.max(1, Math.ceil(wordCount / 360));
+  return { wordCount, readingTime };
+}
+
+export function extractHeadings(markdown: string): TocHeading[] {
+  const headings: TocHeading[] = [];
+  const lines = markdown.split(/\r?\n/);
+  let inCodeBlock = false;
+  const seen = new Map<string, number>();
+
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      inCodeBlock = !inCodeBlock;
+      continue;
+    }
+    if (inCodeBlock) continue;
+
+    const match = line.match(/^(#{2,3})\s+(.+)$/);
+    if (!match) continue;
+
+    const level = match[1].length as 2 | 3;
+    const rawText = match[2].replace(/\s+#*$/, "").trim();
+    const baseId = slugifyHeading(rawText) || "section";
+    const count = seen.get(baseId) ?? 0;
+    seen.set(baseId, count + 1);
+    const id = count === 0 ? baseId : `${baseId}-${count}`;
+
+    headings.push({ id, text: rawText, level });
+  }
+  return headings;
+}
+
+function extractPostCovers(data: Record<string, unknown>): {
+  cover: string;
+  covers: string[];
+} {
+  const rawCovers = Array.isArray(data.covers)
+    ? data.covers.map((c) => String(c || "").trim()).filter(Boolean)
+    : [];
+  const primary = String(data.cover || "").trim();
+
+  const merged: string[] = [];
+  if (rawCovers.length > 0) {
+    for (const c of rawCovers) {
+      if (!merged.includes(c)) merged.push(c);
+    }
+    if (primary && !merged.includes(primary)) {
+      merged.unshift(primary);
+    }
+  } else if (primary) {
+    merged.push(primary);
+  } else {
+    merged.push("/images/cover-winter-desk.svg");
+  }
+
+  return {
+    cover: merged[0],
+    covers: merged,
+  };
+}
+
+export function getAllPosts(): PostMeta[] {
+  if (!fs.existsSync(POSTS_DIR)) return [];
+  const files = fs
+    .readdirSync(POSTS_DIR)
+    .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+
+  const posts = files.map((file) => {
+    const slug = file.replace(/\.(mdx|md)$/, "");
+    const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
+    const { data, content } = matter(raw);
+    const stats = calculateStats(content);
+    const { cover, covers } = extractPostCovers(data);
+
+    return {
+      slug,
+      title: String(data.title || slug),
+      date: String(data.date || "2026-12-01"),
+      summary: String(data.summary || ""),
+      category: String(data.category || "生活随笔"),
+      tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+      cover,
+      covers,
+      featured: Boolean(data.featured),
+      mood: data.mood ? String(data.mood) : undefined,
+      readingTime: stats.readingTime,
+      wordCount: stats.wordCount,
+    } satisfies PostMeta;
+  });
+
+  return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export function getPostBySlug(slug: string): PostDetail | null {
+  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
+  const mdxPath = path.join(POSTS_DIR, `${safeSlug}.mdx`);
+  const mdPath = path.join(POSTS_DIR, `${safeSlug}.md`);
+  const fullPath = fs.existsSync(mdxPath)
+    ? mdxPath
+    : fs.existsSync(mdPath)
+      ? mdPath
+      : null;
+
+  if (!fullPath) return null;
+
+  const raw = fs.readFileSync(fullPath, "utf8");
+  const { data, content } = matter(raw);
+  const stats = calculateStats(content);
+  const { cover, covers } = extractPostCovers(data);
+
+  return {
+    slug: safeSlug,
+    title: String(data.title || safeSlug),
+    date: String(data.date || "2026-12-01"),
+    summary: String(data.summary || ""),
+    category: String(data.category || "生活随笔"),
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    cover,
+    covers,
+    featured: Boolean(data.featured),
+    mood: data.mood ? String(data.mood) : undefined,
+    readingTime: stats.readingTime,
+    wordCount: stats.wordCount,
+    content,
+    headings: extractHeadings(content),
+  };
+}
+
+export function getAllCategories(): { name: string; count: number }[] {
+  const map = new Map<string, number>();
+  for (const post of getAllPosts()) {
+    map.set(post.category, (map.get(post.category) ?? 0) + 1);
+  }
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+export function getAllTags(): { name: string; count: number }[] {
+  const map = new Map<string, number>();
+  for (const post of getAllPosts()) {
+    for (const tag of post.tags) {
+      map.set(tag, (map.get(tag) ?? 0) + 1);
+    }
+  }
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+export function getAllMoments(): MomentItem[] {
+  if (!fs.existsSync(MOMENTS_FILE)) return [];
+  try {
+    const raw = fs.readFileSync(MOMENTS_FILE, "utf8");
+    const parsed = JSON.parse(raw) as MomentItem[];
+    return parsed.sort((a, b) => (a.date < b.date ? 1 : -1));
+  } catch {
+    return [];
+  }
+}
+
+export function getAllAcgItems(): AcgItem[] {
+  if (!fs.existsSync(ACG_FILE)) return [];
+  try {
+    const raw = fs.readFileSync(ACG_FILE, "utf8");
+    return JSON.parse(raw) as AcgItem[];
+  } catch {
+    return [];
+  }
+}
+
+export function getAllFriends(): FriendLink[] {
+  if (!fs.existsSync(FRIENDS_FILE)) return [];
+  try {
+    const raw = fs.readFileSync(FRIENDS_FILE, "utf8");
+    return JSON.parse(raw) as FriendLink[];
+  } catch {
+    return [];
+  }
+}
+
+export function getAllBgmTracks(): BgmTrackItem[] {
+  if (!fs.existsSync(BGM_FILE)) return [];
+  try {
+    const raw = fs.readFileSync(BGM_FILE, "utf8");
+    return JSON.parse(raw) as BgmTrackItem[];
+  } catch {
+    return [];
+  }
+}
+
+export function getSiteStats() {
+  const posts = getAllPosts();
+  const moments = getAllMoments();
+  const acg = getAllAcgItems();
+  const totalWords = posts.reduce((acc, p) => acc + p.wordCount, 0);
+  return {
+    postCount: posts.length,
+    momentCount: moments.length,
+    acgCount: acg.length,
+    totalWords,
+  };
+}
+
+export function getActivityDateCounts(): {
+  counts: Record<string, number>;
+  total: number;
+} {
+  const counts: Record<string, number> = {};
+  const add = (rawDate: string | undefined) => {
+    const key = (rawDate || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+    counts[key] = (counts[key] || 0) + 1;
+  };
+
+  const posts = getAllPosts();
+  const moments = getAllMoments();
+  const acg = getAllAcgItems();
+
+  posts.forEach((p) => add(p.date));
+  moments.forEach((m) => add(m.date));
+  acg.forEach((a) => add(a.updatedAt));
+
+  return {
+    counts,
+    total: posts.length + moments.length + acg.length,
+  };
+}

@@ -1,0 +1,333 @@
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Feather,
+  MapPin,
+  Snowflake,
+  Sparkles,
+  Tag,
+  Tv,
+} from "lucide-react";
+import {
+  getActivityDateCounts,
+  getAllAcgItems,
+  getAllMoments,
+  getAllPosts,
+  getAllTags,
+  getSiteStats,
+} from "@/lib/content";
+import { siteConfig } from "@/lib/site-config";
+import { PostCard } from "@/components/PostCard";
+import { InteractiveAvatar } from "@/components/InteractiveAvatar";
+import { HolographicCard } from "@/components/HolographicCard";
+import { FortuneCard } from "@/components/FortuneCard";
+import { ActivityHeatmap } from "@/components/ActivityHeatmap";
+import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
+import { HomeClockCard } from "@/components/HomeClockCard";
+
+export const dynamic = "force-dynamic";
+
+export default function HomePage() {
+  const posts = getAllPosts();
+  const allMoments = getAllMoments();
+  const moments = allMoments.slice(0, 3);
+  const acg = getAllAcgItems().slice(0, 3);
+  const tags = getAllTags().slice(0, 12);
+  const stats = getSiteStats();
+  const activity = getActivityDateCounts();
+
+  const featuredPost = posts.find((p) => p.featured) || posts[0];
+  const otherPosts = posts.filter((p) => p.slug !== featuredPost?.slug);
+
+  // Build Polaroid memory photos from real moments media
+  const polaroids: PolaroidPhoto[] = [];
+  for (const m of allMoments) {
+    for (const mediaUrl of m.images || []) {
+      polaroids.push({
+        src: mediaUrl,
+        caption: m.content.slice(0, 18),
+        date: m.date.slice(0, 10),
+      });
+      if (polaroids.length >= 4) break;
+    }
+    if (polaroids.length >= 4) break;
+  }
+
+  return (
+    <div className="space-y-12">
+      {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
+      <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        <HolographicCard maxTilt={3.2} className="h-full rounded-[2rem] lg:col-span-7">
+          <div className="ice-glass flex h-full flex-col justify-center rounded-[2rem] p-7 sm:p-10">
+            <div className="ice-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
+              <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
+              <span>{siteConfig.author.mood}</span>
+            </div>
+
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl sm:leading-[1.22]">
+              <span className="block text-[var(--fg-primary)]">欢迎来到</span>
+              <span className="ice-text-gradient mt-1.5 block sm:whitespace-nowrap">
+                Maki Catの小破站
+              </span>
+            </h1>
+
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
+              {siteConfig.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶毛玻璃。
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/posts"
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>探索文章馆</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <Link
+                href="/moments"
+                className="inline-flex items-center gap-2 rounded-2xl border border-sky-300/50 bg-white/55 px-5 py-2.5 text-sm font-semibold text-[var(--fg-primary)] backdrop-blur-md transition hover:border-sky-400 hover:bg-white/75 dark:bg-slate-900/45 dark:hover:bg-slate-900/70"
+              >
+                <Sparkles className="h-4 w-4 text-sky-500" />
+                <span>生活碎碎念</span>
+              </Link>
+
+              <Link
+                href="/studio"
+                className="inline-flex items-center gap-2 rounded-2xl border border-sky-300/35 bg-sky-500/10 px-4 py-2.5 text-sm font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200"
+              >
+                <Feather className="h-4 w-4" />
+                <span>写一篇</span>
+              </Link>
+            </div>
+          </div>
+        </HolographicCard>
+
+        {/* Right Hero Column: Anime Character Profile + Standalone Clock Card */}
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <HolographicCard maxTilt={4.5} className="rounded-[2rem]">
+            <div className="ice-glass relative rounded-[2rem] p-6 sm:p-7">
+              <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
+                <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/25 blur-2xl" />
+              </div>
+              <div className="flex items-center gap-4">
+                <InteractiveAvatar size="lg" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-bold text-[var(--fg-primary)]">
+                      {siteConfig.author.name}
+                    </h2>
+                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-600 dark:text-sky-300">
+                      {siteConfig.author.handle}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-sky-600 dark:text-sky-300">
+                    {siteConfig.author.role}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
+                    <MapPin className="h-3 w-3" />
+                    {siteConfig.author.location}
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-4 text-xs leading-relaxed text-[var(--fg-secondary)] sm:text-sm">
+                {siteConfig.author.bio}
+              </p>
+
+              {/* Stats Crystal Grid */}
+              <div className="mt-5 grid grid-cols-4 gap-2">
+                {[
+                  { label: "文章", value: stats.postCount, href: "/posts" },
+                  { label: "瞬间", value: stats.momentCount, href: "/moments" },
+                  { label: "ACG", value: stats.acgCount, href: "/acg" },
+                  {
+                    label: "千字",
+                    value: (stats.totalWords / 1000).toFixed(1),
+                    href: "/archive",
+                  },
+                ].map((s) => (
+                  <Link
+                    key={s.label}
+                    href={s.href}
+                    className="rounded-2xl border border-sky-300/30 bg-white/45 py-2.5 text-center transition hover:border-sky-400/60 hover:bg-sky-500/12 dark:bg-slate-900/40"
+                  >
+                    <div className="font-mono text-lg font-bold text-sky-600 dark:text-sky-300">
+                      {s.value}
+                    </div>
+                    <div className="text-[11px] text-[var(--fg-muted)]">
+                      {s.label}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </HolographicCard>
+
+          {/* Standalone Cute Live Clock Card directly below Profile */}
+          <HolographicCard maxTilt={4} className="rounded-[1.85rem]">
+            <HomeClockCard />
+          </HolographicCard>
+        </div>
+      </section>
+
+      {/* Featured Pinned Post with 3D Holo Sheen */}
+      {featuredPost && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+              <Snowflake className="h-4 w-4 text-sky-500" />
+              <span>雪境精选</span>
+            </h2>
+            <Link
+              href="/posts"
+              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
+            >
+              全部文章 <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <HolographicCard maxTilt={2.6} className="rounded-3xl">
+            <PostCard post={featuredPost} featured />
+          </HolographicCard>
+        </section>
+      )}
+
+      {/* Winter Polaroid Memory Strip */}
+      <PolaroidStrip photos={polaroids} />
+
+      {/* Main Content + Bento Sidebar */}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Latest Articles + Activity Heatmap */}
+        <div className="space-y-6 lg:col-span-8">
+          <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+            <BookOpen className="h-4 w-4 text-sky-500" />
+            <span>最新手札</span>
+          </h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {otherPosts.map((post) => (
+              <PostCard key={post.slug} post={post} />
+            ))}
+          </div>
+
+          <ActivityHeatmap
+            dateCounts={activity.counts}
+            totalRecords={activity.total}
+          />
+        </div>
+
+        {/* Right Sidebar Bento */}
+        <aside className="space-y-6 lg:col-span-4">
+          {/* Daily Maki Cat Ice Fortune Omikuji */}
+          <FortuneCard />
+
+          {/* Moments Preview */}
+          <div className="ice-glass rounded-3xl p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
+                <Sparkles className="h-4 w-4 text-cyan-500" />
+                <span>最近碎碎念</span>
+              </h3>
+              <Link
+                href="/moments"
+                className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-300"
+              >
+                更多 →
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {moments.map((m) => (
+                <Link
+                  key={m.id}
+                  href="/moments"
+                  className="block rounded-2xl border border-sky-300/25 bg-white/40 p-3.5 transition hover:border-sky-400/50 hover:bg-sky-500/10 dark:bg-slate-900/35"
+                >
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+                    <span className="font-medium text-sky-600 dark:text-sky-300">
+                      {m.mood}
+                    </span>
+                    <span>{m.date.slice(5, 16)}</span>
+                  </div>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                    {m.content}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* ACG Corner Mini Widget */}
+          <div className="ice-glass rounded-3xl p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
+                <Tv className="h-4 w-4 text-indigo-500" />
+                <span>二次元观测</span>
+              </h3>
+              <Link
+                href="/acg"
+                className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-300"
+              >
+                全部 →
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {acg.map((item) => (
+                <Link
+                  key={item.id}
+                  href="/acg"
+                  className="flex items-center gap-3 rounded-2xl border border-sky-300/25 bg-white/40 p-2.5 transition hover:border-sky-400/50 dark:bg-slate-900/35"
+                >
+                  <img
+                    src={item.cover}
+                    alt={item.title}
+                    className="h-12 w-16 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                        {item.title}
+                      </p>
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-sky-600 dark:text-sky-300">
+                        ★{item.rating}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+                      {item.progress}
+                    </p>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sky-200/50 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400"
+                        style={{ width: `${item.progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Snow Tag Cloud */}
+          <div className="ice-glass rounded-3xl p-5">
+            <h3 className="mb-3.5 flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
+              <Tag className="h-4 w-4 text-sky-500" />
+              <span>冰晶标签云</span>
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <Link
+                  key={t.name}
+                  href={`/posts?tag=${encodeURIComponent(t.name)}`}
+                  className="ice-pill rounded-full px-3 py-1 text-xs font-medium text-sky-700 transition hover:scale-105 hover:border-sky-400 dark:text-sky-200"
+                >
+                  # {t.name}
+                  <span className="ml-1 opacity-60">{t.count}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#e0f7ff"/>
+      <stop offset="50%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </radialGradient>
+    <linearGradient id="hairMain" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="45%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="hairShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="eyeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0c4a6e"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="scarfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+    <linearGradient id="coatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Sky bokeh backdrop -->
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <circle cx="70" cy="80" r="42" fill="#ffffff" opacity="0.28"/>
+  <circle cx="335" cy="95" r="56" fill="#ffffff" opacity="0.22"/>
+  <circle cx="310" cy="270" r="30" fill="#e0f2fe" opacity="0.35"/>
+  <circle cx="65" cy="260" r="24" fill="#ffffff" opacity="0.25"/>
+
+  <!-- Back hair volume -->
+  <path d="M98 185 C82 260, 88 335, 118 390 L288 390 C318 335, 322 255, 302 180 C295 100, 255 58, 200 58 C142 58, 108 102, 98 185 Z" fill="url(#hairShadow)"/>
+  <path d="M108 175 C94 245, 102 320, 128 380 L274 380 C300 320, 306 245, 292 175 C284 106, 248 68, 200 68 C152 68, 116 108, 108 175 Z" fill="url(#hairMain)"/>
+
+  <!-- Coat shoulders -->
+  <path d="M92 400 C102 332, 138 308, 200 308 C262 308, 298 332, 308 400 Z" fill="url(#coatGrad)"/>
+  <path d="M148 312 L200 364 L252 312" stroke="#7dd3fc" stroke-width="3" fill="none" opacity="0.6"/>
+
+  <!-- Neck & Face -->
+  <rect x="182" y="268" width="36" height="44" rx="14" fill="#fde7df"/>
+  <path d="M182 282 Q200 295 218 282 L218 272 L182 272 Z" fill="#f3c6ba" opacity="0.55"/>
+  <path d="M136 178 C136 125, 162 96, 200 96 C238 96, 264 125, 264 178 C264 228, 236 274, 200 278 C164 274, 136 228, 136 178 Z" fill="#fff1eb"/>
+
+  <!-- Soft blush -->
+  <ellipse cx="158" cy="222" rx="15" ry="7" fill="#fda4af" opacity="0.32"/>
+  <ellipse cx="242" cy="222" rx="15" ry="7" fill="#fda4af" opacity="0.32"/>
+
+  <!-- Left Anime Eye -->
+  <g transform="translate(166, 200)">
+    <path d="M-22 -8 Q0 -20 20 -6" stroke="#1e3a5f" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="0" cy="4" rx="15" ry="17" fill="url(#eyeGrad)"/>
+    <ellipse cx="0" cy="7" rx="8" ry="9" fill="#082f49"/>
+    <circle cx="-6" cy="-4" r="5" fill="#ffffff"/>
+    <circle cx="7" cy="9" r="2.6" fill="#e0f2fe"/>
+    <path d="M-12 16 Q0 22 12 16" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!-- Right Anime Eye -->
+  <g transform="translate(234, 200)">
+    <path d="M-20 -6 Q0 -20 22 -8" stroke="#1e3a5f" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="0" cy="4" rx="15" ry="17" fill="url(#eyeGrad)"/>
+    <ellipse cx="0" cy="7" rx="8" ry="9" fill="#082f49"/>
+    <circle cx="-6" cy="-4" r="5" fill="#ffffff"/>
+    <circle cx="7" cy="9" r="2.6" fill="#e0f2fe"/>
+    <path d="M-12 16 Q0 22 12 16" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!-- Nose & gentle smile -->
+  <path d="M199 224 L197 230" stroke="#d49a89" stroke-width="2" stroke-linecap="round"/>
+  <path d="M188 246 Q200 255 212 246" stroke="#c07a72" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+  <!-- Side framing locks & Bangs -->
+  <path d="M126 142 C118 205, 122 272, 138 320 C145 268, 146 218, 145 162 Z" fill="url(#hairMain)"/>
+  <path d="M274 142 C282 205, 278 272, 262 320 C255 268, 254 218, 255 162 Z" fill="url(#hairMain)"/>
+  <path d="M124 166 C132 108, 162 72, 200 72 C240 72, 272 106, 278 168 C264 146, 252 130, 240 124 C244 144, 242 164, 232 178 C226 156, 218 136, 206 124 C205 148, 198 168, 188 182 C182 158, 178 138, 170 124 C162 146, 152 164, 140 176 C136 158, 132 148, 124 166 Z" fill="url(#hairMain)"/>
+  <!-- Hair glossy anime highlight halo -->
+  <path d="M148 122 Q174 108 198 118 Q226 108 254 124" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.72" fill="none"/>
+
+  <!-- Cozy knitted snow scarf -->
+  <path d="M124 294 C154 276, 246 276, 276 294 C288 310, 286 342, 264 352 C226 364, 174 364, 136 352 C114 342, 112 310, 124 294 Z" fill="url(#scarfGrad)" stroke="#bae6fd" stroke-width="2.5"/>
+  <path d="M138 320 Q200 338 262 320" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="6 6" fill="none"/>
+  <path d="M226 334 L256 396 L216 400 L196 344 Z" fill="#e0f2fe" stroke="#93c5fd" stroke-width="2"/>
+
+  <!-- Crystal Snowflake Hairpin -->
+  <g transform="translate(256, 126)" filter="url(#glow)">
+    <g stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+      <line x1="0" y1="-20" x2="0" y2="20"/>
+      <line x1="-17" y1="-10" x2="17" y2="10"/>
+      <line x1="-17" y1="10" x2="17" y2="-10"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5"/>
+  </g>
+
+  <!-- Floating snowflakes -->
+  <g fill="#ffffff" opacity="0.88">
+    <circle cx="62" cy="148" r="4"/>
+    <circle cx="342" cy="166" r="5"/>
+    <circle cx="88" cy="322" r="3.5"/>
+    <circle cx="326" cy="316" r="4"/>
+    <path d="M324 68 L328 76 L336 80 L328 84 L324 92 L320 84 L312 80 L320 76 Z"/>
+    <path d="M74 60 L77 66 L83 69 L77 72 L74 78 L71 72 L65 69 L71 66 Z"/>
+  </g>
+</svg>

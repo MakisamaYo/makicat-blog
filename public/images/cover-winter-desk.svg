@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f294a"/>
+      <stop offset="45%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#e0f7ff"/>
+      <stop offset="60%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e3a5f"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <!-- Frosted room wall -->
+  <rect width="1200" height="675" fill="#0b1730" opacity="0.58"/>
+
+  <!-- Panoramic Winter Window -->
+  <g transform="translate(150, 56)">
+    <rect width="900" height="410" rx="28" fill="url(#windowGlow)"/>
+    <!-- Distant snow peaks -->
+    <path d="M0 320 L165 185 L310 280 L515 140 L725 268 L900 175 L900 410 L0 410 Z" fill="#0ea5e9" opacity="0.32"/>
+    <path d="M0 350 L210 235 L420 322 L645 210 L900 315 L900 410 L0 410 Z" fill="#ffffff" opacity="0.65"/>
+    <!-- Crescent moon & frost halo -->
+    <circle cx="725" cy="115" r="46" fill="#ffffff" opacity="0.9"/>
+    <circle cx="743" cy="105" r="38" fill="#bae6fd"/>
+    <!-- Window mullions -->
+    <line x1="450" y1="0" x2="450" y2="410" stroke="#e0f2fe" stroke-width="10" opacity="0.8"/>
+    <line x1="0" y1="215" x2="900" y2="215" stroke="#e0f2fe" stroke-width="8" opacity="0.6"/>
+    <rect width="900" height="410" rx="28" stroke="#ffffff" stroke-width="10" opacity="0.85"/>
+    <!-- Drifting snow -->
+    <g fill="#ffffff" opacity="0.9">
+      <circle cx="120" cy="90" r="5"/><circle cx="240" cy="145" r="4"/><circle cx="360" cy="70" r="6"/>
+      <circle cx="530" cy="110" r="5"/><circle cx="620" cy="180" r="4"/><circle cx="810" cy="140" r="5"/>
+      <circle cx="180" cy="270" r="4"/><circle cx="490" cy="285" r="5"/><circle cx="760" cy="260" r="6"/>
+    </g>
+  </g>
+
+  <!-- Desk glow -->
+  <ellipse cx="930" cy="435" rx="260" ry="185" fill="url(#lamp)"/>
+
+  <!-- Desk surface -->
+  <path d="M0 475 L1200 475 L1200 675 L0 675 Z" fill="url(#desk)"/>
+  <line x1="0" y1="475" x2="1200" y2="475" stroke="#93c5fd" stroke-width="3" opacity="0.65"/>
+
+  <!-- Sleek Laptop -->
+  <g transform="translate(360, 325)">
+    <rect x="35" y="0" width="380" height="225" rx="16" fill="#0f172a" stroke="#7dd3fc" stroke-width="3"/>
+    <rect x="52" y="18" width="346" height="189" rx="8" fill="#0c2242"/>
+    <!-- Code lines -->
+    <rect x="78" y="45" width="120" height="10" rx="5" fill="#38bdf8"/>
+    <rect x="78" y="72" width="210" height="10" rx="5" fill="#bae6fd" opacity="0.7"/>
+    <rect x="98" y="99" width="165" height="10" rx="5" fill="#67e8f9" opacity="0.8"/>
+    <rect x="98" y="126" width="235" height="10" rx="5" fill="#e0f2fe" opacity="0.5"/>
+    <rect x="78" y="153" width="140" height="10" rx="5" fill="#818cf8" opacity="0.8"/>
+    <path d="M0 225 L450 225 L480 250 L-30 250 Z" fill="#cbd5e1"/>
+  </g>
+
+  <!-- Steaming Hot Cocoa Mug -->
+  <g transform="translate(865, 455)">
+    <path d="M18 -58 Q8 -85 26 -108 M46 -62 Q36 -90 54 -116" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+    <rect x="0" y="0" width="76" height="84" rx="14" fill="#f8fafc" stroke="#7dd3fc" stroke-width="3"/>
+    <path d="M76 18 C102 18, 102 64, 76 64" stroke="#f8fafc" stroke-width="9" fill="none"/>
+    <circle cx="38" cy="42" r="14" stroke="#38bdf8" stroke-width="2.5" fill="#e0f2fe"/>
+  </g>
+
+  <!-- Glass Crystal Snowflake Paperweight -->
+  <g transform="translate(220, 515)">
+    <polygon points="0,-54 46,-18 28,42 -28,42 -46,-18" fill="#7dd3fc" opacity="0.45" stroke="#ffffff" stroke-width="2.5"/>
+    <polygon points="0,-38 28,-12 16,28 -16,28 -28,-12" fill="#e0f7ff" opacity="0.55"/>
+  </g>
+</svg>

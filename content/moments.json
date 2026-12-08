@@ -1,0 +1,132 @@
+[
+  {
+    "id": "m-1796739671952",
+    "date": "2026-12-08 22:21",
+    "content": "喵喵",
+    "mood": "❄️ 雪落时分",
+    "location": "雪境观测站",
+    "weather": "小雪 -1°C",
+    "tags": [
+      "日常碎片",
+      "冬日"
+    ],
+    "images": [],
+    "likes": 1
+  },
+  {
+    "id": "m-1796725672468",
+    "date": "2026-12-08 18:27",
+    "content": "奶龙来了！",
+    "mood": "❄️ 雪落时分",
+    "location": "雪境观测站",
+    "weather": "小雪 -1°C",
+    "tags": [
+      "日常碎片",
+      "冬日"
+    ],
+    "images": [
+      "/uploads/20261208-b853c02668e40cd5e2dba6ec7e7fe7ca-78f3e7a2.gif"
+    ],
+    "likes": 1
+  },
+  {
+    "id": "m-20261208-media-demo",
+    "date": "2026-12-08 18:22",
+    "content": "小破站全新上线「视频 + GIF 动态图」支持啦！🎬✨ 鼠标移到视频卡片上会自动静音动态预览，点击进入冰晶影院全屏播放（支持 0.75x ~ 2x 倍速与循环）；GIF 动态图自带角标，点击同样支持 100% ↔ 200% 缩放拖拽～",
+    "mood": "✨ 影音上线",
+    "location": "初雪窗边小屋",
+    "weather": "冰晶微雪 0°C",
+    "tags": [
+      "视频支持",
+      "GIF动态图",
+      "冰晶影院"
+    ],
+    "images": [
+      "/media/snow-aurora-clip.mp4",
+      "/media/crystal-shimmer.gif"
+    ],
+    "likes": 18
+  },
+  {
+    "id": "m-1796717027227",
+    "date": "2026-12-08 16:03",
+    "content": "测试测试喵",
+    "mood": "❄️ 雪落时分",
+    "location": "雪境观测站",
+    "weather": "小雪 -1°C",
+    "tags": [
+      "日常碎片",
+      "冬日"
+    ],
+    "images": [],
+    "likes": 1
+  },
+  {
+    "id": "m-20261208-01",
+    "date": "2026-12-08 14:20",
+    "content": "Maki Cat の小破站终于上线啦！调了整整一晚上的 Tailwind CSS 4 毛玻璃高光和 Canvas 六角冰晶雪花，在暗夜极光模式下简直美到舍不得关掉网页 ❄️✨",
+    "mood": "❄️ 初雪落成",
+    "location": "雪境观测站",
+    "weather": "小雪 -1°C",
+    "tags": [
+      "建站纪念",
+      "毛玻璃",
+      "二次元"
+    ],
+    "images": [
+      "/images/cover-tech-frost.svg"
+    ],
+    "likes": 42
+  },
+  {
+    "id": "m-20261206-02",
+    "date": "2026-12-06 21:45",
+    "content": "楼下便利店新出的海盐焦糖热可可太好喝了！捧着杯子走在蓝调时刻的街上，耳机里正好切到《葬送的芙莉莲》的钢琴插曲，幸福感瞬间拉满。",
+    "mood": "☕ 暖冬散步",
+    "location": "街角便利店",
+    "weather": "微风 2°C",
+    "tags": [
+      "热可可",
+      "蓝调时刻",
+      "日常碎片"
+    ],
+    "images": [
+      "/images/cover-snow-street.svg"
+    ],
+    "likes": 29
+  },
+  {
+    "id": "m-20261203-03",
+    "date": "2026-12-03 23:18",
+    "content": "把图床迁移到了 Cloudflare R2，顺手写好了在线 Studio 的拖拽直传和 GitHub API 自动发布。以后哪怕出门在外也能随时发一条带图碎碎念了！",
+    "mood": "💻 深夜调优",
+    "location": "冬日书房",
+    "weather": "晴夜 0°C",
+    "tags": [
+      "Cloudflare R2",
+      "Next.js 15",
+      "效率"
+    ],
+    "images": [
+      "/images/cover-winter-desk.svg"
+    ],
+    "likes": 36
+  },
+  {
+    "id": "m-20261129-04",
+    "date": "2026-11-29 16:05",
+    "content": "周末一口气把《蔚蓝 Celeste》第七章 B 面打通了！冰蓝山峰和电子像素配乐越玩越上头，草莓还差最后十几颗，下周继续冲 🍓❄️",
+    "mood": "🎮 游戏时光",
+    "location": "书桌前",
+    "weather": "多云 4°C",
+    "tags": [
+      "Celeste",
+      "独立游戏",
+      "周末"
+    ],
+    "images": [
+      "/images/cover-acg-crystal.svg"
+    ],
+    "likes": 24
+  }
+]

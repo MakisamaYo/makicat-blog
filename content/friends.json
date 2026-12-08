@@ -1,0 +1,34 @@
+[
+  {
+    "id": "friend-nextjs",
+    "name": "Next.js 文档星港",
+    "url": "https://nextjs.org",
+    "avatar": "/images/cover-tech-frost.svg",
+    "desc": "React 全栈框架的灵感发源地，也是 Maki Cat の小破站的引擎核心。",
+    "tag": "前端架构"
+  },
+  {
+    "id": "friend-tailwind",
+    "name": "Tailwind CSS 冰晶工坊",
+    "url": "https://tailwindcss.com",
+    "avatar": "/images/cover-winter-desk.svg",
+    "desc": "原子化 CSS 魔法书，支撑起全站极致通透的毛玻璃光影美学。",
+    "tag": "视觉设计"
+  },
+  {
+    "id": "friend-kyoani",
+    "name": "京都光影巡礼志",
+    "url": "https://www.kyotoanimation.co.jp",
+    "avatar": "/images/cover-snow-street.svg",
+    "desc": "珍藏冬日蓝调、雪景作画与温柔治愈日常的二次元精神原乡。",
+    "tag": "二次元"
+  },
+  {
+    "id": "friend-cloudflare",
+    "name": "Cloudflare 边缘雪原",
+    "url": "https://developers.cloudflare.com/r2/",
+    "avatar": "/images/cover-acg-crystal.svg",
+    "desc": "免费额度友好的 R2 云存储与全球边缘加速网络，小破站图床与歌单好搭档。",
+    "tag": "云存储"
+  }
+]

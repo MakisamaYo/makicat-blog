@@ -1,0 +1,614 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ChevronDown,
+  Disc3,
+  ListMusic,
+  Music2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { siteConfig } from "@/lib/site-config";
+import type { BgmTrackItem } from "@/lib/content";
+
+function formatTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return "00:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+const DEFAULT_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+const DEFAULT_CHORDS = [
+  [261.63, 329.63, 392.0, 493.88],
+  [220.0, 261.63, 329.63, 392.0],
+  [174.61, 220.0, 261.63, 329.63],
+  [196.0, 246.94, 293.66, 392.0],
+];
+
+const FFT_BAR_COUNT = 16;
+
+/**
+ * Floating Ice-Crystal BGM Player (Hybrid Engine + Real Web Audio FFT Spectrum)
+ * - Plays real MP3 / FLAC / OGG / M4A cloud audio when `track.audioUrl` is set
+ * - Seamlessly falls back to built-in Web Audio API crystal music-box synth
+ * - Drives 16 pastel ice-to-sakura spectrum bars from live AnalyserNode FFT bins
+ */
+export function BgmPlayer() {
+  const [tracks, setTracks] = useState<BgmTrackItem[]>(
+    siteConfig.bgmPlaylist.map((t) => ({
+      ...t,
+      scale: [...t.scale],
+      chords: t.chords.map((c) => [...c]),
+    }))
+  );
+  const [expanded, setExpanded] = useState(false);
+  const [showList, setShowList] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [trackIndex, setTrackIndex] = useState(0);
+  const [volume, setVolume] = useState(0.45);
+  const [muted, setMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const masterGainRef = useRef<GainNode | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const mediaSourceConnectedRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stepRef = useRef(0);
+
+  // Direct DOM refs for 60fps zero-rerender FFT spectrum bars (both mini & expanded)
+  const expandedBarsRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const miniBarsRef = useRef<(HTMLSpanElement | null)[]>([]);
+
+  // Load dynamic playlist from /api/bgm
+  useEffect(() => {
+    fetch("/api/bgm", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { tracks?: BgmTrackItem[] } | null) => {
+        if (d?.tracks && d.tracks.length > 0) {
+          setTracks(d.tracks);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const currentTrack = tracks[trackIndex % Math.max(tracks.length, 1)] || tracks[0];
+  const isRealAudio = Boolean(currentTrack?.audioUrl?.trim());
+
+  const ensureAudioGraph = useCallback(() => {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    if (!audioCtxRef.current) {
+      const ctx = new AudioCtx();
+      const master = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64; // 32 frequency bins, crisp & lively for 16 bars
+      analyser.smoothingTimeConstant = 0.78;
+
+      master.gain.value = (muted ? 0 : volume) * 0.75;
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      audioCtxRef.current = ctx;
+      masterGainRef.current = master;
+      analyserRef.current = analyser;
+    }
+
+    if (audioCtxRef.current.state === "suspended") {
+      void audioCtxRef.current.resume().catch(() => {});
+    }
+
+    return {
+      ctx: audioCtxRef.current,
+      master: masterGainRef.current!,
+      analyser: analyserRef.current!,
+    };
+  }, [muted, volume]);
+
+  const prevTrack = useCallback(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    setTrackIndex((i) => (i - 1 + tracks.length) % Math.max(tracks.length, 1));
+  }, [tracks.length]);
+
+  const nextTrack = useCallback(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    setTrackIndex((i) => (i + 1) % Math.max(tracks.length, 1));
+  }, [tracks.length]);
+
+  // Listen to Ctrl+K Command Palette events
+  useEffect(() => {
+    const onToggle = () => {
+      setExpanded(true);
+      setPlaying((p) => !p);
+    };
+    const onNext = () => {
+      setExpanded(true);
+      nextTrack();
+      setPlaying(true);
+    };
+    window.addEventListener("yukilog:bgm-toggle", onToggle);
+    window.addEventListener("yukilog:bgm-next", onNext);
+    return () => {
+      window.removeEventListener("yukilog:bgm-toggle", onToggle);
+      window.removeEventListener("yukilog:bgm-next", onNext);
+    };
+  }, [nextTrack]);
+
+  // Sync volume across both engines
+  useEffect(() => {
+    const target = muted ? 0 : volume;
+    if (audioRef.current) {
+      audioRef.current.volume = target;
+    }
+    if (masterGainRef.current && audioCtxRef.current) {
+      masterGainRef.current.gain.setTargetAtTime(
+        target * 0.75,
+        audioCtxRef.current.currentTime,
+        0.08
+      );
+    }
+  }, [volume, muted]);
+
+  const stopSynth = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const playNote = (
+    ctx: AudioContext,
+    dest: AudioNode,
+    freq: number,
+    dur: number,
+    type: OscillatorType,
+    peakGain: number
+  ) => {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  };
+
+  // Playback effect for either HTML5 Audio or Web Audio Crystal Synth
+  useEffect(() => {
+    stopSynth();
+    const audioEl = audioRef.current;
+
+    if (!playing || !currentTrack) {
+      if (audioEl && !audioEl.paused) {
+        audioEl.pause();
+      }
+      return;
+    }
+
+    if (isRealAudio && audioEl) {
+      const targetUrl = new URL(currentTrack.audioUrl!, window.location.origin);
+      const isSameOrigin = targetUrl.origin === window.location.origin;
+
+      if (audioEl.src !== targetUrl.href) {
+        audioEl.src = currentTrack.audioUrl!;
+      }
+
+      // Connect same-origin uploaded audio to real FFT AnalyserNode
+      if (isSameOrigin && !mediaSourceConnectedRef.current) {
+        try {
+          const graph = ensureAudioGraph();
+          if (graph) {
+            const mediaSrc = graph.ctx.createMediaElementSource(audioEl);
+            mediaSrc.connect(graph.analyser);
+            mediaSourceConnectedRef.current = true;
+          }
+        } catch {
+          // Graceful fallback if browser restricts MediaElementSource
+        }
+      } else if (audioCtxRef.current?.state === "suspended") {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
+
+      audioEl.volume = muted ? 0 : volume;
+      audioEl.play().catch(() => {
+        setPlaying(false);
+      });
+      return;
+    }
+
+    // Pause HTML5 audio if switching to synth track
+    if (audioEl && !audioEl.paused) {
+      audioEl.pause();
+    }
+
+    const graph = ensureAudioGraph();
+    if (!graph) return;
+    const { ctx, master } = graph;
+
+    const scale = currentTrack.scale?.length ? currentTrack.scale : DEFAULT_SCALE;
+    const chords = currentTrack.chords?.length ? currentTrack.chords : DEFAULT_CHORDS;
+    const bpm = currentTrack.bpm || 74;
+
+    stepRef.current = 0;
+    const beatMs = Math.round((60 / bpm) * 1000 * 0.5);
+
+    const tick = () => {
+      const step = stepRef.current++;
+      if (step % 8 === 0) {
+        const chordIdx = Math.floor(step / 8) % chords.length;
+        chords[chordIdx].forEach((f) => {
+          playNote(ctx, master, f, (beatMs * 8) / 1000, "sine", 0.08);
+        });
+      }
+      if (step % 2 === 0 || step % 5 === 0) {
+        const pattern = [0, 2, 4, 5, 4, 2, 3, 6, 4, 1, 2, 5];
+        const noteIdx = pattern[step % pattern.length] % scale.length;
+        const freq = scale[noteIdx];
+        playNote(ctx, master, freq, 1.45, "triangle", 0.16);
+        playNote(ctx, master, freq * 2, 0.7, "sine", 0.045);
+      }
+    };
+
+    tick();
+    timerRef.current = setInterval(tick, beatMs);
+
+    return () => stopSynth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, trackIndex, isRealAudio, currentTrack?.audioUrl]);
+
+  // 60fps Real FFT Spectrum Visualizer Loop
+  useEffect(() => {
+    if (!playing) {
+      for (let i = 0; i < FFT_BAR_COUNT; i++) {
+        const bar = expandedBarsRef.current[i];
+        if (bar) bar.style.transform = "scaleY(0.16)";
+      }
+      for (let i = 0; i < 4; i++) {
+        const mb = miniBarsRef.current[i];
+        if (mb) mb.style.transform = "scaleY(0.25)";
+      }
+      return;
+    }
+
+    let rafId = 0;
+    const freqData = new Uint8Array(32);
+
+    const drawSpectrum = (now: number) => {
+      const analyser = analyserRef.current;
+      let hasLiveFftEnergy = false;
+
+      if (analyser) {
+        analyser.getByteFrequencyData(freqData);
+        for (let k = 0; k < 20; k++) {
+          if (freqData[k] > 4) {
+            hasLiveFftEnergy = true;
+            break;
+          }
+        }
+      }
+
+      const t = now * 0.0055;
+      for (let i = 0; i < FFT_BAR_COUNT; i++) {
+        let level: number;
+        if (hasLiveFftEnergy) {
+          // Sample low-to-mid-high musically rich FFT bins (1..22)
+          const binIdx = Math.min(freqData.length - 1, Math.floor((i / FFT_BAR_COUNT) * 20) + 1);
+          const norm = freqData[binIdx] / 255;
+          // Boost soft music-box harmonics slightly for lively visual bounce
+          level = Math.max(0.16, Math.min(1, Math.pow(norm, 0.72) * 1.18 + 0.12));
+        } else {
+          // Gentle fallback wave when external non-CORS audio plays
+          const wave = 0.42 + 0.34 * Math.sin(t + i * 0.55) + 0.16 * Math.cos(t * 1.6 - i * 0.3);
+          level = Math.max(0.16, Math.min(0.95, wave));
+        }
+
+        const bar = expandedBarsRef.current[i];
+        if (bar) {
+          bar.style.transform = `scaleY(${level.toFixed(3)})`;
+        }
+      }
+
+      // Sync 4 cute mini pill bars when player is collapsed
+      for (let i = 0; i < 4; i++) {
+        const mb = miniBarsRef.current[i];
+        if (!mb) continue;
+        const level = hasLiveFftEnergy
+          ? Math.max(0.22, Math.min(1, Math.pow(freqData[i * 3 + 2] / 255, 0.72) * 1.2 + 0.15))
+          : 0.45 + 0.35 * Math.sin(t * 1.2 + i * 1.1);
+        mb.style.transform = `scaleY(${level.toFixed(3)})`;
+      }
+
+      rafId = requestAnimationFrame(drawSpectrum);
+    };
+
+    rafId = requestAnimationFrame(drawSpectrum);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, expanded]);
+
+  useEffect(() => {
+    return () => {
+      stopSynth();
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close();
+      }
+    };
+  }, []);
+
+  if (!currentTrack) return null;
+
+  return (
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6">
+      {/* Hidden HTML5 Audio Engine for real cloud MP3/FLAC/OGG tracks */}
+      <audio
+        ref={audioRef}
+        crossOrigin="anonymous"
+        preload="metadata"
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onEnded={nextTrack}
+      />
+
+      {!expanded ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          aria-label="展开冰晶 BGM 播放器"
+          className="ice-glass-strong group flex items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 transition hover:scale-[1.03] hover:border-sky-400/60"
+        >
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-pink-400 text-white shadow-md shadow-sky-400/40">
+            <Disc3
+              className={`h-5 w-5 ${playing ? "animate-spin-slow" : ""}`}
+            />
+            {playing && (
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-pink-300 ring-2 ring-white dark:ring-slate-900" />
+            )}
+          </span>
+          <div className="hidden text-left sm:block">
+            <p className="max-w-[130px] truncate text-xs font-semibold text-[var(--fg-primary)]">
+              {currentTrack.title}
+            </p>
+            <div className="flex items-center gap-1.5 text-[10px] text-sky-600 dark:text-sky-300">
+              {playing && (
+                <span className="inline-flex h-2.5 items-end gap-[2px]" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      ref={(el) => {
+                        miniBarsRef.current[i] = el;
+                      }}
+                      style={{ transform: "scaleY(0.3)" }}
+                      className="h-full w-[2.5px] origin-bottom rounded-full bg-gradient-to-t from-sky-500 to-pink-400 will-change-transform"
+                    />
+                  ))}
+                </span>
+              )}
+              <span>
+                {playing
+                  ? isRealAudio
+                    ? "🎵 实时频谱播放中"
+                    : "❄ 八音盒播放中"
+                  : "点击开启冬日 BGM"}
+              </span>
+            </div>
+          </div>
+        </button>
+      ) : (
+        <div className="ice-glass-strong w-[316px] rounded-3xl p-4 sm:w-[348px]">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300">
+              <Music2 className="h-3.5 w-3.5 text-pink-400" />
+              <span>{isRealAudio ? "云端真歌单 · 实时频谱" : "雪境八音盒 · 实时频谱"}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowList((v) => !v)}
+                aria-label="展开歌单列表"
+                title="歌单列表"
+                className={`rounded-lg p-1 transition ${
+                  showList
+                    ? "bg-sky-500/20 text-sky-600 dark:text-sky-300"
+                    : "text-[var(--fg-muted)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+                }`}
+              >
+                <ListMusic className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="收起播放器"
+                className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+              >
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-sky-300/50 shadow-md">
+              <img
+                src={currentTrack.cover}
+                alt={currentTrack.title}
+                className={`h-full w-full object-cover ${
+                  playing ? "animate-spin-slow rounded-full scale-110" : ""
+                }`}
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/15">
+                <span className="h-3 w-3 rounded-full border-2 border-white bg-sky-400" />
+              </div>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-[var(--fg-primary)]">
+                {currentTrack.title}
+              </p>
+              <p className="truncate text-xs text-[var(--fg-secondary)]">
+                {currentTrack.artist}
+              </p>
+
+              {/* 16-Bar Real Web Audio FFT Pastel Spectrum */}
+              <div
+                aria-hidden="true"
+                className="mt-2 flex h-7 items-end gap-[3px] rounded-xl border border-sky-300/25 bg-sky-500/8 px-2 py-1 dark:bg-slate-950/35"
+              >
+                {Array.from({ length: FFT_BAR_COUNT }).map((_, i) => (
+                  <span
+                    key={i}
+                    ref={(el) => {
+                      expandedBarsRef.current[i] = el;
+                    }}
+                    style={{ transform: "scaleY(0.16)" }}
+                    className={`h-full flex-1 origin-bottom rounded-full will-change-transform ${
+                      i % 3 === 0
+                        ? "bg-gradient-to-t from-sky-500 via-cyan-300 to-pink-300"
+                        : "bg-gradient-to-t from-sky-500 via-cyan-300 to-white"
+                    } ${playing ? "opacity-95" : "opacity-35"}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Seek progress bar for real cloud audio tracks */}
+          {isRealAudio && (
+            <div className="mt-3 space-y-1">
+              <input
+                type="range"
+                min={0}
+                max={duration || 100}
+                step={0.5}
+                value={currentTime}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setCurrentTime(next);
+                  if (audioRef.current) audioRef.current.currentTime = next;
+                }}
+                aria-label="播放进度"
+                className="h-1.5 w-full cursor-pointer accent-sky-500"
+              />
+              <div className="flex justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+                <span>{formatTime(currentTime)}</span>
+                <span>{duration ? formatTime(duration) : currentTrack.duration || "--:--"}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Controls */}
+          <div className="mt-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={prevTrack}
+                aria-label="上一首"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--fg-secondary)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+              >
+                <SkipBack className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? "暂停" : "播放"}
+                className="ice-btn-primary flex h-9 w-9 items-center justify-center rounded-full"
+              >
+                {playing ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Play className="ml-0.5 h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={nextTrack}
+                aria-label="下一首"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--fg-secondary)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+              >
+                <SkipForward className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMuted((m) => !m)}
+                aria-label={muted ? "取消静音" : "静音"}
+                className="text-[var(--fg-secondary)] hover:text-sky-500"
+              >
+                {muted ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                onChange={(e) => {
+                  setMuted(false);
+                  setVolume(Number(e.target.value));
+                }}
+                aria-label="音量"
+                className="h-1.5 w-20 cursor-pointer accent-sky-500"
+              />
+            </div>
+          </div>
+
+          {/* Expandable Playlist Drawer */}
+          {showList && (
+            <div className="mt-3 max-h-40 space-y-1 overflow-y-auto border-t border-sky-300/25 pt-2.5">
+              {tracks.map((t, idx) => {
+                const active = idx === trackIndex;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setTrackIndex(idx);
+                      setCurrentTime(0);
+                      setPlaying(true);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
+                      active
+                        ? "bg-sky-500/20 font-semibold text-sky-700 dark:text-sky-200"
+                        : "text-[var(--fg-secondary)] hover:bg-sky-500/10"
+                    }`}
+                  >
+                    <span className="truncate">
+                      {t.audioUrl ? "🎵 " : "❄ "}
+                      {t.title}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] opacity-70">
+                      {t.duration || "Synth"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

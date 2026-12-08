@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <linearGradient id="daySky" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#bfe7ff"/>
+      <stop offset="35%" stop-color="#dcf4ff"/>
+      <stop offset="72%" stop-color="#eff9ff"/>
+      <stop offset="100%" stop-color="#cdeeff"/>
+    </linearGradient>
+    <radialGradient id="sunHalo" cx="76%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#e0f7ff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mtnFar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="mtnMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f0f9ff" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="lakeDay" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#e0f7ff" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#daySky)"/>
+  <rect width="1920" height="1080" fill="url(#sunHalo)"/>
+
+  <!-- Makoto Shinkai airy cloud banks -->
+  <g fill="#ffffff" opacity="0.68">
+    <ellipse cx="320" cy="240" rx="280" ry="72"/>
+    <ellipse cx="480" cy="215" rx="210" ry="64"/>
+    <ellipse cx="1440" cy="280" rx="340" ry="86"/>
+    <ellipse cx="1630" cy="240" rx="220" ry="70"/>
+    <ellipse cx="960" cy="180" rx="240" ry="48" opacity="0.55"/>
+  </g>
+
+  <!-- Floating prism rays -->
+  <path d="M1460 0 L980 1080 L1180 1080 L1660 0 Z" fill="#ffffff" opacity="0.18"/>
+  <path d="M1240 0 L720 1080 L830 1080 L1350 0 Z" fill="#e0f7ff" opacity="0.22"/>
+
+  <!-- Distant crystalline snow peaks -->
+  <path d="M0 780 L210 560 L430 695 L720 490 L1020 675 L1310 510 L1610 660 L1920 535 L1920 1080 L0 1080 Z" fill="url(#mtnFar)"/>
+  <path d="M0 845 L280 655 L560 765 L890 615 L1220 755 L1540 620 L1920 765 L1920 1080 L0 1080 Z" fill="url(#mtnMid)"/>
+
+  <!-- Frozen glacial lake reflection -->
+  <rect x="0" y="845" width="1920" height="235" fill="url(#lakeDay)"/>
+  <line x1="0" y1="845" x2="1920" y2="845" stroke="#ffffff" stroke-width="2" opacity="0.8"/>
+
+  <!-- Delicate translucent crystal bokeh -->
+  <g fill="#ffffff" opacity="0.5">
+    <circle cx="240" cy="420" r="34"/>
+    <circle cx="1660" cy="460" r="46"/>
+    <circle cx="1140" cy="360" r="24"/>
+    <circle cx="660" cy="320" r="18"/>
+  </g>
+</svg>

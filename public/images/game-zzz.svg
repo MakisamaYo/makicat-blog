@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="zzzSky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d1f"/>
+      <stop offset="45%" stop-color="#131e47"/>
+      <stop offset="80%" stop-color="#1d356b"/>
+      <stop offset="100%" stop-color="#0d1733"/>
+    </linearGradient>
+    <linearGradient id="neonCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a3e635"/>
+    </linearGradient>
+    <linearGradient id="jacket" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="60%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="hairZ" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <radialGradient id="crtGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#090d1f" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glowZ" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Urban blue-hour cyber street backdrop -->
+  <rect width="1200" height="675" fill="url(#zzzSky)"/>
+  <circle cx="880" cy="240" r="290" fill="url(#crtGlow)"/>
+  <circle cx="290" cy="310" r="240" fill="url(#crtGlow)" opacity="0.65"/>
+
+  <!-- Diagonal stylish New Eridu street hazard stripes -->
+  <g opacity="0.14" fill="#38bdf8">
+    <polygon points="0,0 130,0 60,675 -70,675"/>
+    <polygon points="1090,0 1220,0 1150,675 1020,675"/>
+  </g>
+
+  <!-- Stylized Retro CRT / VHS TV Stack on left -->
+  <g transform="translate(88, 130)">
+    <rect x="0" y="0" width="290" height="190" rx="22" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+    <rect x="18" y="18" width="205" height="154" rx="14" fill="#0b2847"/>
+    <!-- Signal wave inside CRT -->
+    <path d="M28 95 L68 95 L84 52 L106 138 L128 70 L146 112 L168 95 L212 95" stroke="url(#neonCyan)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowZ)"/>
+    <circle cx="255" cy="64" r="14" fill="#22d3ee" opacity="0.8"/>
+    <circle cx="255" cy="108" r="14" fill="#a3e635" opacity="0.85"/>
+    <rect x="241" y="140" width="28" height="20" rx="4" fill="#38bdf8" opacity="0.5"/>
+  </g>
+
+  <!-- Cute Cyber Rabbit-Ear Mascot (Bangboo-inspired silhouette) on right -->
+  <g transform="translate(935, 360)">
+    <ellipse cx="0" cy="115" rx="76" ry="88" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+    <path d="M-38 35 C-62 -55, -26 -88, -14 -20" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+    <path d="M38 35 C62 -55, 26 -88, 14 -20" fill="#0f172a" stroke="#a3e635" stroke-width="4"/>
+    <!-- Glowing eyes screen -->
+    <rect x="-46" y="64" width="92" height="44" rx="20" fill="#082f49" stroke="#7dd3fc" stroke-width="2.5"/>
+    <circle cx="-18" cy="86" r="9" fill="#22d3ee" filter="url(#glowZ)"/>
+    <circle cx="18" cy="86" r="9" fill="#a3e635" filter="url(#glowZ)"/>
+    <!-- Scarf -->
+    <path d="M-64 132 Q0 156 64 132" stroke="#22d3ee" stroke-width="14" stroke-linecap="round"/>
+  </g>
+
+  <!-- Stylish Anime Streetwear Character Centerpiece -->
+  <g transform="translate(590, 82)">
+    <!-- Back hair -->
+    <path d="M-125 185 C-155 305, -135 450, -95 570 L115 570 C155 445, 165 300, 128 180 C115 80, 65 28, 0 28 C-65 28, -110 82, -125 185 Z" fill="url(#hairZ)"/>
+    <!-- Streetwear oversized jacket -->
+    <path d="M-195 595 C-170 435, -108 378, 0 378 C108 378, 175 435, 200 595 Z" fill="url(#jacket)" stroke="#38bdf8" stroke-width="4"/>
+    <path d="M-68 382 L0 495 L68 382" stroke="#a3e635" stroke-width="5" fill="none" filter="url(#glowZ)"/>
+    <!-- Face -->
+    <path d="M-76 175 C-76 112, -45 78, 0 78 C45 78, 76 112, 76 175 C76 238, 44 290, 0 296 C-44 290, -76 238, -76 175 Z" fill="#fff2ec"/>
+    <!-- Sharp cool anime eyes -->
+    <g transform="translate(-38, 204)">
+      <path d="M-24 -6 L18 -10" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="4" rx="15" ry="15" fill="#0284c7"/>
+      <ellipse cx="0" cy="6" rx="7" ry="8" fill="#082f49"/>
+      <circle cx="-5" cy="-3" r="4.5" fill="#ffffff"/>
+      <circle cx="6" cy="8" r="2.5" fill="#a3e635"/>
+    </g>
+    <g transform="translate(38, 204)">
+      <path d="M-18 -10 L24 -6" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="0" cy="4" rx="15" ry="15" fill="#0284c7"/>
+      <ellipse cx="0" cy="6" rx="7" ry="8" fill="#082f49"/>
+      <circle cx="-5" cy="-3" r="4.5" fill="#ffffff"/>
+      <circle cx="6" cy="8" r="2.5" fill="#a3e635"/>
+    </g>
+    <!-- Confident smirk -->
+    <path d="M-12 256 Q4 266 18 252" stroke="#be7b78" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <!-- Front bangs -->
+    <path d="M-92 162 C-84 85, -45 48, 0 48 C48 48, 86 84, 94 164 C76 135, 60 116, 44 108 C48 134, 42 160, 28 178 C20 148, 12 126, 0 110 C-6 142, -16 164, -30 180 C-38 150, -44 128, -54 114 C-64 138, -76 156, -92 162 Z" fill="url(#hairZ)"/>
+    <!-- Neon cyber headphones -->
+    <path d="M-98 188 C-102 68, -58 14, 0 14 C58 14, 102 68, 98 188" stroke="#0f172a" stroke-width="14" fill="none"/>
+    <path d="M-98 188 C-102 68, -58 14, 0 14 C58 14, 102 68, 98 188" stroke="#22d3ee" stroke-width="4" fill="none" filter="url(#glowZ)"/>
+    <rect x="-118" y="162" width="32" height="72" rx="14" fill="#0f172a" stroke="#a3e635" stroke-width="3.5"/>
+    <rect x="86" y="162" width="32" height="72" rx="14" fill="#0f172a" stroke="#22d3ee" stroke-width="3.5"/>
+  </g>
+
+  <!-- Floating neon sparks & equalizer bars -->
+  <g filter="url(#glowZ)">
+    <rect x="120" y="540" width="14" height="65" rx="7" fill="#22d3ee"/>
+    <rect x="148" y="510" width="14" height="95" rx="7" fill="#38bdf8"/>
+    <rect x="176" y="555" width="14" height="50" rx="7" fill="#a3e635"/>
+    <rect x="204" y="488" width="14" height="117" rx="7" fill="#22d3ee"/>
+    <path d="M980 120 L990 145 L1015 155 L990 165 L980 190 L970 165 L945 155 L970 145 Z" fill="#a3e635"/>
+    <path d="M370 95 L376 110 L391 116 L376 122 L370 137 L364 122 L349 116 L364 110 Z" fill="#22d3ee"/>
+  </g>
+</svg>

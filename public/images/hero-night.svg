@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <linearGradient id="nightSky" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#030712"/>
+      <stop offset="42%" stop-color="#081633"/>
+      <stop offset="78%" stop-color="#0c2652"/>
+      <stop offset="100%" stop-color="#07152e"/>
+    </linearGradient>
+    <linearGradient id="aurora1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#22d3ee" stop-opacity="0.34"/>
+      <stop offset="56%" stop-color="#60a5fa" stop-opacity="0.38"/>
+      <stop offset="82%" stop-color="#818cf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="aurora2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#2dd4bf" stop-opacity="0.24"/>
+      <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="78%" cy="22%" r="28%">
+      <stop offset="0%" stop-color="#e0f7ff" stop-opacity="0.5"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#081633" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="auroraBlur" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="32"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#nightSky)"/>
+  <rect width="1920" height="1080" fill="url(#moonGlow)"/>
+
+  <!-- Sweeping glacial aurora curtains -->
+  <path d="M-120 380 Q320 120 790 280 T1680 180 L2040 240 L2040 460 Q1580 340 1080 430 T-120 510 Z" fill="url(#aurora1)" filter="url(#auroraBlur)"/>
+  <path d="M-80 260 Q480 420 1020 210 T2020 330 L2020 520 Q1460 400 940 500 T-80 400 Z" fill="url(#aurora2)" filter="url(#auroraBlur)"/>
+
+  <!-- Moon -->
+  <circle cx="1500" cy="220" r="46" fill="#e0f7ff" opacity="0.92"/>
+  <circle cx="1518" cy="208" r="39" fill="#081633"/>
+
+  <!-- Starlight -->
+  <g fill="#e0f2fe" opacity="0.82">
+    <circle cx="180" cy="140" r="2.2"/><circle cx="340" cy="95" r="1.8"/><circle cx="520" cy="185" r="2.6"/>
+    <circle cx="710" cy="110" r="2"/><circle cx="890" cy="160" r="2.8"/><circle cx="1120" cy="90" r="2.2"/>
+    <circle cx="1290" cy="175" r="1.8"/><circle cx="1690" cy="120" r="2.5"/><circle cx="1810" cy="215" r="2"/>
+    <circle cx="240" cy="310" r="1.6"/><circle cx="620" cy="290" r="2"/><circle cx="1040" cy="280" r="2.2"/>
+    <path d="M460 110 L464 120 L474 124 L464 128 L460 138 L456 128 L446 124 L456 120 Z" fill="#ffffff"/>
+    <path d="M1220 220 L1223 228 L1231 231 L1223 234 L1220 242 L1217 234 L1209 231 L1217 228 Z" fill="#7dd3fc"/>
+  </g>
+
+  <!-- Night snow mountain silhouettes -->
+  <path d="M0 800 L240 590 L480 725 L790 525 L1100 715 L1410 555 L1710 700 L1920 580 L1920 1080 L0 1080 Z" fill="#091d42"/>
+  <path d="M0 870 L320 695 L640 805 L960 660 L1320 795 L1640 675 L1920 815 L1920 1080 L0 1080 Z" fill="#061229"/>
+  <!-- Frozen lake night sheen -->
+  <rect x="0" y="885" width="1920" height="195" fill="#0b234a" opacity="0.65"/>
+  <line x1="0" y1="885" x2="1920" y2="885" stroke="#38bdf8" stroke-width="1.5" opacity="0.35"/>
+</svg>
