@@ -58,8 +58,9 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 sm:px-6">
-        <nav className="ice-glass-strong mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl px-3 sm:px-5">
+      <header className="fixed inset-x-0 top-0 z-40 pt-3">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <nav className="ice-glass-strong flex h-14 items-center justify-between rounded-2xl px-3 sm:px-5">
           {/* Brand Logo */}
           <Link
             href="/"
@@ -190,7 +191,7 @@ export function Navbar() {
 
         {/* Mobile Glass Drawer */}
         {mobileOpen && (
-          <div className="ice-glass-strong mx-auto mt-2 max-w-6xl rounded-2xl p-3 md:hidden">
+          <div className="ice-glass-strong mt-2 rounded-2xl p-3 md:hidden">
             <div className="grid grid-cols-2 gap-2">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -225,6 +226,7 @@ export function Navbar() {
             </div>
           </div>
         )}
+        </div>
       </header>
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />

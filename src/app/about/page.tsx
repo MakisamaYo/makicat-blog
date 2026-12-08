@@ -66,7 +66,7 @@ export default function AboutPage() {
   const favoriteGames = allAcg.filter((item) => item.kind === "game");
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10">
+    <div className="space-y-10">
       {/* Anime Character Sheet with Enlarged Avatar */}
       <section className="ice-glass relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
         <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-sky-400/25 blur-3xl" />

@@ -16,7 +16,7 @@ export default function FriendsPage() {
   const friends = getAllFriends();
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="space-y-8">
       <div className="ice-glass flex flex-col justify-between gap-4 rounded-[2rem] p-7 sm:flex-row sm:items-center sm:p-9">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300">

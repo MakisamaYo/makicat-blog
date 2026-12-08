@@ -17,7 +17,7 @@ export default async function MomentsPage() {
   const initialComments = await readMomentCommentsMapAsync();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="space-y-8">
       <div className="ice-glass flex flex-col justify-between gap-4 rounded-[2rem] p-7 sm:flex-row sm:items-center sm:p-9">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-600 dark:text-cyan-300">

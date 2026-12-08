@@ -16,7 +16,7 @@ export default function ArchivePage() {
   const activity = getActivityDateCounts();
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="space-y-8">
       <div className="ice-glass rounded-[2rem] p-7 sm:p-9">
         <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300">
           <CalendarClock className="h-4 w-4" />
