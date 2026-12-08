@@ -358,7 +358,7 @@ export function BgmPlayer() {
   if (!currentTrack) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-[72px] right-4 z-40 sm:bottom-[76px] sm:right-6">
       {/* Hidden HTML5 Audio Engine for real cloud MP3/FLAC/OGG tracks */}
       <audio
         ref={audioRef}
