@@ -65,10 +65,11 @@ export const siteConfig = {
     },
   ],
   giscus: {
-    repo: process.env.NEXT_PUBLIC_GISCUS_REPO || "",
-    repoId: process.env.NEXT_PUBLIC_GISCUS_REPO_ID || "",
+    repo: process.env.NEXT_PUBLIC_GISCUS_REPO || "MakisamaYo/makicat-blog",
+    repoId: process.env.NEXT_PUBLIC_GISCUS_REPO_ID || "R_kgDOWLtqEA",
     category: process.env.NEXT_PUBLIC_GISCUS_CATEGORY || "Announcements",
-    categoryId: process.env.NEXT_PUBLIC_GISCUS_CATEGORY_ID || "",
+    categoryId:
+      process.env.NEXT_PUBLIC_GISCUS_CATEGORY_ID || "DIC_kwDOWLtqEM4DM-6D",
   },
   gameUids: [
     {
