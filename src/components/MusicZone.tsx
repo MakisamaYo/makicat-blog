@@ -113,14 +113,103 @@ const BUILTIN_LYRICS: Record<string, LyricLine[]> = {
   ],
 };
 
-function getLyricsForTrack(track: BgmTrackItem): LyricLine[] {
+const LRC_TIMESTAMP_RE = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+const LRC_META_LINE_RE = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|tool):[^\]]*\]\s*$/i;
+
+function parseLyricsText(raw: string, totalSec: number): LyricLine[] {
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+
+  // Optional global LRC offset in milliseconds: [offset:+500] or [offset:-300]
+  let offsetSec = 0;
+  for (const line of lines) {
+    const offMatch = line.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]\s*$/i);
+    if (offMatch) {
+      offsetSec = parseInt(offMatch[1], 10) / 1000;
+      break;
+    }
+  }
+
+  const timedEntries: Array<{ time: number; text: string; order: number }> = [];
+  let order = 0;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || LRC_META_LINE_RE.test(trimmed)) continue;
+    if (/^\s*\[offset:\s*[+-]?\d+\s*\]\s*$/i.test(trimmed)) continue;
+
+    LRC_TIMESTAMP_RE.lastIndex = 0;
+    const times: number[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = LRC_TIMESTAMP_RE.exec(trimmed)) !== null) {
+      const min = parseInt(m[1], 10);
+      const sec = parseInt(m[2], 10);
+      const fracRaw = m[3] || "0";
+      const frac =
+        fracRaw.length === 1
+          ? parseInt(fracRaw, 10) / 10
+          : fracRaw.length === 2
+            ? parseInt(fracRaw, 10) / 100
+            : parseInt(fracRaw.slice(0, 3), 10) / 1000;
+      times.push(Math.max(0, min * 60 + sec + frac + offsetSec));
+    }
+
+    if (times.length > 0) {
+      const text = trimmed.replace(LRC_TIMESTAMP_RE, "").trim();
+      if (!text) continue;
+      for (const t of times) {
+        timedEntries.push({ time: t, text, order: order++ });
+      }
+    }
+  }
+
+  // Standard time-synced LRC (merge identical timestamps for bilingual translation lines)
+  if (timedEntries.length > 0) {
+    timedEntries.sort((a, b) => a.time - b.time || a.order - b.order);
+    const merged: LyricLine[] = [];
+    for (const entry of timedEntries) {
+      const prev = merged[merged.length - 1];
+      if (prev && Math.abs(prev.time - entry.time) < 0.06) {
+        if (!prev.sub) {
+          prev.sub = entry.text;
+        } else {
+          prev.sub = `${prev.sub} · ${entry.text}`;
+        }
+      } else {
+        merged.push({ time: entry.time, text: entry.text });
+      }
+    }
+    return merged;
+  }
+
+  // Plain-text lyrics fallback: evenly distribute across song duration
+  const plainLines = lines
+    .map((l) => l.trim())
+    .filter((l) => l && !LRC_META_LINE_RE.test(l));
+  if (plainLines.length === 0) return [];
+
+  const safeDur = Math.max(30, totalSec || 180);
+  const startPad = Math.min(4, safeDur * 0.04);
+  const usable = Math.max(10, safeDur - startPad - 4);
+  const step = usable / Math.max(plainLines.length, 1);
+
+  return plainLines.map((text, idx) => ({
+    time: Number((startPad + idx * step).toFixed(2)),
+    text,
+  }));
+}
+
+function getLyricsForTrack(track: BgmTrackItem, totalSec: number): LyricLine[] {
+  if (track.lyrics?.trim()) {
+    const parsed = parseLyricsText(track.lyrics, totalSec);
+    if (parsed.length > 0) return parsed;
+  }
   if (BUILTIN_LYRICS[track.id]) return BUILTIN_LYRICS[track.id];
   return [
     { time: 0, text: track.title, sub: `${track.artist} · 云端臻选音频` },
     { time: 8, text: "纯享旋律流淌中，戴上耳机沉浸这一刻 🎧" },
     { time: 18, text: "窗外雪落无声，冰晶黑胶正在缓缓旋转 ❄️" },
     { time: 30, text: "支持声场 EQ 切换与底部助眠定时功能 ✨" },
-    { time: 44, text: "欢迎在下方雪境留言板分享你的听歌心情与点歌推荐 💬" },
+    { time: 44, text: "可在后台歌单管理上传 .lrc 歌词或粘贴纯文本歌词 💬" },
   ];
 }
 
@@ -229,22 +318,26 @@ export function MusicZone({
   }, [state.sleepEndAt]);
 
   const lyrics = useMemo(
-    () => (currentTrack ? getLyricsForTrack(currentTrack) : []),
-    [currentTrack]
+    () => (currentTrack ? getLyricsForTrack(currentTrack, totalSec) : []),
+    [currentTrack, totalSec]
   );
+
+  const hasCustomLyrics = Boolean(currentTrack?.lyrics?.trim());
 
   const activeLyricIdx = useMemo(() => {
     if (lyrics.length === 0) return 0;
-    const loopT =
-      lyrics.length > 1
-        ? effectiveTime % Math.max(62, lyrics[lyrics.length - 1].time + 12)
-        : effectiveTime;
+    const t =
+      hasCustomLyrics || state.isRealAudio
+        ? effectiveTime
+        : lyrics.length > 1
+          ? effectiveTime % Math.max(62, lyrics[lyrics.length - 1].time + 12)
+          : effectiveTime;
     let active = 0;
     for (let i = 0; i < lyrics.length; i++) {
-      if (loopT >= lyrics[i].time) active = i;
+      if (t >= lyrics[i].time) active = i;
     }
     return active;
-  }, [lyrics, effectiveTime]);
+  }, [lyrics, effectiveTime, hasCustomLyrics, state.isRealAudio]);
 
   useEffect(() => {
     const container = lyricsBoxRef.current;

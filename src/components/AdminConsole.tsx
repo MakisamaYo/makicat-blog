@@ -162,6 +162,53 @@ function readLocalAudioDuration(file: File): Promise<string> {
   });
 }
 
+async function decodeLyricsFile(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  // Check UTF-16 BOM
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(bytes).replace(/^\uFEFF/, "");
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(bytes).replace(/^\uFEFF/, "");
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true })
+      .decode(bytes)
+      .replace(/^\uFEFF/, "");
+  } catch {
+    try {
+      return new TextDecoder("gb18030").decode(bytes).replace(/^\uFEFF/, "");
+    } catch {
+      return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+    }
+  }
+}
+
+function extractLrcTags(raw: string): { title: string; artist: string } {
+  const tiMatch = raw.match(/^\s*\[ti:([^\]]+)\]/im);
+  const arMatch = raw.match(/^\s*\[ar:([^\]]+)\]/im);
+  return {
+    title: tiMatch ? tiMatch[1].trim() : "",
+    artist: arMatch ? arMatch[1].trim() : "",
+  };
+}
+
+function summarizeLyricsText(raw: string): string {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return "";
+  const timedCount = lines.filter((l) =>
+    /\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/.test(l)
+  ).length;
+  if (timedCount > 0) {
+    return `已识别 ${timedCount} 句时间轴歌词（LRC 精准滚动）`;
+  }
+  return `已识别 ${lines.length} 行纯文本歌词（将按时长自动滚动）`;
+}
+
 export function AdminConsole() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
@@ -254,6 +301,7 @@ export function AdminConsole() {
   const [bgmDuration, setBgmDuration] = useState("");
   const [bgmCover, setBgmCover] = useState("/images/cover-acg-crystal.svg");
   const [bgmAudioUrl, setBgmAudioUrl] = useState("");
+  const [bgmLyrics, setBgmLyrics] = useState("");
 
   // 6) Gallery Photo Editor State
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
@@ -781,6 +829,7 @@ export function AdminConsole() {
     setBgmDuration("");
     setBgmCover("/images/cover-acg-crystal.svg");
     setBgmAudioUrl("");
+    setBgmLyrics("");
   };
 
   const handleSaveBgm = async (e: React.FormEvent) => {
@@ -799,6 +848,7 @@ export function AdminConsole() {
             duration: bgmDuration,
             cover: bgmCover,
             audioUrl: bgmAudioUrl,
+            lyrics: bgmLyrics,
           },
         }),
       });
@@ -2746,6 +2796,75 @@ export function AdminConsole() {
                 </p>
               </div>
 
+              {/* Lyrics (.lrc / .txt) Upload & Editor */}
+              <div className="space-y-1.5 rounded-2xl border border-sky-300/30 bg-white/35 p-3 dark:bg-slate-900/35">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-[var(--fg-secondary)]">
+                    滚动歌词（.lrc 时间轴 / 双语翻译 / 纯文本）
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {bgmLyrics.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setBgmLyrics("")}
+                        className="rounded-lg border border-rose-300/45 px-2 py-1 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-300"
+                      >
+                        清空歌词
+                      </button>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-sky-300/50 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200">
+                      <Upload className="h-3 w-3" />
+                      <span>上传 .lrc / .txt 歌词</span>
+                      <input
+                        type="file"
+                        accept=".lrc,.txt,text/plain"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          void decodeLyricsFile(file)
+                            .then((text) => {
+                              const cleaned = text.replace(/\r\n/g, "\n").trim();
+                              if (!cleaned) {
+                                showToast("err", "歌词文件内容为空");
+                                return;
+                              }
+                              setBgmLyrics(cleaned);
+                              const tags = extractLrcTags(cleaned);
+                              if (!bgmTitle.trim() && tags.title) {
+                                setBgmTitle(tags.title);
+                              }
+                              if (!bgmArtist.trim() && tags.artist) {
+                                setBgmArtist(tags.artist);
+                              }
+                              showToast(
+                                "ok",
+                                `已导入歌词文件「${file.name}」，${summarizeLyricsText(cleaned)} ✨`
+                              );
+                            })
+                            .catch(() => {
+                              showToast("err", "读取歌词文件失败，请确认文件为 UTF-8 或 GBK 编码");
+                            });
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+                <textarea
+                  rows={5}
+                  value={bgmLyrics}
+                  onChange={(e) => setBgmLyrics(e.target.value)}
+                  placeholder={"可点右上角上传 .lrc / .txt 文件，或直接粘贴歌词，例如：\n[00:00.00] 曲名 - 歌手\n[00:12.50] 细碎的雪花落在窗沿上\n[00:12.50] Snowflakes resting on the winter sill（同时间戳自动合并为双语副行）"}
+                  className={`${INPUT_CLASS} font-mono text-xs leading-relaxed`}
+                />
+                {bgmLyrics.trim() && (
+                  <p className="text-[11px] font-semibold text-sky-600 dark:text-sky-300">
+                    ✨ {summarizeLyricsText(bgmLyrics)}
+                  </p>
+                )}
+              </div>
+
               <div className="flex justify-end gap-2">
                 {editingBgmId && (
                   <button
@@ -2785,6 +2904,7 @@ export function AdminConsole() {
                       </p>
                       <p className="truncate text-[10px] text-[var(--fg-muted)]">
                         {b.artist} · {b.audioUrl ? "真实音频" : "冰晶合成器"}
+                        {b.lyrics?.trim() ? " · 含歌词" : ""}
                       </p>
                     </div>
                   </div>
@@ -2798,6 +2918,7 @@ export function AdminConsole() {
                         setBgmDuration(b.duration || "");
                         setBgmCover(b.cover);
                         setBgmAudioUrl(b.audioUrl || "");
+                        setBgmLyrics(b.lyrics || "");
                       }}
                       className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
                     >

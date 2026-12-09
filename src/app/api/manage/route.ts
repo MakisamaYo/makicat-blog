@@ -152,6 +152,7 @@ interface UpsertBgmPayload {
     cover: string;
     audioUrl: string;
     duration?: string;
+    lyrics?: string;
   };
 }
 
@@ -365,6 +366,10 @@ export async function POST(request: Request) {
         audioUrl: input.audioUrl?.trim() || "",
         duration:
           input.duration?.trim() || (input.audioUrl?.trim() ? "" : "Synth"),
+        lyrics:
+          typeof input.lyrics === "string"
+            ? input.lyrics.replace(/\r\n/g, "\n").trim()
+            : prevTrack?.lyrics || "",
       };
 
       const idx = existing.findIndex((b) => b.id === id);

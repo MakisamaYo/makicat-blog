@@ -72,6 +72,7 @@ export interface BgmTrackItem {
   cover: string;
   audioUrl?: string;
   duration?: string;
+  lyrics?: string;
   bpm?: number;
   scale?: number[];
   chords?: number[][];
