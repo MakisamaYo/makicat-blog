@@ -33,6 +33,17 @@ const DEFAULT_CHORDS = [
 
 const FFT_BAR_COUNT = 16;
 
+export type AcousticPreset = "crystal" | "hall" | "lofi";
+
+declare global {
+  interface Window {
+    __yukilogAudio?: {
+      getAnalyser: () => AnalyserNode | null;
+      getSampleRate: () => number;
+    };
+  }
+}
+
 /**
  * Floating Ice-Crystal BGM Player (Hybrid Engine + Real Web Audio FFT Spectrum)
  * - Plays real MP3 / FLAC / OGG / M4A cloud audio when `track.audioUrl` is set
@@ -55,10 +66,13 @@ export function BgmPlayer() {
   const [muted, setMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [eqPreset, setEqPreset] = useState<AcousticPreset>("crystal");
+  const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
+  const eqFilterRef = useRef<BiquadFilterNode | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceConnectedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -93,17 +107,30 @@ export function BgmPlayer() {
     if (!audioCtxRef.current) {
       const ctx = new AudioCtx();
       const master = ctx.createGain();
+      const eq = ctx.createBiquadFilter();
+      eq.type = "peaking";
+      eq.frequency.value = 1000;
+      eq.Q.value = 1;
+      eq.gain.value = 0;
+
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64; // 32 frequency bins, crisp & lively for 16 bars
-      analyser.smoothingTimeConstant = 0.78;
+      analyser.fftSize = 128; // 64 frequency bins for ultra-smooth 16/36-bar FFT visuals
+      analyser.smoothingTimeConstant = 0.8;
 
       master.gain.value = (muted ? 0 : volume) * 0.75;
-      master.connect(analyser);
+      master.connect(eq);
+      eq.connect(analyser);
       analyser.connect(ctx.destination);
 
       audioCtxRef.current = ctx;
       masterGainRef.current = master;
+      eqFilterRef.current = eq;
       analyserRef.current = analyser;
+
+      window.__yukilogAudio = {
+        getAnalyser: () => analyserRef.current,
+        getSampleRate: () => audioCtxRef.current?.sampleRate || 48000,
+      };
     }
 
     if (audioCtxRef.current.state === "suspended") {
@@ -113,9 +140,43 @@ export function BgmPlayer() {
     return {
       ctx: audioCtxRef.current,
       master: masterGainRef.current!,
+      eq: eqFilterRef.current!,
       analyser: analyserRef.current!,
     };
   }, [muted, volume]);
+
+  // Apply real Web Audio BiquadFilter DSP acoustic presets
+  useEffect(() => {
+    const eq = eqFilterRef.current;
+    const ctx = audioCtxRef.current;
+    if (!eq || !ctx) return;
+    const now = ctx.currentTime;
+    if (eqPreset === "lofi") {
+      eq.type = "lowpass";
+      eq.frequency.setTargetAtTime(2400, now, 0.08);
+      eq.Q.setTargetAtTime(1.1, now, 0.08);
+    } else if (eqPreset === "hall") {
+      eq.type = "highshelf";
+      eq.frequency.setTargetAtTime(3200, now, 0.08);
+      eq.gain.setTargetAtTime(5.5, now, 0.08);
+    } else {
+      eq.type = "peaking";
+      eq.frequency.setTargetAtTime(1000, now, 0.08);
+      eq.gain.setTargetAtTime(0, now, 0.08);
+    }
+  }, [eqPreset, playing]);
+
+  // Sleep timer countdown watcher
+  useEffect(() => {
+    if (!sleepEndAt) return;
+    const id = window.setInterval(() => {
+      if (Date.now() >= sleepEndAt) {
+        setPlaying(false);
+        setSleepEndAt(null);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepEndAt]);
 
   const prevTrack = useCallback(() => {
     setCurrentTime(0);
@@ -141,11 +202,13 @@ export function BgmPlayer() {
           duration,
           volume,
           muted,
+          eqPreset,
+          sleepEndAt,
           isRealAudio: Boolean(active?.audioUrl?.trim()),
         },
       })
     );
-  }, [tracks, trackIndex, playing, currentTime, duration, volume, muted]);
+  }, [tracks, trackIndex, playing, currentTime, duration, volume, muted, eqPreset, sleepEndAt]);
 
   useEffect(() => {
     emitPlaybackState();
@@ -205,6 +268,20 @@ export function BgmPlayer() {
         setVolume(Math.max(0, Math.min(1, detail.volume)));
       }
     };
+    const onEq = (e: Event) => {
+      const preset = (e as CustomEvent<{ preset?: AcousticPreset }>).detail?.preset;
+      if (preset === "crystal" || preset === "hall" || preset === "lofi") {
+        setEqPreset(preset);
+      }
+    };
+    const onSleep = (e: Event) => {
+      const minutes = (e as CustomEvent<{ minutes?: number | null }>).detail?.minutes;
+      if (!minutes || minutes <= 0) {
+        setSleepEndAt(null);
+      } else {
+        setSleepEndAt(Date.now() + minutes * 60 * 1000);
+      }
+    };
     const onRequestState = () => emitPlaybackState();
     const onReload = () => {
       fetch("/api/bgm", { cache: "no-store" })
@@ -221,6 +298,8 @@ export function BgmPlayer() {
     window.addEventListener("yukilog:bgm-select", onSelect);
     window.addEventListener("yukilog:bgm-seek", onSeek);
     window.addEventListener("yukilog:bgm-volume", onVolume);
+    window.addEventListener("yukilog:bgm-eq", onEq);
+    window.addEventListener("yukilog:bgm-sleep", onSleep);
     window.addEventListener("yukilog:bgm-request-state", onRequestState);
     window.addEventListener("yukilog:bgm-reload", onReload);
     return () => {
@@ -230,6 +309,8 @@ export function BgmPlayer() {
       window.removeEventListener("yukilog:bgm-select", onSelect);
       window.removeEventListener("yukilog:bgm-seek", onSeek);
       window.removeEventListener("yukilog:bgm-volume", onVolume);
+      window.removeEventListener("yukilog:bgm-eq", onEq);
+      window.removeEventListener("yukilog:bgm-sleep", onSleep);
       window.removeEventListener("yukilog:bgm-request-state", onRequestState);
       window.removeEventListener("yukilog:bgm-reload", onReload);
     };
@@ -307,7 +388,7 @@ export function BgmPlayer() {
           const graph = ensureAudioGraph();
           if (graph) {
             const mediaSrc = graph.ctx.createMediaElementSource(audioEl);
-            mediaSrc.connect(graph.analyser);
+            mediaSrc.connect(graph.eq);
             mediaSourceConnectedRef.current = true;
           }
         } catch {
@@ -379,7 +460,7 @@ export function BgmPlayer() {
     }
 
     let rafId = 0;
-    const freqData = new Uint8Array(32);
+    const freqData = new Uint8Array(64);
 
     const drawSpectrum = (now: number) => {
       const analyser = analyserRef.current;

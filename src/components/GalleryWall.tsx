@@ -4,16 +4,24 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Grid2X2,
   LayoutGrid,
   MapPin,
+  Maximize2,
+  Minimize2,
+  Palette,
+  Pause,
+  Play,
   Search,
   Sparkles,
   Star,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import type { GalleryPhoto } from "@/lib/content";
 import { CrystalLikeButton } from "./CrystalLikeButton";
@@ -22,11 +30,119 @@ function isVideoUrl(url: string): boolean {
   return /\.(mp4|webm|mov|ogv|m4v|mkv)(\?.*)?$/i.test(url);
 }
 
+function getFormatBadge(url: string): string {
+  const clean = url.split("?")[0];
+  const ext = clean.slice(clean.lastIndexOf(".") + 1).toUpperCase();
+  return ext && ext.length <= 5 ? ext : "IMG";
+}
+
+function formatAspectRatio(w: number, h: number): string {
+  if (!w || !h) return "—";
+  const r = w / h;
+  if (Math.abs(r - 16 / 9) < 0.12) return "16:9";
+  if (Math.abs(r - 4 / 3) < 0.1) return "4:3";
+  if (Math.abs(r - 3 / 2) < 0.1) return "3:2";
+  if (Math.abs(r - 1) < 0.08) return "1:1";
+  if (Math.abs(r - 3 / 4) < 0.1) return "3:4";
+  if (Math.abs(r - 9 / 16) < 0.12) return "9:16";
+  return `${r.toFixed(2)}:1`;
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return (
+    "#" +
+    [r, g, b]
+      .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase()
+  );
+}
+
+/**
+ * Sample an image on an offscreen canvas and extract 5 visually distinct dominant HEX colors.
+ */
+function extractDominantPalette(img: HTMLImageElement): string[] {
+  try {
+    const canvas = document.createElement("canvas");
+    const size = 48;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return [];
+    ctx.drawImage(img, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+
+    const buckets = new Map<
+      string,
+      { r: number; g: number; b: number; count: number; sat: number }
+    >();
+
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 200) continue;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      // Quantize to 32-step buckets
+      const qr = Math.floor(r / 32);
+      const qg = Math.floor(g / 32);
+      const qb = Math.floor(b / 32);
+      const key = `${qr}-${qg}-${qb}`;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+
+      const cur = buckets.get(key);
+      if (cur) {
+        cur.r += r;
+        cur.g += g;
+        cur.b += b;
+        cur.count += 1;
+      } else {
+        buckets.set(key, { r, g, b, count: 1, sat });
+      }
+    }
+
+    const candidates = Array.from(buckets.values())
+      .map((b) => ({
+        r: b.r / b.count,
+        g: b.g / b.count,
+        b: b.b / b.count,
+        score: b.count * (0.7 + b.sat * 0.9),
+      }))
+      .sort((a, b) => b.score - a.score);
+
+    const picked: { r: number; g: number; b: number }[] = [];
+    for (const c of candidates) {
+      const tooClose = picked.some(
+        (p) => Math.hypot(p.r - c.r, p.g - c.g, p.b - c.b) < 52
+      );
+      if (!tooClose) {
+        picked.push(c);
+        if (picked.length >= 5) break;
+      }
+    }
+
+    return picked.map((c) => rgbToHex(c.r, c.g, c.b));
+  } catch {
+    return [];
+  }
+}
+
 export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
   const [selectedAlbum, setSelectedAlbum] = useState("全部");
   const [query, setQuery] = useState("");
   const [layout, setLayout] = useState<"masonry" | "grid">("masonry");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  // Rare Lightbox Curatorial States
+  const [palette, setPalette] = useState<string[]>([]);
+  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [naturalDims, setNaturalDims] = useState<{ w: number; h: number } | null>(
+    null
+  );
+  const [zoomed, setZoomed] = useState(false);
+  const [focusDarkroom, setFocusDarkroom] = useState(false);
+  const [slideshow, setSlideshow] = useState(false);
 
   const albums = useMemo(() => {
     const map = new Map<string, number>();
@@ -57,11 +173,48 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
   const activePhoto =
     activeIndex !== null && filtered[activeIndex] ? filtered[activeIndex] : null;
 
+  // Reset per-photo telemetry when switching active photo
+  useEffect(() => {
+    setPalette([]);
+    setNaturalDims(null);
+    setZoomed(false);
+  }, [activePhoto?.id]);
+
+  // Extract dominant color palette & optical dimensions for active image
+  useEffect(() => {
+    if (!activePhoto || isVideoUrl(activePhoto.url)) return;
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      setNaturalDims({ w: img.naturalWidth, h: img.naturalHeight });
+      const extracted = extractDominantPalette(img);
+      if (extracted.length > 0) setPalette(extracted);
+    };
+    img.src = activePhoto.url;
+    return () => {
+      cancelled = true;
+    };
+  }, [activePhoto]);
+
+  // 5-second Cinema Slideshow Timer inside Lightbox
+  useEffect(() => {
+    if (!slideshow || activeIndex === null || filtered.length <= 1) return;
+    const id = window.setInterval(() => {
+      setActiveIndex((idx) =>
+        idx === null ? null : (idx + 1) % filtered.length
+      );
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [slideshow, activeIndex, filtered.length]);
+
   // Keyboard navigation for lightbox
   useEffect(() => {
     if (activeIndex === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setSlideshow(false);
         setActiveIndex(null);
       } else if (e.key === "ArrowLeft") {
         setActiveIndex((idx) =>
@@ -71,11 +224,26 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
         setActiveIndex((idx) =>
           idx === null ? null : (idx + 1) % filtered.length
         );
+      } else if (e.key === " ") {
+        e.preventDefault();
+        setSlideshow((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, filtered.length]);
+
+  const copyHex = async (hex: string) => {
+    try {
+      await navigator.clipboard.writeText(hex);
+    } catch {
+      // ignore clipboard restrictions
+    }
+    setCopiedHex(hex);
+    window.setTimeout(() => {
+      setCopiedHex((cur) => (cur === hex ? null : cur));
+    }, 1600);
+  };
 
   return (
     <div className="space-y-6">
@@ -93,6 +261,7 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                   onClick={() => {
                     setSelectedAlbum(alb.name);
                     setActiveIndex(null);
+                    setSlideshow(false);
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     active
@@ -115,9 +284,9 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
             })}
           </div>
 
-          {/* Search & Layout Toggle */}
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="relative flex-1 sm:w-56">
+          {/* Search, Slideshow Shortcut & Layout Toggle */}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative flex-1 sm:w-52">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sky-500" />
               <input
                 type="text"
@@ -130,6 +299,20 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                 className="w-full rounded-xl border border-sky-300/40 bg-white/65 py-1.5 pl-8 pr-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none dark:bg-slate-900/55"
               />
             </div>
+
+            {filtered.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveIndex(0);
+                  setSlideshow(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-pink-300/45 bg-pink-400/12 px-3 py-1.5 text-xs font-bold text-pink-600 transition hover:bg-pink-400/20 dark:text-pink-300"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                <span>策展放映</span>
+              </button>
+            )}
 
             <div className="flex items-center rounded-xl border border-sky-300/35 bg-white/45 p-0.5 dark:bg-slate-900/45">
               <button
@@ -190,7 +373,10 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
               {/* Clickable Media Frame */}
               <button
                 type="button"
-                onClick={() => setActiveIndex(idx)}
+                onClick={() => {
+                  setSlideshow(false);
+                  setActiveIndex(idx);
+                }}
                 className="relative block w-full overflow-hidden text-left"
               >
                 {isVideoUrl(photo.url) ? (
@@ -215,16 +401,22 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                   />
                 )}
 
-                {/* Soft Hover Gradient Overlay */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/15 opacity-75 transition duration-300 group-hover:opacity-95" />
+                {/* Soft Hover Frost Specular Sheen */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-sky-400/0 via-white/20 to-pink-300/0 opacity-0 transition duration-500 group-hover:opacity-100" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/15 opacity-80 transition duration-300 group-hover:opacity-95" />
 
                 {/* Top Badges */}
                 <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-                  <span className="rounded-full border border-white/40 bg-slate-900/45 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
-                    {photo.album}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full border border-white/40 bg-slate-900/45 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                      {photo.album}
+                    </span>
+                    <span className="rounded-full border border-white/25 bg-slate-900/35 px-2 py-0.5 font-mono text-[9px] font-bold text-sky-200 backdrop-blur-md">
+                      {getFormatBadge(photo.url)}
+                    </span>
+                  </div>
                   {photo.featured && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-200/60 bg-amber-400/80 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shadow-sm backdrop-blur-md">
+                    <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-200/60 bg-amber-400/85 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shadow-sm backdrop-blur-md">
                       <Star className="h-2.5 w-2.5 fill-current" />
                       精选
                     </span>
@@ -232,16 +424,21 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                 </div>
 
                 {/* Bottom Title Overlay */}
-                <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
-                  <h3 className="line-clamp-1 text-sm font-extrabold drop-shadow">
-                    {photo.title}
-                  </h3>
-                  {photo.location && (
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-sky-100/90 drop-shadow">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{photo.location}</span>
-                    </p>
-                  )}
+                <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
+                  <div className="min-w-0">
+                    <h3 className="line-clamp-1 text-sm font-extrabold drop-shadow">
+                      {photo.title}
+                    </h3>
+                    {photo.location && (
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-sky-100/90 drop-shadow">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{photo.location}</span>
+                      </p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/35 bg-slate-900/45 px-2 py-0.5 text-[10px] font-semibold text-sky-100 opacity-0 backdrop-blur-md transition group-hover:opacity-100">
+                    取色 & 检视
+                  </span>
                 </div>
               </button>
 
@@ -279,142 +476,307 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
         </div>
       )}
 
-      {/* Fullscreen Immersive Crystal Lightbox */}
+      {/* Museum-Grade Curatorial Lightbox (Palette Extractor + Zoom + Focus Mode + Filmstrip) */}
       {activePhoto && activeIndex !== null && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={activePhoto.title}
-          onClick={() => setActiveIndex(null)}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/82 p-4 backdrop-blur-xl sm:p-8"
+          onClick={() => {
+            setSlideshow(false);
+            setActiveIndex(null);
+          }}
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/88 p-3 backdrop-blur-2xl sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ice-glass-strong relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[2rem] border border-white/40 shadow-2xl lg:flex-row"
+            className="ice-glass-strong relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/35 shadow-2xl"
           >
-            {/* Close & Counter Controls */}
-            <button
-              type="button"
-              onClick={() => setActiveIndex(null)}
-              aria-label="关闭大图预览"
-              className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-slate-900/55 text-white backdrop-blur-md transition hover:bg-slate-900/80"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            {/* Media Canvas */}
-            <div className="relative flex min-h-[300px] flex-1 items-center justify-center bg-slate-950/55 lg:min-h-[540px]">
-              {isVideoUrl(activePhoto.url) ? (
-                <video
-                  src={activePhoto.url}
-                  controls
-                  autoPlay
-                  className="max-h-[75vh] w-full object-contain"
-                />
-              ) : (
-                <img
-                  src={activePhoto.url}
-                  alt={activePhoto.title}
-                  className="max-h-[75vh] w-full object-contain"
-                />
-              )}
-
-              {filtered.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveIndex(
-                        (activeIndex - 1 + filtered.length) % filtered.length
-                      )
-                    }
-                    aria-label="上一张"
-                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/35 bg-slate-900/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-sky-500/70"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveIndex((activeIndex + 1) % filtered.length)
-                    }
-                    aria-label="下一张"
-                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/35 bg-slate-900/50 text-white backdrop-blur-md transition hover:scale-105 hover:bg-sky-500/70"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </>
-              )}
-
-              <span className="absolute bottom-3 left-3 rounded-full border border-white/30 bg-slate-900/60 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-md">
-                {activeIndex + 1} / {filtered.length}
-              </span>
-            </div>
-
-            {/* Right Story & Metadata Panel */}
-            <div className="flex w-full shrink-0 flex-col justify-between gap-5 p-6 lg:w-80">
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2 pr-8">
-                  <span className="ice-pill rounded-full px-3 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-200">
-                    {activePhoto.album}
+            {/* Top Cinema Control Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-300/20 bg-slate-950/45 px-4 py-2.5 text-xs text-white backdrop-blur-md">
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full bg-sky-500/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sky-200">
+                  {activeIndex + 1} / {filtered.length}
+                </span>
+                <span className="truncate font-bold">{activePhoto.title}</span>
+                {naturalDims && (
+                  <span className="hidden rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] text-sky-200 sm:inline">
+                    {naturalDims.w} × {naturalDims.h} px ·{" "}
+                    {formatAspectRatio(naturalDims.w, naturalDims.h)} ·{" "}
+                    {getFormatBadge(activePhoto.url)}
                   </span>
-                  {activePhoto.camera && (
-                    <span className="rounded-full bg-pink-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-pink-600 dark:text-pink-300">
-                      {activePhoto.camera}
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="text-xl font-extrabold text-[var(--fg-primary)]">
-                  {activePhoto.title}
-                </h3>
-
-                {activePhoto.caption && (
-                  <p className="text-sm leading-relaxed text-[var(--fg-secondary)]">
-                    {activePhoto.caption}
-                  </p>
-                )}
-
-                <div className="space-y-2 border-t border-sky-300/25 pt-3 text-xs text-[var(--fg-muted)]">
-                  <p className="flex items-center gap-2">
-                    <Calendar className="h-3.5 w-3.5 text-sky-500" />
-                    <span>记录日期：{activePhoto.date}</span>
-                  </p>
-                  {activePhoto.location && (
-                    <p className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 text-pink-400" />
-                      <span>坐标场景：{activePhoto.location}</span>
-                    </p>
-                  )}
-                </div>
-
-                {activePhoto.tags && activePhoto.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {activePhoto.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-sky-300/35 bg-white/45 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-slate-900/45 dark:text-sky-200"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-sky-300/25 pt-4">
-                <CrystalLikeButton itemKey={`gallery:${activePhoto.id}`} />
-                <a
-                  href={activePhoto.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-sky-300/45 bg-white/55 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:bg-slate-900/50 dark:text-sky-200"
+              <div className="flex items-center gap-1.5">
+                {!isVideoUrl(activePhoto.url) && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomed((z) => !z)}
+                    title={zoomed ? "还原比例" : "放大 1.75× 检视笔触"}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      zoomed
+                        ? "border-sky-400 bg-sky-500/35 text-white"
+                        : "border-white/20 bg-white/10 text-sky-100 hover:bg-white/20"
+                    }`}
+                  >
+                    {zoomed ? (
+                      <ZoomOut className="h-3.5 w-3.5" />
+                    ) : (
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    )}
+                    <span className="hidden sm:inline">{zoomed ? "1×" : "1.75×"}</span>
+                  </button>
+                )}
+
+                {filtered.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSlideshow((s) => !s)}
+                    title="5 秒自动幻灯放映"
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      slideshow
+                        ? "border-pink-400 bg-pink-500/35 text-white"
+                        : "border-white/20 bg-white/10 text-sky-100 hover:bg-white/20"
+                    }`}
+                  >
+                    {slideshow ? (
+                      <Pause className="h-3.5 w-3.5" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {slideshow ? "暂停放映" : "幻灯放映"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setFocusDarkroom((f) => !f)}
+                  title={focusDarkroom ? "显示策展信息栏" : "暗房纯净观展模式"}
+                  className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    focusDarkroom
+                      ? "border-cyan-400 bg-cyan-500/35 text-white"
+                      : "border-white/20 bg-white/10 text-sky-100 hover:bg-white/20"
+                  }`}
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  原图
-                </a>
+                  {focusDarkroom ? (
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">暗房模式</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlideshow(false);
+                    setActiveIndex(null);
+                  }}
+                  aria-label="关闭大图预览"
+                  className="flex h-7 w-7 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition hover:bg-rose-500/70"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
+
+            {/* Middle Stage: Artwork Canvas + Optional Right Curatorial Drawer */}
+            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+              <div className="relative flex min-h-[280px] flex-1 items-center justify-center overflow-auto bg-slate-950/70 p-2 lg:min-h-[460px]">
+                {isVideoUrl(activePhoto.url) ? (
+                  <video
+                    src={activePhoto.url}
+                    controls
+                    autoPlay
+                    className="max-h-[66vh] w-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={activePhoto.url}
+                    alt={activePhoto.title}
+                    onClick={() => setZoomed((z) => !z)}
+                    style={{
+                      transform: zoomed ? "scale(1.75)" : "scale(1)",
+                    }}
+                    className={`max-h-[66vh] w-auto cursor-zoom-in rounded-xl object-contain transition-transform duration-500 ease-out ${
+                      zoomed ? "cursor-zoom-out" : ""
+                    }`}
+                  />
+                )}
+
+                {filtered.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveIndex(
+                          (activeIndex - 1 + filtered.length) % filtered.length
+                        )
+                      }
+                      aria-label="上一张"
+                      className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/35 bg-slate-900/55 text-white backdrop-blur-md transition hover:scale-105 hover:bg-sky-500/75"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveIndex((activeIndex + 1) % filtered.length)
+                      }
+                      aria-label="下一张"
+                      className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/35 bg-slate-900/55 text-white backdrop-blur-md transition hover:scale-105 hover:bg-sky-500/75"
+                    >
+                      <ChevronRight className="h-5 w-5" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Right Curatorial Panel (Hidden in Darkroom Focus Mode) */}
+              {!focusDarkroom && (
+                <div className="flex w-full shrink-0 flex-col justify-between gap-4 overflow-y-auto border-t border-sky-300/20 p-5 lg:w-80 lg:border-l lg:border-t-0">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="ice-pill rounded-full px-3 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-200">
+                        {activePhoto.album}
+                      </span>
+                      {activePhoto.camera && (
+                        <span className="rounded-full bg-pink-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-pink-600 dark:text-pink-300">
+                          {activePhoto.camera}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="text-lg font-extrabold text-[var(--fg-primary)]">
+                      {activePhoto.title}
+                    </h3>
+
+                    {activePhoto.caption && (
+                      <p className="text-xs leading-relaxed text-[var(--fg-secondary)] sm:text-sm">
+                        {activePhoto.caption}
+                      </p>
+                    )}
+
+                    {/* Rare Feature: Live Extracted 5-Color Dominant Palette Swatches */}
+                    {palette.length > 0 && (
+                      <div className="rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/45">
+                        <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-[var(--fg-primary)]">
+                          <span className="inline-flex items-center gap-1">
+                            <Palette className="h-3.5 w-3.5 text-pink-400" />
+                            画面主色色卡（点按复制）
+                          </span>
+                          {copiedHex && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 dark:text-emerald-300">
+                              <Check className="h-3 w-3" />
+                              已复制 {copiedHex}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {palette.map((hex) => (
+                            <button
+                              key={hex}
+                              type="button"
+                              onClick={() => void copyHex(hex)}
+                              title={`点击复制色值 ${hex}`}
+                              className="group flex flex-col items-center gap-1 rounded-xl p-1 transition hover:bg-white/60 dark:hover:bg-slate-800/70"
+                            >
+                              <span
+                                style={{ backgroundColor: hex }}
+                                className="h-7 w-full rounded-lg border border-white/80 shadow-sm transition group-hover:scale-105"
+                              />
+                              <span className="font-mono text-[9px] font-bold text-[var(--fg-muted)]">
+                                {hex.slice(1)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Optical & Scene Metadata */}
+                    <div className="space-y-1.5 border-t border-sky-300/25 pt-3 text-xs text-[var(--fg-muted)]">
+                      <p className="flex items-center gap-2">
+                        <Calendar className="h-3.5 w-3.5 text-sky-500" />
+                        <span>记录日期：{activePhoto.date}</span>
+                      </p>
+                      {activePhoto.location && (
+                        <p className="flex items-center gap-2">
+                          <MapPin className="h-3.5 w-3.5 text-pink-400" />
+                          <span>坐标场景：{activePhoto.location}</span>
+                        </p>
+                      )}
+                      {naturalDims && (
+                        <p className="flex items-center gap-2 font-mono text-[11px]">
+                          <Camera className="h-3.5 w-3.5 text-indigo-400" />
+                          <span>
+                            {naturalDims.w}×{naturalDims.h} ·{" "}
+                            {formatAspectRatio(naturalDims.w, naturalDims.h)}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    {activePhoto.tags && activePhoto.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {activePhoto.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-sky-300/35 bg-white/45 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-slate-900/45 dark:text-sky-200"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-sky-300/25 pt-3.5">
+                    <CrystalLikeButton itemKey={`gallery:${activePhoto.id}`} />
+                    <a
+                      href={activePhoto.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-sky-300/45 bg-white/55 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:bg-slate-900/50 dark:text-sky-200"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      查看原图
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Scrollable Thumbnail Filmstrip */}
+            {filtered.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto border-t border-sky-300/20 bg-slate-950/55 px-4 py-2.5 backdrop-blur-md">
+                {filtered.map((item, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={`切换到 ${item.title}`}
+                      className={`relative h-11 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                        isActive
+                          ? "scale-105 border-sky-400 shadow-md shadow-sky-400/40"
+                          : "border-transparent opacity-55 hover:opacity-95"
+                      }`}
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
