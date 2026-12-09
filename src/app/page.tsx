@@ -21,6 +21,7 @@ import { FortuneCard } from "@/components/FortuneCard";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
 import { HomeClockCard } from "@/components/HomeClockCard";
+import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 
 export const dynamic = "force-dynamic";
 
@@ -93,12 +94,7 @@ export default async function HomePage() {
               <span>{settings.authorMood}</span>
             </div>
 
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl sm:leading-[1.22]">
-              <span className="block text-[var(--fg-primary)]">欢迎来到</span>
-              <span className="ice-text-gradient mt-1.5 block sm:whitespace-nowrap">
-                Maki Catの小破站
-              </span>
-            </h1>
+            <HeroKittyTitle />
 
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
               {settings.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶毛玻璃。
