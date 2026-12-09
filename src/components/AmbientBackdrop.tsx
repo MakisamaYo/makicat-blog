@@ -878,94 +878,35 @@ export function AmbientBackdrop() {
       }
       ctx.restore();
 
-      // ===== D. PLAYING MODE EXCLUSIVE: LIQUID PRISMATIC SOUNDWAVE CURTAIN + BEAT RINGS + FLOATING MUSICAL NOTES =====
+      // ===== D. PLAYING MODE EXCLUSIVE: GENTLE BEAT HALO RINGS + FLOATING MUSICAL NOTES =====
       if (playBlend > 0.02) {
         ctx.save();
         ctx.globalCompositeOperation = "screen";
 
-        // 1) Full-Width Bottom Liquid Soundwave Silk Ribbons (3 layers: Ice-Blue, Cyan, Sakura-Pink)
-        const waveConfigs = [
-          {
-            cTop: "56, 189, 248",
-            cStroke: "186, 230, 253",
-            amp: 92,
-            phase: 0,
-            alpha: 0.34,
-          },
-          {
-            cTop: "244, 114, 182",
-            cStroke: "251, 207, 232",
-            amp: 72,
-            phase: 1.8,
-            alpha: 0.28,
-          },
-          {
-            cTop: "103, 232, 249",
-            cStroke: "224, 249, 255",
-            amp: 52,
-            phase: 3.4,
-            alpha: 0.3,
-          },
-        ];
-
-        for (const wc of waveConfigs) {
-          const pts = 40;
-          const grad = ctx.createLinearGradient(0, height - 165, 0, height);
-          grad.addColorStop(0, `rgba(${wc.cTop}, ${(wc.alpha * playBlend).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${wc.cTop}, 0.02)`);
-
-          ctx.fillStyle = grad;
-          ctx.strokeStyle = `rgba(${wc.cStroke}, ${(0.72 * playBlend).toFixed(3)})`;
-          ctx.lineWidth = 2.0;
-
-          ctx.beginPath();
-          ctx.moveTo(0, height);
-          for (let i = 0; i <= pts; i++) {
-            const x = (i / pts) * width;
-            // Symmetric mirror around center for pleasing balanced waveform
-            const symIdx = Math.floor(
-              (Math.abs(i - pts / 2) / (pts / 2)) * (smoothedBins.length - 1)
-            );
-            const binVal = smoothedBins[symIdx] || 0;
-            const waveH =
-              (16 +
-                binVal * wc.amp +
-                Math.sin(i * 0.45 + t * 3.2 + wc.phase) * 10 * (0.4 + smoothEnergy)) *
-              playBlend;
-            const y = height - waveH;
-            if (i === 0) ctx.lineTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.lineTo(width, height);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        // 2) Beat-Triggered Expanding Sonic Crystal Halo Rings
+        // 1) Beat-Triggered Soft Sonic Crystal Halo Rings
         for (let i = beatRings.length - 1; i >= 0; i--) {
           const br = beatRings[i];
-          br.r += 4.2 + smoothEnergy * 3.5;
+          br.r += 3.4 + smoothEnergy * 2.4;
           br.alpha *= 0.962;
           if (br.r >= br.maxR || br.alpha < 0.02) {
             beatRings.splice(i, 1);
             continue;
           }
           const rgb = br.tint === "sakura" ? "244, 114, 182" : "56, 189, 248";
-          ctx.strokeStyle = `rgba(${rgb}, ${(br.alpha * playBlend).toFixed(3)})`;
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = `rgba(${rgb}, ${(br.alpha * 0.72 * playBlend).toFixed(3)})`;
+          ctx.lineWidth = 2.0;
           ctx.beginPath();
           ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(br.alpha * 0.55 * playBlend).toFixed(3)})`;
-          ctx.lineWidth = 1.0;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(br.alpha * 0.42 * playBlend).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.arc(br.x, br.y, br.r * 0.88, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // 3) Glowing Floating Musical Notes (♪ ♫ ♬ ✦) rising gracefully
+        // 2) Glowing Floating Musical Notes (♪ ♫ ♬ ✦) rising gracefully
         for (let i = notes.length - 1; i >= 0; i--) {
           const n = notes[i];
           n.life += 1;

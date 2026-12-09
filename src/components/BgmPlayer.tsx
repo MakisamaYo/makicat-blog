@@ -574,7 +574,7 @@ export function BgmPlayer() {
               <span>
                 {playing
                   ? isRealAudio
-                    ? "🎵 实时频谱播放中"
+                    ? "🎵 正在播放中"
                     : "❄ 八音盒播放中"
                   : "点击开启冬日 BGM"}
               </span>
@@ -586,7 +586,7 @@ export function BgmPlayer() {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300">
               <Music2 className="h-3.5 w-3.5 text-pink-400" />
-              <span>{isRealAudio ? "云端真歌单 · 实时频谱" : "雪境八音盒 · 实时频谱"}</span>
+              <span>{isRealAudio ? "云端真歌单" : "雪境八音盒"}</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -630,30 +630,12 @@ export function BgmPlayer() {
               <p className="truncate text-sm font-bold text-[var(--fg-primary)]">
                 {currentTrack.title}
               </p>
-              <p className="truncate text-xs text-[var(--fg-secondary)]">
+              <p className="mt-0.5 truncate text-xs text-[var(--fg-secondary)]">
                 {currentTrack.artist}
               </p>
-
-              {/* 16-Bar Real Web Audio FFT Pastel Spectrum */}
-              <div
-                aria-hidden="true"
-                className="mt-2 flex h-7 items-end gap-[3px] rounded-xl border border-sky-300/25 bg-sky-500/8 px-2 py-1 dark:bg-slate-950/35"
-              >
-                {Array.from({ length: FFT_BAR_COUNT }).map((_, i) => (
-                  <span
-                    key={i}
-                    ref={(el) => {
-                      expandedBarsRef.current[i] = el;
-                    }}
-                    style={{ transform: "scaleY(0.16)" }}
-                    className={`h-full flex-1 origin-bottom rounded-full will-change-transform ${
-                      i % 3 === 0
-                        ? "bg-gradient-to-t from-sky-500 via-cyan-300 to-pink-300"
-                        : "bg-gradient-to-t from-sky-500 via-cyan-300 to-white"
-                    } ${playing ? "opacity-95" : "opacity-35"}`}
-                  />
-                ))}
-              </div>
+              <p className="mt-1 text-[10px] font-medium text-sky-600/85 dark:text-sky-300/85">
+                {playing ? "❄ 旋律流淌中..." : "点击下方播放按钮开启旋律"}
+              </p>
             </div>
           </div>
 
