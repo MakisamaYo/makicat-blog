@@ -91,12 +91,84 @@ const INPUT_CLASS =
 
 const LABEL_CLASS = "mb-1 block text-xs font-bold text-[var(--fg-secondary)]";
 
+const CHUNK_THRESHOLD_BYTES = Math.floor(2.5 * 1024 * 1024);
+const CHUNK_SIZE_BYTES = 2 * 1024 * 1024;
+
+interface UploadApiPayload {
+  ok?: boolean;
+  done?: boolean;
+  url?: string;
+  error?: string;
+}
+
+async function safeParseUploadJson(res: Response): Promise<UploadApiPayload> {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw) as UploadApiPayload;
+  } catch {
+    if (res.status === 413) {
+      return { error: "单个请求体过大（HTTP 413），已触发网关限制，请重试" };
+    }
+    return {
+      error: `上传接口返回异常（HTTP ${res.status}）${raw ? `：${raw.slice(0, 80)}` : ""}`,
+    };
+  }
+}
+
+function parseAudioMetaFromFilename(filename: string): {
+  title: string;
+  artist: string;
+} {
+  const base = filename.replace(/\.[^.]+$/, "").trim();
+  const dashIdx = base.indexOf(" - ");
+  if (dashIdx > 0 && dashIdx < base.length - 3) {
+    return {
+      artist: base.slice(0, dashIdx).trim(),
+      title: base.slice(dashIdx + 3).trim(),
+    };
+  }
+  return { title: base, artist: "" };
+}
+
+function readLocalAudioDuration(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const audio = new Audio();
+    audio.preload = "metadata";
+    let settled = false;
+    const finish = (val: string) => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      resolve(val);
+    };
+    const timer = window.setTimeout(() => finish(""), 3500);
+    audio.onloadedmetadata = () => {
+      window.clearTimeout(timer);
+      const secs = Math.round(audio.duration);
+      if (Number.isFinite(secs) && secs > 0) {
+        const m = String(Math.floor(secs / 60)).padStart(2, "0");
+        const s = String(secs % 60).padStart(2, "0");
+        finish(`${m}:${s}`);
+      } else {
+        finish("");
+      }
+    };
+    audio.onerror = () => {
+      window.clearTimeout(timer);
+      finish("");
+    };
+    audio.src = objectUrl;
+  });
+}
+
 export function AdminConsole() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [toast, setToast] = useState<{
     type: "ok" | "err";
@@ -247,23 +319,78 @@ export function AdminConsole() {
     }
   };
 
-  // Unified File Upload Helper (uses HttpOnly cookie automatically)
+  // Unified File Upload Helper (auto-chunks >2.5MB files to bypass Netlify 6MB limit)
   const uploadSingleFile = async (file: File): Promise<string | null> => {
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: fd,
-    });
-    const data = (await res.json()) as {
-      ok?: boolean;
-      url?: string;
-      error?: string;
-    };
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || `上传失败：${file.name}`);
+    if (file.name.toLowerCase().endsWith(".ncm")) {
+      throw new Error(
+        "检测到网易云加密缓存文件 (.ncm)，浏览器无法直接解码播放，请先使用标准 MP3 / FLAC / M4A / OGG / WAV 音频文件"
+      );
     }
-    return data.url;
+
+    if (file.size <= CHUNK_THRESHOLD_BYTES) {
+      setUploadProgress(`正在上传 ${file.name}...`);
+      const fd = new FormData();
+      fd.append("mode", "single");
+      fd.append("file", file);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await safeParseUploadJson(res);
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || `上传失败：${file.name}`);
+      }
+      return data.url;
+    }
+
+    // Large file (>2.5MB): upload sequentially in 2MB chunks
+    const uploadId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
+    let finalUrl: string | null = null;
+
+    for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+      const start = chunkIndex * CHUNK_SIZE_BYTES;
+      const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
+      const slice = file.slice(start, end);
+      const pct = Math.min(
+        99,
+        Math.round(((chunkIndex + 0.5) / totalChunks) * 100)
+      );
+      setUploadProgress(
+        `分片上传 ${file.name} (${chunkIndex + 1}/${totalChunks} · ${pct}%)`
+      );
+
+      const fd = new FormData();
+      fd.append("mode", "chunk");
+      fd.append("uploadId", uploadId);
+      fd.append("filename", file.name);
+      fd.append("mimeType", file.type || "");
+      fd.append("chunkIndex", String(chunkIndex));
+      fd.append("totalChunks", String(totalChunks));
+      fd.append("totalSize", String(file.size));
+      fd.append("chunkSize", String(CHUNK_SIZE_BYTES));
+      fd.append("file", slice, `chunk-${chunkIndex}`);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await safeParseUploadJson(res);
+      if (!res.ok || !data.ok) {
+        throw new Error(
+          data.error ||
+            `分片 ${chunkIndex + 1}/${totalChunks} 上传失败（HTTP ${res.status}）`
+        );
+      }
+      if (chunkIndex === totalChunks - 1) {
+        finalUrl = data.url || null;
+      }
+    }
+
+    if (!finalUrl) {
+      throw new Error(`分片合并未返回文件地址：${file.name}`);
+    }
+    return finalUrl;
   };
 
   const uploadBatchFiles = async (
@@ -273,6 +400,7 @@ export function AdminConsole() {
     const list = Array.from(files);
     if (list.length === 0) return;
     setUploading(true);
+    setUploadProgress(null);
     setToast(null);
     const uploadedUrls: string[] = [];
     try {
@@ -288,6 +416,7 @@ export function AdminConsole() {
       showToast("err", err instanceof Error ? err.message : "上传失败");
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -984,6 +1113,14 @@ export function AdminConsole() {
           })}
         </div>
       </header>
+
+      {/* Live Upload Progress Banner */}
+      {uploading && uploadProgress && (
+        <div className="flex items-center gap-2.5 rounded-2xl border border-sky-400/50 bg-sky-500/12 px-4 py-3 text-xs font-semibold text-sky-700 shadow-sm dark:text-sky-200">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+          <span>{uploadProgress}</span>
+        </div>
+      )}
 
       {/* Global Toast Notification */}
       {toast && (
@@ -2552,30 +2689,61 @@ export function AdminConsole() {
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                <input
-                  value={bgmAudioUrl}
-                  onChange={(e) => setBgmAudioUrl(e.target.value)}
-                  placeholder="音频链接 (MP3/FLAC/OGG/M4A，留空则用内置冰晶合成器)"
-                  className={INPUT_CLASS}
-                />
-                <label className="ice-btn-primary flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>上传音频</span>
+              <div className="space-y-1.5">
+                <div className="flex gap-2">
                   <input
-                    type="file"
-                    accept="audio/*,.mp3,.flac,.ogg,.m4a,.wav"
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        void uploadBatchFiles(e.target.files, (urls) => {
-                          if (urls[0]) setBgmAudioUrl(urls[0]);
-                        });
-                        e.target.value = "";
-                      }
-                    }}
+                    value={bgmAudioUrl}
+                    onChange={(e) => setBgmAudioUrl(e.target.value)}
+                    placeholder="音频链接 (MP3/FLAC/OGG/M4A/WAV，留空则用内置冰晶合成器)"
+                    className={INPUT_CLASS}
                   />
-                </label>
+                  <label
+                    className={`ice-btn-primary flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${
+                      uploading
+                        ? "pointer-events-none opacity-70"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    {uploading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    <span>{uploading ? "上传中..." : "上传音频"}</span>
+                    <input
+                      type="file"
+                      disabled={uploading}
+                      accept="audio/*,.mp3,.flac,.ogg,.m4a,.wav,.aac,.opus"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const meta = parseAudioMetaFromFilename(file.name);
+                          if (!bgmTitle.trim() && meta.title) {
+                            setBgmTitle(meta.title);
+                          }
+                          if (!bgmArtist.trim() && meta.artist) {
+                            setBgmArtist(meta.artist);
+                          }
+                          if (!bgmDuration.trim()) {
+                            void readLocalAudioDuration(file).then((dur) => {
+                              if (dur) {
+                                setBgmDuration((prev) => prev.trim() || dur);
+                              }
+                            });
+                          }
+                          void uploadBatchFiles([file], (urls) => {
+                            if (urls[0]) setBgmAudioUrl(urls[0]);
+                          });
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                <p className="text-[11px] text-[var(--fg-muted)]">
+                  支持 MP3 / FLAC / M4A / OGG / WAV / AAC（最大 100MB），大文件将自动分片上传并识别歌名与时长 ✨
+                </p>
               </div>
 
               <div className="flex justify-end gap-2">

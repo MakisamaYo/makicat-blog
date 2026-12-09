@@ -17,64 +17,77 @@ export interface PostsOverrides {
   deleted: string[];
 }
 
+export interface ChunkedMediaManifest {
+  chunked: true;
+  contentType: string;
+  totalSize: number;
+  totalChunks: number;
+  chunkSize: number;
+  uploadedAt: string;
+}
+
 const CONTENT_STORE_NAME = "makicat-content";
 const UPLOADS_STORE_NAME = "makicat-uploads";
 const POSTS_OVERRIDES_KEY = "posts-overrides-v1";
-const BLOB_TIMEOUT_MS = 3500;
+const BLOB_READ_TIMEOUT_MS = 3500;
+const BLOB_MEDIA_TIMEOUT_MS = 20000;
 
 /**
  * Custom fetch wrapper for @netlify/blobs:
  * 1) Normalizes HTTP method to uppercase and disables Next.js fetch cache.
- * 2) Enforces a strict 3.5s per-request timeout.
+ * 2) Enforces a strict per-request timeout (3.5s for SSR reads, 20s for media uploads).
  * 3) Prevents @netlify/blobs' internal 5x5s (25s+) retry loop from ever causing
  *    a 30s Netlify Function 502 Invocation Failed timeout.
  */
-const safeBlobsFetch: typeof fetch = async (input, init) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), BLOB_TIMEOUT_MS);
+function createSafeBlobsFetch(timeoutMs: number): typeof fetch {
+  return async (input, init) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  try {
-    const method = (init?.method || "GET").toUpperCase();
-    const res = await fetch(input, {
-      ...init,
-      method,
-      cache: "no-store",
-      signal: controller.signal,
-    });
-
-    // If upstream Blobs returns a transient 5xx/429, abort fast instead of sleeping 25s
-    if (res.status === 429 || res.status >= 500) {
-      const bodyPreview = await res.text().catch(() => "");
-      console.error(
-        `[Blobs] Fast-failing HTTP ${res.status} for ${String(input)}: ${bodyPreview.slice(0, 200)}`
-      );
-      return new Response(bodyPreview || `Blobs upstream ${res.status}`, {
-        status: 418,
+    try {
+      const method = (init?.method || "GET").toUpperCase();
+      const res = await fetch(input, {
+        ...init,
+        method,
+        cache: "no-store",
+        signal: controller.signal,
       });
-    }
 
-    return res;
-  } catch (err) {
-    console.error(
-      `[Blobs] Fetch error for ${String(input)}:`,
-      err instanceof Error ? err.message : String(err)
-    );
-    // Return non-retryable 418 so @netlify/blobs throws immediately instead of 5x5s sleep
-    return new Response(
-      err instanceof Error ? err.message : "Blobs fetch timeout",
-      { status: 418 }
-    );
-  } finally {
-    clearTimeout(timer);
-  }
-};
+      if (res.status === 429 || res.status >= 500) {
+        const bodyPreview = await res.text().catch(() => "");
+        console.error(
+          `[Blobs] Fast-failing HTTP ${res.status} for ${String(input)}: ${bodyPreview.slice(0, 200)}`
+        );
+        return new Response(bodyPreview || `Blobs upstream ${res.status}`, {
+          status: 418,
+        });
+      }
+
+      return res;
+    } catch (err) {
+      console.error(
+        `[Blobs] Fetch error for ${String(input)}:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      return new Response(
+        err instanceof Error ? err.message : "Blobs fetch timeout",
+        { status: 418 }
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+const safeContentFetch = createSafeBlobsFetch(BLOB_READ_TIMEOUT_MS);
+const safeMediaFetch = createSafeBlobsFetch(BLOB_MEDIA_TIMEOUT_MS);
 
 function getContentBlobStore(consistency: "strong" | "eventual" = "strong") {
   try {
     return getStore({
       name: CONTENT_STORE_NAME,
       consistency,
-      fetch: safeBlobsFetch,
+      fetch: safeContentFetch,
     });
   } catch {
     return null;
@@ -85,16 +98,23 @@ function getUploadsBlobStore() {
   try {
     return getStore({
       name: UPLOADS_STORE_NAME,
-      fetch: safeBlobsFetch,
+      consistency: "strong",
+      fetch: safeMediaFetch,
     });
   } catch {
     return null;
   }
 }
 
-async function withTimeout<T>(promise: Promise<T>, ms = BLOB_TIMEOUT_MS + 500): Promise<T> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  ms = BLOB_READ_TIMEOUT_MS + 500
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Blobs operation timed out")), ms);
+    const timer = setTimeout(
+      () => reject(new Error("Blobs operation timed out")),
+      ms
+    );
     promise.then(
       (val) => {
         clearTimeout(timer);
@@ -152,10 +172,9 @@ export async function readJsonCollection<T>(
       if (data !== null && data !== undefined) {
         return data as T;
       }
-      // 404 (not yet seeded in Blobs) -> fall straight through to local seed
       break;
     } catch {
-      // If strong failed, retry once with eventual; if both fail, fall back to local seed
+      // fall through
     }
   }
 
@@ -334,7 +353,7 @@ export async function saveMediaToNetlifyBlob(
           uploadedAt: new Date().toISOString(),
         },
       }),
-      12000
+      BLOB_MEDIA_TIMEOUT_MS
     );
     return true;
   } catch (err) {
@@ -344,22 +363,128 @@ export async function saveMediaToNetlifyBlob(
 }
 
 /**
- * Retrieve an uploaded media binary from Netlify Blobs.
+ * Save a single chunk of a large media file (>3MB MP3/FLAC/MP4) to Netlify Blobs.
  */
-export async function readMediaFromNetlifyBlob(filename: string): Promise<{
-  buffer: Buffer;
-  contentType?: string;
-} | null> {
+export async function saveMediaChunkToNetlifyBlob(
+  filename: string,
+  chunkIndex: number,
+  buffer: Buffer
+): Promise<boolean> {
+  const store = getUploadsBlobStore();
+  if (!store) return false;
+  try {
+    const arrayBuffer = buffer.buffer.slice(
+      buffer.byteOffset,
+      buffer.byteOffset + buffer.byteLength
+    ) as ArrayBuffer;
+    await withTimeout(
+      store.set(`chunk-${filename}-${chunkIndex}`, arrayBuffer),
+      BLOB_MEDIA_TIMEOUT_MS
+    );
+    return true;
+  } catch (err) {
+    console.error(
+      `[Blobs] saveMediaChunkToNetlifyBlob (${filename}#${chunkIndex}) failed:`,
+      err
+    );
+    return false;
+  }
+}
+
+/**
+ * Finalize a chunked media upload by saving its manifest blob under `filename`.
+ */
+export async function finalizeChunkedMediaInNetlifyBlob(
+  filename: string,
+  manifest: ChunkedMediaManifest
+): Promise<boolean> {
+  const store = getUploadsBlobStore();
+  if (!store) return false;
+  try {
+    await withTimeout(
+      store.setJSON(filename, manifest, {
+        metadata: {
+          chunked: true,
+          contentType: manifest.contentType,
+          totalSize: manifest.totalSize,
+          totalChunks: manifest.totalChunks,
+          chunkSize: manifest.chunkSize,
+        },
+      }),
+      BLOB_MEDIA_TIMEOUT_MS
+    );
+    return true;
+  } catch (err) {
+    console.error("[Blobs] finalizeChunkedMediaInNetlifyBlob failed:", err);
+    return false;
+  }
+}
+
+/**
+ * Read a specific byte range [start, end] across one or more chunks in Netlify Blobs.
+ */
+export async function readMediaChunkRangeFromNetlifyBlob(
+  filename: string,
+  manifest: ChunkedMediaManifest,
+  start: number,
+  end: number
+): Promise<Buffer | null> {
+  const store = getUploadsBlobStore();
+  if (!store) return null;
+  try {
+    const firstChunk = Math.floor(start / manifest.chunkSize);
+    const lastChunk = Math.min(
+      manifest.totalChunks - 1,
+      Math.floor(end / manifest.chunkSize)
+    );
+
+    const parts: Buffer[] = [];
+    for (let idx = firstChunk; idx <= lastChunk; idx++) {
+      const raw = await withTimeout(
+        store.get(`chunk-${filename}-${idx}`, { type: "arrayBuffer" }),
+        BLOB_MEDIA_TIMEOUT_MS
+      );
+      if (!raw) return null;
+      const chunkBuf = Buffer.from(raw);
+      const chunkGlobalStart = idx * manifest.chunkSize;
+      const sliceStart = Math.max(0, start - chunkGlobalStart);
+      const sliceEnd = Math.min(chunkBuf.length, end - chunkGlobalStart + 1);
+      if (sliceEnd > sliceStart) {
+        parts.push(chunkBuf.subarray(sliceStart, sliceEnd));
+      }
+    }
+    return Buffer.concat(parts);
+  } catch (err) {
+    console.error("[Blobs] readMediaChunkRangeFromNetlifyBlob failed:", err);
+    return null;
+  }
+}
+
+/**
+ * Retrieve either a single binary blob or a chunked-media manifest from Netlify Blobs.
+ */
+export async function readMediaEntryFromNetlifyBlob(filename: string): Promise<
+  | { kind: "single"; buffer: Buffer; contentType?: string }
+  | { kind: "chunked"; manifest: ChunkedMediaManifest }
+  | null
+> {
   const store = getUploadsBlobStore();
   if (!store) return null;
   try {
     const entry = await withTimeout(
       store.getWithMetadata(filename, { type: "arrayBuffer" }),
-      8000
+      BLOB_MEDIA_TIMEOUT_MS
     );
     if (!entry || !entry.data) return null;
-    const meta = (entry.metadata || {}) as { contentType?: string };
+    const meta = (entry.metadata || {}) as Partial<ChunkedMediaManifest>;
+    if (meta.chunked) {
+      const parsed = JSON.parse(
+        Buffer.from(entry.data).toString("utf8")
+      ) as ChunkedMediaManifest;
+      return { kind: "chunked", manifest: parsed };
+    }
     return {
+      kind: "single",
       buffer: Buffer.from(entry.data),
       contentType: meta.contentType,
     };
