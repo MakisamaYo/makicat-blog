@@ -409,29 +409,88 @@ export function AmbientBackdrop() {
       }
       ctx.restore();
 
-      // Ring 3 (PLAYING MODE AWAKENING): 360° Radial Audio Spectrum Rays!
+      // Ring 3 (PLAYING MODE AWAKENING): Dual Silky 360° Liquid Audio Wave Halos (No spiky lines!)
       if (pBlend > 0.02) {
-        const barCount = 48;
-        ctx.save();
-        ctx.rotate(t * 0.16);
-        for (let i = 0; i < barCount; i++) {
-          const ang = (i / barCount) * Math.PI * 2;
-          const v = smoothedBins[i % smoothedBins.length];
-          const barLen = (8 + v * 58) * pBlend;
-          const r0 = radius + 6;
-          const r1 = r0 + barLen;
-          const isPink = i % 2 === 0;
-          ctx.strokeStyle = isPink
-            ? `rgba(244, 114, 182, ${(0.45 + v * 0.45) * pBlend})`
-            : `rgba(56, 189, 248, ${(0.5 + v * 0.45) * pBlend})`;
-          ctx.lineWidth = 2.4;
-          ctx.lineCap = "round";
+        const waveLayers = [
+          {
+            rot: t * 0.18,
+            baseOffset: 8,
+            amp: 34,
+            freqMul: 6,
+            phase: t * 2.4,
+            fillRgb: "56, 189, 248",
+            strokeRgb: "125, 211, 252",
+            lineWidth: 2.0,
+            fillAlpha: 0.14,
+            strokeAlpha: 0.74,
+          },
+          {
+            rot: -t * 0.14,
+            baseOffset: 5,
+            amp: 26,
+            freqMul: 5,
+            phase: -t * 1.9 + 1.4,
+            fillRgb: "244, 114, 182",
+            strokeRgb: "249, 168, 212",
+            lineWidth: 1.6,
+            fillAlpha: 0.12,
+            strokeAlpha: 0.68,
+          },
+        ];
+
+        const segs = 48;
+        for (const layer of waveLayers) {
+          ctx.save();
+          ctx.rotate(layer.rot);
+          const pts: Array<{ x: number; y: number }> = [];
+          for (let i = 0; i < segs; i++) {
+            const ang = (i / segs) * Math.PI * 2;
+            // Symmetric mirror sampling so the closed wave loop joins seamlessly at 0/2π
+            const sym = i < segs / 2 ? i : segs - 1 - i;
+            const binIdx = Math.min(smoothedBins.length - 1, Math.floor((sym / (segs / 2)) * 28));
+            const v = smoothedBins[binIdx] || 0;
+            const ripple =
+              Math.sin(ang * layer.freqMul + layer.phase) * (5 + energy * 10) +
+              Math.cos(ang * (layer.freqMul - 2) - layer.phase * 0.8) * 3.5;
+            const r = radius + layer.baseOffset + (Math.max(0, ripple + v * layer.amp)) * pBlend;
+            pts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r });
+          }
+
           ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
-          ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          const firstMidX = (pts[segs - 1].x + pts[0].x) / 2;
+          const firstMidY = (pts[segs - 1].y + pts[0].y) / 2;
+          ctx.moveTo(firstMidX, firstMidY);
+          for (let i = 0; i < segs; i++) {
+            const curr = pts[i];
+            const next = pts[(i + 1) % segs];
+            const midX = (curr.x + next.x) / 2;
+            const midY = (curr.y + next.y) / 2;
+            ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+          }
+          ctx.closePath();
+
+          const wg = ctx.createRadialGradient(
+            0,
+            0,
+            radius * 0.86,
+            0,
+            0,
+            radius + layer.baseOffset + layer.amp + 14
+          );
+          wg.addColorStop(0, `rgba(${layer.fillRgb}, 0)`);
+          wg.addColorStop(
+            0.55,
+            `rgba(${layer.fillRgb}, ${(layer.fillAlpha * pBlend).toFixed(3)})`
+          );
+          wg.addColorStop(1, `rgba(${layer.fillRgb}, 0)`);
+          ctx.fillStyle = wg;
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(${layer.strokeRgb}, ${(layer.strokeAlpha * pBlend).toFixed(3)})`;
+          ctx.lineWidth = layer.lineWidth;
           ctx.stroke();
+          ctx.restore();
         }
-        ctx.restore();
       }
 
       ctx.restore();
@@ -653,28 +712,6 @@ export function AmbientBackdrop() {
           ctx.lineTo(xBot - ray.botW * 0.5, height);
           ctx.closePath();
           ctx.fill();
-        }
-
-        // Crisp Pool Water Caustic Ripples across lower pool region
-        const waterTop = height * 0.6;
-        const waveSpeed = 1 + smoothEnergy * 1.1 * playBlend;
-        for (let w = 0; w < 5; w++) {
-          const baseY = waterTop + (height - waterTop) * (0.14 + w * 0.19);
-          const ribbonAlpha =
-            (0.12 + w * 0.02 + smoothEnergy * 0.1 * playBlend) *
-            (0.8 + 0.2 * Math.sin(t * 1.1 + w));
-          ctx.strokeStyle = `rgba(224, 248, 255, ${ribbonAlpha.toFixed(3)})`;
-          ctx.lineWidth = 2.0 + w * 0.45;
-          ctx.beginPath();
-          for (let x = -20; x <= width + 20; x += 32) {
-            const wave =
-              Math.sin(x * 0.008 + t * 1.1 * waveSpeed + w * 1.3) * 10 +
-              Math.cos(x * 0.015 - t * 0.8 * waveSpeed + w) * 5;
-            const y = baseY + wave;
-            if (x === -20) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
         }
         ctx.restore();
 
