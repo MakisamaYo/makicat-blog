@@ -1,12 +1,10 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { extractBearerToken, verifyAdminToken } from "@/lib/auth";
-import { publishContentFile } from "@/lib/github";
+import { verifyAdminRequest } from "@/lib/auth";
 import {
   ALLOWED_COMMENT_AVATARS,
   readMomentCommentsMapAsync,
-  saveMomentCommentsToKv,
-  setMomentCommentsMemory,
+  saveMomentCommentsAsync,
   type MomentComment,
 } from "@/lib/moment-comments";
 
@@ -65,8 +63,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = extractBearerToken(request);
-    const isAuthor = verifyAdminToken(token);
+    const isAuthor = verifyAdminRequest(request);
 
     const author = (rawAuthor || (isAuthor ? "Maki Cat" : "路过的小雪花")).slice(
       0,
@@ -94,20 +91,11 @@ export async function POST(request: Request) {
     const list = Array.isArray(store[momentId]) ? [...store[momentId]] : [];
     list.push(newComment);
     store[momentId] = list;
-    setMomentCommentsMemory(store);
-    const savedToKv = await saveMomentCommentsToKv(store);
 
-    if (!savedToKv) {
-      try {
-        await publishContentFile(
-          "content/moment-comments.json",
-          JSON.stringify(store, null, 2) + "\n",
-          `feat(moments): add comment on ${momentId} by ${author}`
-        );
-      } catch {
-        // Fall back gracefully to in-memory store if filesystem is read-only
-      }
-    }
+    await saveMomentCommentsAsync(
+      store,
+      `feat(moments): add comment on ${momentId} by ${author}`
+    );
 
     return NextResponse.json(
       {
@@ -122,10 +110,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const token = extractBearerToken(request);
-  if (!verifyAdminToken(token)) {
+  if (!verifyAdminRequest(request)) {
     return NextResponse.json(
-      { error: "需要站长口令才能删除评论哦" },
+      { error: "需要登录站长后台才能删除评论哦" },
       { status: 401 }
     );
   }
@@ -150,20 +137,10 @@ export async function DELETE(request: Request) {
   }
 
   store[momentId] = nextList;
-  setMomentCommentsMemory(store);
-  const savedToKv = await saveMomentCommentsToKv(store);
-
-  if (!savedToKv) {
-    try {
-      await publishContentFile(
-        "content/moment-comments.json",
-        JSON.stringify(store, null, 2) + "\n",
-        `chore(moments): delete comment ${commentId}`
-      );
-    } catch {
-      // ignore read-only fallback
-    }
-  }
+  await saveMomentCommentsAsync(
+    store,
+    `chore(moments): delete comment ${commentId}`
+  );
 
   return NextResponse.json({ ok: true, comments: nextList });
 }

@@ -4,9 +4,8 @@ import {
   ArrowRight,
   Cloud,
   Code2,
-  Feather,
+  Database,
   Gamepad2,
-  GitBranch,
   Layers,
   Mail,
   Rss,
@@ -16,7 +15,8 @@ import {
   Star,
   Tv,
 } from "lucide-react";
-import { getAllAcgItems } from "@/lib/content";
+import { getAllAcgItemsAsync } from "@/lib/content";
+import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
 import { GameUidCards } from "@/components/GameUidCards";
 
@@ -31,7 +31,7 @@ const STACK_CARDS = [
   {
     icon: Layers,
     title: "Next.js 15 + React 19",
-    desc: "App Router 服务端组件、静态预渲染与增量更新，兼顾流畅交互与极速首屏。",
+    desc: "App Router 服务端组件、动态云端渲染与丝滑交互，兼顾首屏速度与二次元质感。",
   },
   {
     icon: Sparkles,
@@ -39,29 +39,32 @@ const STACK_CARDS = [
     desc: "自定义冰晶水昼 / 极光雪夜双主题令牌、多层折射高光与 60fps Canvas 飘雪。",
   },
   {
-    icon: GitBranch,
-    title: "Git MDX + GitHub API",
-    desc: "文章与碎碎念全部托管于 Git 仓库，支持在线 Studio 一键 Commit 发布。",
-  },
-  {
-    icon: Cloud,
-    title: "S3 / R2 云存储图床",
-    desc: "兼容 Cloudflare R2、AWS S3 与阿里云 OSS，写作台拖拽图片/视频自动上传。",
+    icon: Database,
+    title: "Netlify Blobs 云端持久化",
+    desc: "文章、碎碎念、评论、二次元清单与站点资料全部持久化于云端强一致对象存储。",
   },
   {
     icon: ShieldCheck,
-    title: "安全与技术 SEO",
-    desc: "内置安全响应头、Timing-Safe 鉴权、动态 Sitemap、OG 分享图与 RSS 2.0 订阅源。",
+    title: "独立服务端 HttpOnly 后台",
+    desc: "管理台前后端彻底分离，采用 HMAC-SHA256 签名 Cookie 鉴权，前台零管理入口暴露。",
+  },
+  {
+    icon: Cloud,
+    title: "云端媒体与流式传输",
+    desc: "支持图片、GIF、MP4 视频与音频云端存储及 HTTP 206 断点流式加载。",
   },
   {
     icon: Code2,
     title: "Shiki 高亮与二次元体验",
-    desc: "服务端代码语法高亮、冰晶目录跟踪、双模云端 BGM 播放器与 Giscus 评论。",
+    desc: "服务端代码语法高亮、冰晶目录跟踪、真频谱 BGM 播放器与 Giscus 真实 GitHub 评论。",
   },
 ];
 
-export default function AboutPage() {
-  const allAcg = getAllAcgItems();
+export default async function AboutPage() {
+  const [allAcg, settings] = await Promise.all([
+    getAllAcgItemsAsync(),
+    getSiteSettingsAsync(),
+  ]);
   const favoriteAnime = allAcg.filter((item) => item.kind === "anime");
   const favoriteGames = allAcg.filter((item) => item.kind === "game");
 
@@ -78,7 +81,7 @@ export default function AboutPage() {
             />
             <img
               src={siteConfig.author.avatar}
-              alt={siteConfig.author.name}
+              alt={settings.authorName}
               data-zoomable="true"
               className="animate-float-slow relative h-40 w-40 rounded-[2.2rem] border-[3px] border-white/90 object-cover shadow-2xl shadow-sky-400/40 sm:h-44 sm:w-44 dark:border-sky-300/65"
             />
@@ -90,17 +93,17 @@ export default function AboutPage() {
               <span>CHARACTER PROFILE</span>
             </div>
             <h1 className="mt-3 text-3xl font-extrabold text-[var(--fg-primary)] sm:text-4xl">
-              你好，我是 <span className="ice-text-gradient">{siteConfig.author.name}</span>
+              你好，我是 <span className="ice-text-gradient">{settings.authorName}</span>
             </h1>
             <p className="mt-1.5 text-sm font-medium text-sky-600 dark:text-sky-300">
-              {siteConfig.author.role} · {siteConfig.author.location}
+              {settings.authorRole} · {settings.authorLocation}
             </p>
             <p className="mt-3 text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-[15px]">
-              {siteConfig.author.bio}
+              {settings.authorBio}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5 sm:justify-start">
               <a
-                href={siteConfig.author.email}
+                href={settings.authorEmail}
                 className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 <Mail className="h-3.5 w-3.5" />
@@ -125,8 +128,8 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Cute Anime Game UID Cards (One-click Copy + Custom Edit) */}
-      <GameUidCards />
+      {/* Cute Anime Game UID Cards (Server-managed, Visitor One-click Copy) */}
+      <GameUidCards uids={settings.gameUids} />
 
       {/* Dedicated Favorite Anime & Games Lists */}
       <section className="space-y-4">
@@ -136,21 +139,12 @@ export default function AboutPage() {
             <span>我喜欢的动画 & 游戏清单</span>
           </h2>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/studio?mode=acg"
-              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
-            >
-              <Feather className="h-3.5 w-3.5" />
-              添加 / 编辑清单
-            </Link>
-            <Link
-              href="/acg"
-              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:border-indigo-400 dark:text-indigo-200"
-            >
-              全部 ACG 角落 <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          <Link
+            href="/acg"
+            className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:border-indigo-400 dark:text-indigo-200"
+          >
+            全部 ACG 角落 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

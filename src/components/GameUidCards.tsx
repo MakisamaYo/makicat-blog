@@ -1,22 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Copy, Gamepad2, Pencil, RotateCcw, Save, Sparkles } from "lucide-react";
-import { siteConfig } from "@/lib/site-config";
-
-interface GameUidEntry {
-  id: string;
-  game: string;
-  englishName: string;
-  server: string;
-  uid: string;
-  nickname: string;
-  note: string;
-  cover: string;
-  accent: string;
-}
-
-const STORAGE_KEY = "yukilog-custom-game-uids";
+import { useState } from "react";
+import { Check, Copy, Gamepad2, Sparkles } from "lucide-react";
+import type { GameUidEntry } from "@/lib/site-settings";
 
 const ACCENT_MAP: Record<
   string,
@@ -48,38 +34,9 @@ const ACCENT_MAP: Record<
   },
 };
 
-export function GameUidCards() {
-  const defaultList: GameUidEntry[] = siteConfig.gameUids.map((item) => ({
-    ...item,
-  }));
-
-  const [cards, setCards] = useState<GameUidEntry[]>(defaultList);
+export function GameUidCards({ uids }: { uids: GameUidEntry[] }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  // Load any user-customized UIDs from localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as Record<string, { uid?: string; server?: string; nickname?: string }>;
-      setCards((prev) =>
-        prev.map((c) => {
-          const patch = saved[c.id];
-          if (!patch) return c;
-          return {
-            ...c,
-            uid: patch.uid ?? c.uid,
-            server: patch.server ?? c.server,
-            nickname: patch.nickname ?? c.nickname,
-          };
-        })
-      );
-    } catch {
-      // ignore invalid storage
-    }
-  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -106,41 +63,6 @@ export function GameUidCards() {
     }, 1800);
   };
 
-  const handleFieldChange = (
-    id: string,
-    field: "uid" | "server" | "nickname",
-    value: string
-  ) => {
-    setCards((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, [field]: value } : c))
-    );
-  };
-
-  const handleSaveCustom = () => {
-    try {
-      const payload: Record<string, { uid: string; server: string; nickname: string }> = {};
-      for (const c of cards) {
-        payload[c.id] = { uid: c.uid, server: c.server, nickname: c.nickname };
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      setEditing(false);
-      showToast("已保存你的专属游戏 UID 名片 ✨");
-    } catch {
-      showToast("保存失败，请检查浏览器存储权限");
-    }
-  };
-
-  const handleReset = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-    setCards(defaultList);
-    setEditing(false);
-    showToast("已恢复默认 UID 名片 ❄️");
-  };
-
   return (
     <section id="uid-cards" className="scroll-mt-24 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -149,37 +71,9 @@ export function GameUidCards() {
           <span>🎮 二次元玩家名片 · 好友位 UID</span>
         </h2>
 
-        <div className="flex items-center gap-2">
-          {editing ? (
-            <>
-              <button
-                type="button"
-                onClick={handleSaveCustom}
-                className="ice-btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
-              >
-                <Save className="h-3.5 w-3.5" />
-                保存修改
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                重置
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="ice-glass-subtle inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-pink-300/70 dark:text-sky-200"
-            >
-              <Pencil className="h-3.5 w-3.5 text-pink-400" />
-              填写我的真实 UID
-            </button>
-          )}
-        </div>
+        <span className="text-xs text-[var(--fg-muted)]">
+          点击右侧按钮即可一键复制 UID 扩列加好友 ✨
+        </span>
       </div>
 
       {/* Cute Copy Toast */}
@@ -191,7 +85,7 @@ export function GameUidCards() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {cards.map((card) => {
+        {uids.map((card) => {
           const style = ACCENT_MAP[card.accent] || ACCENT_MAP.sky;
           const isCopied = copiedId === card.id;
 
@@ -223,21 +117,11 @@ export function GameUidCards() {
                     <h3 className="truncate text-sm font-extrabold text-[var(--fg-primary)]">
                       {card.game}
                     </h3>
-                    {editing ? (
-                      <input
-                        type="text"
-                        value={card.server}
-                        onChange={(e) => handleFieldChange(card.id, "server", e.target.value)}
-                        aria-label={`${card.game} 区服`}
-                        className="w-28 rounded-lg border border-sky-300/60 bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-slate-800 focus:outline-none dark:bg-slate-900/75 dark:text-sky-100"
-                      />
-                    ) : (
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}
-                      >
-                        {card.server}
-                      </span>
-                    )}
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${style.badge}`}
+                    >
+                      {card.server}
+                    </span>
                   </div>
 
                   <p className="mt-1 line-clamp-1 text-xs text-[var(--fg-secondary)]">
@@ -250,19 +134,9 @@ export function GameUidCards() {
                       <span className="text-[10px] font-bold text-sky-600 dark:text-sky-300">
                         UID
                       </span>
-                      {editing ? (
-                        <input
-                          type="text"
-                          value={card.uid}
-                          onChange={(e) => handleFieldChange(card.id, "uid", e.target.value)}
-                          aria-label={`${card.game} UID`}
-                          className="w-28 bg-transparent font-mono text-xs font-bold text-[var(--fg-primary)] focus:outline-none"
-                        />
-                      ) : (
-                        <span className="font-mono text-xs font-extrabold tracking-wider text-[var(--fg-primary)]">
-                          {card.uid}
-                        </span>
-                      )}
+                      <span className="font-mono text-xs font-extrabold tracking-wider text-[var(--fg-primary)]">
+                        {card.uid}
+                      </span>
                     </div>
 
                     <button

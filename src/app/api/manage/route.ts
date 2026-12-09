@@ -1,56 +1,101 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { extractBearerToken, verifyAdminToken } from "@/lib/auth";
+import { verifyAdminRequest } from "@/lib/auth";
 import {
-  getAllAcgItems,
-  getAllBgmTracks,
-  getAllFriends,
-  getAllMoments,
-  getAllPosts,
-  getPostBySlug,
+  BLOB_KEYS,
+  getAllAcgItemsAsync,
+  getAllBgmTracksAsync,
+  getAllFriendsAsync,
+  getAllMomentsAsync,
+  getAllPostsAsync,
+  getPostBySlugAsync,
   type AcgItem,
   type BgmTrackItem,
   type FriendLink,
   type MomentItem,
 } from "@/lib/content";
-import { deleteContentFile, publishContentFile } from "@/lib/github";
+import {
+  readMomentCommentsMapAsync,
+  saveMomentCommentsAsync,
+  type MomentComment,
+} from "@/lib/moment-comments";
+import {
+  getSiteSettingsAsync,
+  saveSiteSettingsAsync,
+  type SiteSettings,
+} from "@/lib/site-settings";
+import {
+  deletePostContent,
+  detectStorageProvider,
+  writeJsonCollection,
+} from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 function unauthorized() {
   return NextResponse.json(
-    { error: "未授权：请输入正确的管理口令" },
+    { error: "未授权：请先登录后端管理控制台" },
     { status: 401 }
   );
 }
 
+function formatNow(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return `${y}-${m}-${d} ${hh}:${mm}`;
+}
+
 /**
- * GET /api/manage — Return full editable inventory of posts, moments, ACG, friends, and BGM
+ * GET /api/manage — Return full editable backend inventory
  */
 export async function GET(request: Request) {
-  const token = extractBearerToken(request);
-  if (!verifyAdminToken(token)) return unauthorized();
+  if (!verifyAdminRequest(request)) return unauthorized();
 
-  const posts = getAllPosts().map((meta) => {
-    const detail = getPostBySlug(meta.slug);
-    return {
-      ...meta,
-      body: detail?.content || "",
-    };
-  });
+  const [
+    storageProvider,
+    postMetas,
+    moments,
+    acg,
+    friends,
+    bgm,
+    momentComments,
+    siteSettings,
+  ] = await Promise.all([
+    detectStorageProvider(),
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+    getAllFriendsAsync(),
+    getAllBgmTracksAsync(),
+    readMomentCommentsMapAsync(),
+    getSiteSettingsAsync(),
+  ]);
 
-  const moments = getAllMoments();
-  const acg = getAllAcgItems();
-  const friends = getAllFriends();
-  const bgm = getAllBgmTracks();
+  const posts = await Promise.all(
+    postMetas.map(async (meta) => {
+      const detail = await getPostBySlugAsync(meta.slug);
+      return {
+        ...meta,
+        body: detail?.content || "",
+      };
+    })
+  );
 
   return NextResponse.json({
     ok: true,
+    storageProvider,
     posts,
     moments,
     acg,
     friends,
     bgm,
+    momentComments,
+    siteSettings,
   });
 }
 
@@ -108,19 +153,32 @@ interface UpsertBgmPayload {
   };
 }
 
+interface UpsertSettingsPayload {
+  action: "upsert_settings";
+  settings: SiteSettings;
+}
+
+interface ReplyCommentPayload {
+  action: "reply_comment";
+  momentId: string;
+  content: string;
+  replyTo?: string;
+}
+
 type ManagePostPayload =
   | UpsertAcgPayload
   | UpdateMomentPayload
   | UpsertFriendPayload
-  | UpsertBgmPayload;
+  | UpsertBgmPayload
+  | UpsertSettingsPayload
+  | ReplyCommentPayload;
 
 /**
- * POST /api/manage — Create/update ACG, Friends, BGM tracks, or update an existing Moment
+ * POST /api/manage — Create/update ACG, Friends, BGM, Moments, Settings, or Admin Comment Replies
  */
 export async function POST(request: Request) {
   try {
-    const token = extractBearerToken(request);
-    if (!verifyAdminToken(token)) return unauthorized();
+    if (!verifyAdminRequest(request)) return unauthorized();
 
     const payload = (await request.json()) as ManagePostPayload;
 
@@ -130,7 +188,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "作品名称不能为空" }, { status: 400 });
       }
 
-      const existing = getAllAcgItems();
+      const existing = await getAllAcgItemsAsync();
       const today = new Date().toISOString().slice(0, 10);
       const id = input.id?.trim() || `acg-${Date.now()}`;
 
@@ -158,14 +216,16 @@ export async function POST(request: Request) {
           ? existing.map((x, i) => (i === idx ? normalized : x))
           : [normalized, ...existing];
 
-      const result = await publishContentFile(
-        "content/acg.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.acg,
+        "acg.json",
+        updated,
         `feat(acg): ${idx >= 0 ? "update" : "add"} ${normalized.title}`
       );
 
       revalidatePath("/");
       revalidatePath("/acg");
+      revalidatePath("/about");
 
       return NextResponse.json({
         ok: true,
@@ -184,7 +244,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const existing = getAllMoments();
+      const existing = await getAllMomentsAsync();
       const target = existing.find((m) => m.id === input.id);
       if (!target) {
         return NextResponse.json({ error: "未找到该条碎碎念" }, { status: 404 });
@@ -201,9 +261,10 @@ export async function POST(request: Request) {
       };
 
       const updated = existing.map((m) => (m.id === input.id ? nextMoment : m));
-      const result = await publishContentFile(
-        "content/moments.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.moments,
+        "moments.json",
+        updated,
         `fix(moment): update moment ${input.id}`
       );
 
@@ -233,7 +294,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const existing = getAllFriends();
+      const existing = await getAllFriendsAsync();
       const id = input.id?.trim() || `friend-${Date.now()}`;
       const normalized: FriendLink = {
         id,
@@ -250,9 +311,10 @@ export async function POST(request: Request) {
           ? existing.map((f, i) => (i === idx ? normalized : f))
           : [normalized, ...existing];
 
-      const result = await publishContentFile(
-        "content/friends.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.friends,
+        "friends.json",
+        updated,
         `feat(friends): ${idx >= 0 ? "update" : "add"} ${normalized.name}`
       );
 
@@ -272,7 +334,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "曲目名称不能为空" }, { status: 400 });
       }
 
-      const existing = getAllBgmTracks();
+      const existing = await getAllBgmTracksAsync();
       const id = input.id?.trim() || `bgm-${Date.now()}`;
       const prevTrack = existing.find((b) => b.id === id);
       const normalized: BgmTrackItem = {
@@ -282,7 +344,8 @@ export async function POST(request: Request) {
         artist: input.artist?.trim() || "Maki Cat Playlist",
         cover: input.cover?.trim() || "/images/cover-acg-crystal.svg",
         audioUrl: input.audioUrl?.trim() || "",
-        duration: input.duration?.trim() || (input.audioUrl?.trim() ? "" : "Synth"),
+        duration:
+          input.duration?.trim() || (input.audioUrl?.trim() ? "" : "Synth"),
       };
 
       const idx = existing.findIndex((b) => b.id === id);
@@ -291,9 +354,10 @@ export async function POST(request: Request) {
           ? existing.map((b, i) => (i === idx ? normalized : b))
           : [normalized, ...existing];
 
-      const result = await publishContentFile(
-        "content/bgm.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.bgm,
+        "bgm.json",
+        updated,
         `feat(bgm): ${idx >= 0 ? "update" : "add"} ${normalized.title}`
       );
 
@@ -304,6 +368,98 @@ export async function POST(request: Request) {
         item: normalized,
         url: "/",
         ...result,
+      });
+    }
+
+    if (payload.action === "upsert_settings") {
+      const input = payload.settings;
+      if (!input || !input.authorName?.trim()) {
+        return NextResponse.json(
+          { error: "博主昵称不能为空" },
+          { status: 400 }
+        );
+      }
+
+      const current = await getSiteSettingsAsync();
+      const next: SiteSettings = {
+        tagline: input.tagline?.trim() || current.tagline,
+        authorName: input.authorName.trim(),
+        authorHandle: input.authorHandle?.trim() || current.authorHandle,
+        authorRole: input.authorRole?.trim() || current.authorRole,
+        authorLocation: input.authorLocation?.trim() || current.authorLocation,
+        authorBio: input.authorBio?.trim() || current.authorBio,
+        authorMood: input.authorMood?.trim() || current.authorMood,
+        authorEmail: input.authorEmail?.trim() || current.authorEmail,
+        authorGithub: input.authorGithub?.trim() || current.authorGithub,
+        gameUids: Array.isArray(input.gameUids)
+          ? input.gameUids.map((g, idx) => {
+              const fb = current.gameUids[idx] || current.gameUids[0];
+              return {
+                id: g.id || fb.id,
+                game: g.game?.trim() || fb.game,
+                englishName: g.englishName?.trim() || fb.englishName,
+                server: g.server?.trim() || fb.server,
+                uid: g.uid?.trim() || fb.uid,
+                nickname: g.nickname?.trim() || fb.nickname,
+                note: g.note?.trim() || fb.note,
+                cover: g.cover?.trim() || fb.cover,
+                accent: g.accent?.trim() || fb.accent,
+              };
+            })
+          : current.gameUids,
+      };
+
+      const result = await saveSiteSettingsAsync(next);
+      revalidatePath("/");
+      revalidatePath("/about");
+
+      return NextResponse.json({
+        ok: true,
+        siteSettings: next,
+        url: "/about",
+        ...result,
+      });
+    }
+
+    if (payload.action === "reply_comment") {
+      const momentId = (payload.momentId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      const content = (payload.content || "").trim();
+      if (!momentId || !content) {
+        return NextResponse.json(
+          { error: "动态 ID 与回复内容不能为空" },
+          { status: 400 }
+        );
+      }
+
+      const settings = await getSiteSettingsAsync();
+      const map = await readMomentCommentsMapAsync();
+      const list = Array.isArray(map[momentId]) ? [...map[momentId]] : [];
+      const newReply: MomentComment = {
+        id: `mc-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+        momentId,
+        author: settings.authorName || "Maki Cat",
+        avatar: "🐱",
+        content: content.slice(0, 400),
+        createdAt: formatNow(),
+        ...(payload.replyTo?.trim()
+          ? { replyTo: payload.replyTo.trim().slice(0, 24) }
+          : {}),
+        isAuthor: true,
+      };
+      list.push(newReply);
+      map[momentId] = list;
+
+      await saveMomentCommentsAsync(
+        map,
+        `feat(moments): admin reply on ${momentId}`
+      );
+      revalidatePath("/moments");
+
+      return NextResponse.json({
+        ok: true,
+        comment: newReply,
+        momentComments: map,
+        message: "已以「👑 站长」身份发布回复！",
       });
     }
 
@@ -318,16 +474,16 @@ export async function POST(request: Request) {
 }
 
 /**
- * DELETE /api/manage — Delete a post (.mdx), moment, ACG item, friend link, or BGM track
+ * DELETE /api/manage — Delete a post, moment, ACG item, friend link, BGM track, or moment comment
  */
 export async function DELETE(request: Request) {
   try {
-    const token = extractBearerToken(request);
-    if (!verifyAdminToken(token)) return unauthorized();
+    if (!verifyAdminRequest(request)) return unauthorized();
 
     const body = (await request.json()) as {
-      kind: "post" | "moment" | "acg" | "friend" | "bgm";
+      kind: "post" | "moment" | "acg" | "friend" | "bgm" | "comment";
       id: string;
+      momentId?: string;
     };
 
     if (!body?.kind || !body?.id) {
@@ -339,8 +495,8 @@ export async function DELETE(request: Request) {
       if (!safeSlug) {
         return NextResponse.json({ error: "无效的文章 Slug" }, { status: 400 });
       }
-      const result = await deleteContentFile(
-        `content/posts/${safeSlug}.mdx`,
+      const result = await deletePostContent(
+        safeSlug,
         `chore(post): delete ${safeSlug}`
       );
       revalidatePath("/");
@@ -351,14 +507,15 @@ export async function DELETE(request: Request) {
     }
 
     if (body.kind === "moment") {
-      const existing = getAllMoments();
+      const existing = await getAllMomentsAsync();
       const updated = existing.filter((m) => m.id !== body.id);
       if (updated.length === existing.length) {
         return NextResponse.json({ error: "未找到该条碎碎念" }, { status: 404 });
       }
-      const result = await publishContentFile(
-        "content/moments.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.moments,
+        "moments.json",
+        updated,
         `chore(moment): delete ${body.id}`
       );
       revalidatePath("/");
@@ -367,30 +524,36 @@ export async function DELETE(request: Request) {
     }
 
     if (body.kind === "acg") {
-      const existing = getAllAcgItems();
+      const existing = await getAllAcgItemsAsync();
       const updated = existing.filter((a) => a.id !== body.id);
       if (updated.length === existing.length) {
-        return NextResponse.json({ error: "未找到该条 ACG 记录" }, { status: 404 });
+        return NextResponse.json(
+          { error: "未找到该条 ACG 记录" },
+          { status: 404 }
+        );
       }
-      const result = await publishContentFile(
-        "content/acg.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.acg,
+        "acg.json",
+        updated,
         `chore(acg): delete ${body.id}`
       );
       revalidatePath("/");
       revalidatePath("/acg");
+      revalidatePath("/about");
       return NextResponse.json({ ok: true, ...result });
     }
 
     if (body.kind === "friend") {
-      const existing = getAllFriends();
+      const existing = await getAllFriendsAsync();
       const updated = existing.filter((f) => f.id !== body.id);
       if (updated.length === existing.length) {
         return NextResponse.json({ error: "未找到该条友链" }, { status: 404 });
       }
-      const result = await publishContentFile(
-        "content/friends.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.friends,
+        "friends.json",
+        updated,
         `chore(friends): delete ${body.id}`
       );
       revalidatePath("/friends");
@@ -398,18 +561,43 @@ export async function DELETE(request: Request) {
     }
 
     if (body.kind === "bgm") {
-      const existing = getAllBgmTracks();
+      const existing = await getAllBgmTracksAsync();
       const updated = existing.filter((b) => b.id !== body.id);
       if (updated.length === existing.length) {
         return NextResponse.json({ error: "未找到该首曲目" }, { status: 404 });
       }
-      const result = await publishContentFile(
-        "content/bgm.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.bgm,
+        "bgm.json",
+        updated,
         `chore(bgm): delete ${body.id}`
       );
       revalidatePath("/api/bgm");
       return NextResponse.json({ ok: true, ...result });
+    }
+
+    if (body.kind === "comment") {
+      const momentId = (body.momentId || "").trim();
+      if (!momentId) {
+        return NextResponse.json({ error: "缺少动态 ID" }, { status: 400 });
+      }
+      const map = await readMomentCommentsMapAsync();
+      const list = Array.isArray(map[momentId]) ? map[momentId] : [];
+      const nextList = list.filter((c) => c.id !== body.id);
+      if (nextList.length === list.length) {
+        return NextResponse.json({ error: "未找到该条评论" }, { status: 404 });
+      }
+      map[momentId] = nextList;
+      await saveMomentCommentsAsync(
+        map,
+        `chore(moments): delete comment ${body.id}`
+      );
+      revalidatePath("/moments");
+      return NextResponse.json({
+        ok: true,
+        momentComments: map,
+        message: "评论已永久删除！",
+      });
     }
 
     return NextResponse.json({ error: "不支持的删除类型" }, { status: 400 });

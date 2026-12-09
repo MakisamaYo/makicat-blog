@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { isUpstashConfigured, kvGet, kvSet } from "@/lib/kv";
+import { readJsonCollection, writeJsonCollection } from "@/lib/store";
 
 export interface MomentComment {
   id: string;
@@ -28,6 +29,7 @@ export const ALLOWED_COMMENT_AVATARS = [
 
 const COMMENTS_FILE = path.join(process.cwd(), "content", "moment-comments.json");
 const REDIS_COMMENTS_KEY = "yukilog:moment-comments:v1";
+const BLOB_COMMENTS_KEY = "collection:moment-comments:v1";
 
 // In-memory fallback for read-only serverless runtimes
 let memoryStore: MomentCommentsMap | null = null;
@@ -60,19 +62,44 @@ export async function readMomentCommentsMapAsync(): Promise<MomentCommentsMap> {
           return parsed;
         }
       } catch {
-        // fall through to local file seed
+        // fall through
       }
     }
+  }
+
+  const fromStore = await readJsonCollection<MomentCommentsMap>(
+    BLOB_COMMENTS_KEY,
+    "moment-comments.json",
+    {}
+  );
+  if (fromStore && typeof fromStore === "object") {
+    memoryStore = fromStore;
+    return fromStore;
   }
   return readMomentCommentsMap();
 }
 
-export async function saveMomentCommentsToKv(
-  next: MomentCommentsMap
+export async function saveMomentCommentsAsync(
+  next: MomentCommentsMap,
+  commitMessage: string
 ): Promise<boolean> {
   memoryStore = next;
-  if (!isUpstashConfigured()) return false;
-  return kvSet(REDIS_COMMENTS_KEY, JSON.stringify(next));
+  if (isUpstashConfigured()) {
+    const savedKv = await kvSet(REDIS_COMMENTS_KEY, JSON.stringify(next));
+    if (savedKv) return true;
+  }
+
+  try {
+    await writeJsonCollection(
+      BLOB_COMMENTS_KEY,
+      "moment-comments.json",
+      next,
+      commitMessage
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function setMomentCommentsMemory(next: MomentCommentsMap) {

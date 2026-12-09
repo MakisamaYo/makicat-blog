@@ -9,7 +9,10 @@ import {
   FileText,
   Sparkles,
 } from "lucide-react";
-import { getAllPosts, getPostBySlug } from "@/lib/content";
+import {
+  getAllPostsAsync,
+  getPostBySlugAsync,
+} from "@/lib/content";
 import { renderMdxContent } from "@/lib/mdx";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { TableOfContents } from "@/components/TableOfContents";
@@ -19,17 +22,13 @@ import { CoverCarousel } from "@/components/CoverCarousel";
 
 export const dynamic = "force-dynamic";
 
-export async function generateStaticParams() {
-  return getAllPosts().map((post) => ({ slug: post.slug }));
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlugAsync(slug);
   if (!post) return { title: "文章未找到" };
   return {
     title: post.title,
@@ -50,11 +49,13 @@ export default async function PostDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const [post, allPosts] = await Promise.all([
+    getPostBySlugAsync(slug),
+    getAllPostsAsync(),
+  ]);
   if (!post) notFound();
 
   const mdxBody = await renderMdxContent(post.content);
-  const allPosts = getAllPosts();
   const idx = allPosts.findIndex((p) => p.slug === post.slug);
   const prevPost = idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
   const nextPost = idx > 0 ? allPosts[idx - 1] : null;
@@ -64,7 +65,6 @@ export default async function PostDetailPage({
       <ReadingProgressBar />
 
       <div className="space-y-8">
-        {/* Back button */}
         <Link
           href="/posts"
           className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/50 px-3.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] backdrop-blur-md transition hover:border-sky-400 hover:text-sky-600 dark:bg-slate-900/45 dark:hover:text-sky-300"
@@ -73,7 +73,6 @@ export default async function PostDetailPage({
           返回文章列表
         </Link>
 
-        {/* Hero Cover Card */}
         <header className="ice-glass overflow-hidden rounded-[2rem]">
           <div className="relative h-56 w-full sm:h-72">
             <CoverCarousel
@@ -131,13 +130,11 @@ export default async function PostDetailPage({
           </div>
         </header>
 
-        {/* Article Body + Sticky TOC */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-9">
             <article className="ice-glass rounded-[2rem] p-6 sm:p-10">
               <div className="yuki-prose">{mdxBody}</div>
 
-              {/* Crystal Like & Appreciation Footer */}
               <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-sky-300/30 pt-7 sm:flex-row">
                 <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
                   <Sparkles className="h-4 w-4 text-sky-500" />
@@ -147,7 +144,6 @@ export default async function PostDetailPage({
               </div>
             </article>
 
-            {/* Prev / Next Navigation */}
             <nav className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {prevPost ? (
                 <Link
@@ -180,7 +176,6 @@ export default async function PostDetailPage({
               )}
             </nav>
 
-            {/* Giscus Comments */}
             <GiscusComments term={`post-${post.slug}`} />
           </div>
 

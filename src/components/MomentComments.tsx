@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CornerDownRight, Crown, Send, Trash2, X } from "lucide-react";
+import { CornerDownRight, Crown, Send, X } from "lucide-react";
 import type { MomentComment } from "@/lib/moment-comments";
 
 const AVATAR_CHOICES = ["🐾", "❄️", "🌸", "🐱", "✨", "🎮", "🍓", "☕"] as const;
@@ -33,7 +33,6 @@ export function MomentComments({
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Remember commenter nickname & sticker avatar across visits
@@ -42,7 +41,10 @@ export function MomentComments({
       const savedName = localStorage.getItem(NICKNAME_KEY);
       const savedAvatar = localStorage.getItem(AVATAR_KEY);
       if (savedName) setAuthor(savedName);
-      if (savedAvatar && AVATAR_CHOICES.includes(savedAvatar as (typeof AVATAR_CHOICES)[number])) {
+      if (
+        savedAvatar &&
+        AVATAR_CHOICES.includes(savedAvatar as (typeof AVATAR_CHOICES)[number])
+      ) {
         setAvatar(savedAvatar);
       }
     } catch {
@@ -67,22 +69,10 @@ export function MomentComments({
         // ignore storage errors
       }
 
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      try {
-        const studioToken =
-          localStorage.getItem("yukilog-studio-token-v2") ||
-          sessionStorage.getItem("yukilog-studio-token-v2") ||
-          localStorage.getItem("yukilog-studio-token");
-        if (studioToken) headers["x-studio-token"] = studioToken;
-      } catch {
-        // ignore
-      }
-
+      // HttpOnly admin cookie (if logged in via /admin) is automatically sent by the browser
       const res = await fetch("/api/moment-comments", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           momentId,
           author: savedAuthor || "路过的小雪花",
@@ -114,64 +104,15 @@ export function MomentComments({
     }
   };
 
-  const handleDelete = async (commentId: string) => {
-    let token = "";
-    try {
-      token = localStorage.getItem("yukilog-studio-token") || "";
-    } catch {
-      // ignore
-    }
-
-    if (!token) {
-      const entered = window.prompt("请输入站长管理口令以删除该评论：");
-      if (!entered) return;
-      token = entered.trim();
-    }
-
-    setDeletingId(commentId);
-    setError(null);
-
-    try {
-      const res = await fetch(
-        `/api/moment-comments?momentId=${encodeURIComponent(momentId)}&commentId=${encodeURIComponent(commentId)}`,
-        {
-          method: "DELETE",
-          headers: { "x-studio-token": token },
-        }
-      );
-      const data = (await res.json()) as {
-        comments?: MomentComment[];
-        error?: string;
-      };
-
-      if (!res.ok) {
-        setError(data.error || "删除失败，口令可能不正确哦");
-        return;
-      }
-
-      try {
-        localStorage.setItem("yukilog-studio-token", token);
-      } catch {
-        // ignore
-      }
-
-      if (Array.isArray(data.comments)) {
-        onCommentsChange(data.comments);
-      }
-    } catch {
-      setError("删除请求失败");
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   const startReply = (targetAuthor: string) => {
     setReplyTo(targetAuthor);
     inputRef.current?.focus();
   };
 
   const insertSnippet = (snippet: string) => {
-    setContent((prev) => `${prev}${prev && !prev.endsWith(" ") ? " " : ""}${snippet}`);
+    setContent(
+      (prev) => `${prev}${prev && !prev.endsWith(" ") ? " " : ""}${snippet}`
+    );
     inputRef.current?.focus();
   };
 
@@ -187,7 +128,7 @@ export function MomentComments({
           {comments.map((c) => (
             <div
               key={c.id}
-              className="group/comment flex items-start gap-2.5 rounded-2xl border border-white/55 bg-white/55 px-3 py-2.5 transition hover:border-sky-300/60 dark:border-sky-300/15 dark:bg-slate-900/50"
+              className="flex items-start gap-2.5 rounded-2xl border border-white/55 bg-white/55 px-3 py-2.5 transition hover:border-sky-300/60 dark:border-sky-300/15 dark:bg-slate-900/50"
             >
               <span
                 aria-hidden="true"
@@ -210,8 +151,7 @@ export function MomentComments({
                     )}
                     {c.replyTo && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
-                        <CornerDownRight className="h-2.5 w-2.5" />
-                        @{c.replyTo}
+                        <CornerDownRight className="h-2.5 w-2.5" />@{c.replyTo}
                       </span>
                     )}
                   </div>
@@ -226,16 +166,6 @@ export function MomentComments({
                       className="text-[11px] font-medium text-sky-600 transition hover:text-pink-500 dark:text-sky-300"
                     >
                       回复
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(c.id)}
-                      disabled={deletingId === c.id}
-                      title="站长删除评论"
-                      aria-label="删除评论"
-                      className="rounded p-0.5 text-[var(--fg-muted)] opacity-0 transition hover:text-rose-500 group-hover/comment:opacity-100 focus:opacity-100"
-                    >
-                      <Trash2 className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
@@ -254,7 +184,6 @@ export function MomentComments({
         onSubmit={(e) => void handleSubmit(e)}
         className="space-y-2.5 border-t border-sky-300/25 pt-3"
       >
-        {/* Reply banner */}
         {replyTo && (
           <div className="flex items-center justify-between rounded-xl bg-pink-400/12 px-3 py-1 text-[11px] font-semibold text-pink-600 dark:text-pink-300">
             <span>正在回复 @{replyTo}</span>
@@ -268,7 +197,6 @@ export function MomentComments({
           </div>
         )}
 
-        {/* Nickname + Cute Avatar Sticker Picker */}
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -299,7 +227,6 @@ export function MomentComments({
           </div>
         </div>
 
-        {/* Textarea */}
         <textarea
           ref={inputRef}
           rows={2}
@@ -320,7 +247,6 @@ export function MomentComments({
           className="w-full resize-none rounded-2xl border border-sky-300/40 bg-white/75 px-3.5 py-2 text-xs leading-relaxed text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none sm:text-[13px] dark:bg-slate-900/55"
         />
 
-        {/* Quick Kaomoji + Submit Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1">
             {QUICK_KAOMOJI.map((k) => (

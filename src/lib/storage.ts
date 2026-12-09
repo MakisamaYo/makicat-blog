@@ -2,11 +2,12 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { saveMediaToNetlifyBlob } from "@/lib/store";
 
 export interface UploadResult {
   url: string;
   key: string;
-  provider: "s3" | "local";
+  provider: "s3" | "netlify-blobs" | "local";
 }
 
 function isS3Configured(): boolean {
@@ -18,13 +19,18 @@ function isS3Configured(): boolean {
 }
 
 function sanitizeFilename(originalName: string): string {
-  const ext = path.extname(originalName).toLowerCase().replace(/[^.a-z0-9]/g, "") || ".png";
-  const base = path
-    .basename(originalName, path.extname(originalName))
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 36) || "yuki-img";
+  const ext =
+    path
+      .extname(originalName)
+      .toLowerCase()
+      .replace(/[^.a-z0-9]/g, "") || ".png";
+  const base =
+    path
+      .basename(originalName, path.extname(originalName))
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, "-")
+      .replace(/-+/g, "-")
+      .slice(0, 36) || "yuki-img";
   const hash = crypto.randomBytes(4).toString("hex");
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   return `${stamp}-${base}-${hash}${ext}`;
@@ -69,6 +75,16 @@ export async function uploadImageAsset(
       url: `${baseUrl}/${key}`,
       key,
       provider: "s3",
+    };
+  }
+
+  // Try Netlify Blobs cloud media store (persisted across serverless cold starts)
+  const savedToBlob = await saveMediaToNetlifyBlob(filename, buffer, mimeType);
+  if (savedToBlob) {
+    return {
+      url: `/uploads/${filename}`,
+      key: filename,
+      provider: "netlify-blobs",
     };
   }
 

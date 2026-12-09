@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CalendarClock } from "lucide-react";
-import { getActivityDateCounts, getAllPosts } from "@/lib/content";
+import { getActivityDateCountsAsync, getAllPostsAsync } from "@/lib/content";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { ArchiveExplorer } from "@/components/ArchiveExplorer";
 
@@ -11,9 +11,11 @@ export const metadata: Metadata = {
   description: "按时间轴回溯 Maki Cat の小破站的每一篇记录与成长足迹。",
 };
 
-export default function ArchivePage() {
-  const posts = getAllPosts();
-  const activity = getActivityDateCounts();
+export default async function ArchivePage() {
+  const [posts, activity] = await Promise.all([
+    getAllPostsAsync(),
+    getActivityDateCountsAsync(),
+  ]);
 
   return (
     <div className="space-y-8">

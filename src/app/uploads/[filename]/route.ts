@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
+import { readMediaFromNetlifyBlob } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -28,29 +29,13 @@ const MIME_MAP: Record<string, string> = {
   ".flac": "audio/flac",
 };
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ filename: string }> }
-) {
-  const { filename } = await params;
-  const safeName = path.basename(filename || "");
-  if (!safeName || !/^[a-zA-Z0-9._-]+$/.test(safeName)) {
-    return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
-  }
+function serveBufferWithRange(
+  buffer: Buffer,
+  contentType: string,
+  rangeHeader: string | null
+): Response {
+  const totalSize = buffer.length;
 
-  const filePath = path.join(process.cwd(), "public", "uploads", safeName);
-  if (!fs.existsSync(filePath)) {
-    return NextResponse.json({ error: "File not found" }, { status: 404 });
-  }
-
-  const stat = fs.statSync(filePath);
-  const totalSize = stat.size;
-  const ext = path.extname(safeName).toLowerCase();
-  const contentType = MIME_MAP[ext] || "application/octet-stream";
-
-  const rangeHeader = request.headers.get("range");
-
-  // Support HTTP 206 Partial Content for smooth video & audio seeking
   if (rangeHeader) {
     const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
     if (match) {
@@ -66,20 +51,12 @@ export async function GET(
         });
       }
 
-      const chunkSize = end - start + 1;
-      const buffer = Buffer.alloc(chunkSize);
-      const fd = fs.openSync(filePath, "r");
-      try {
-        fs.readSync(fd, buffer, 0, chunkSize, start);
-      } finally {
-        fs.closeSync(fd);
-      }
-
-      return new Response(buffer, {
+      const slice = buffer.subarray(start, end + 1);
+      return new Response(new Uint8Array(slice), {
         status: 206,
         headers: {
           "Content-Type": contentType,
-          "Content-Length": String(chunkSize),
+          "Content-Length": String(slice.length),
           "Content-Range": `bytes ${start}-${end}/${totalSize}`,
           "Accept-Ranges": "bytes",
           "Cache-Control": "public, max-age=31536000, immutable",
@@ -88,8 +65,7 @@ export async function GET(
     }
   }
 
-  const fileBuffer = fs.readFileSync(filePath);
-  return new Response(fileBuffer, {
+  return new Response(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type": contentType,
@@ -98,4 +74,38 @@ export async function GET(
       "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ filename: string }> }
+) {
+  const { filename } = await params;
+  const safeName = path.basename(filename || "");
+  if (!safeName || !/^[a-zA-Z0-9._-]+$/.test(safeName)) {
+    return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+  }
+
+  const ext = path.extname(safeName).toLowerCase();
+  const fallbackContentType = MIME_MAP[ext] || "application/octet-stream";
+  const rangeHeader = request.headers.get("range");
+
+  // 1) Check static repo uploads in public/uploads/ first
+  const filePath = path.join(process.cwd(), "public", "uploads", safeName);
+  if (fs.existsSync(filePath)) {
+    const fileBuffer = fs.readFileSync(filePath);
+    return serveBufferWithRange(fileBuffer, fallbackContentType, rangeHeader);
+  }
+
+  // 2) Check Netlify Blobs cloud media store (makicat-uploads)
+  const blobEntry = await readMediaFromNetlifyBlob(safeName);
+  if (blobEntry) {
+    return serveBufferWithRange(
+      blobEntry.buffer,
+      blobEntry.contentType || fallbackContentType,
+      rangeHeader
+    );
+  }
+
+  return NextResponse.json({ error: "File not found" }, { status: 404 });
 }

@@ -6,7 +6,6 @@ import {
   BookOpen,
   CornerDownLeft,
   Dices,
-  Feather,
   Gamepad2,
   Heart,
   Moon,
@@ -35,7 +34,7 @@ interface PaletteEntry {
   subtitle: string;
   badge?: string;
   keywords?: string;
-  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "studio" | "post" | "moment" | "acg";
+  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "post" | "moment" | "acg";
   action: () => void;
 }
 
@@ -170,16 +169,6 @@ export function SearchModal({
           const pick = pool[Math.floor(Math.random() * pool.length)] || "/posts";
           go(pick);
         },
-      },
-      {
-        id: "cmd-studio",
-        group: "command",
-        title: "打开在线写作台 Studio",
-        subtitle: "发布文章、碎碎念、ACG 记录或管理歌单",
-        badge: "后台",
-        keywords: "studio 写作 后台 发布 管理",
-        icon: "studio",
-        action: () => go("/studio"),
       },
     ];
   }, [theme, snowLevel, toggleTheme, cycleSnowLevel, onClose, go, results.posts]);
@@ -325,8 +314,6 @@ export function SearchModal({
         return <Dices className="h-4 w-4 text-violet-500 dark:text-violet-300" />;
       case "uid":
         return <Gamepad2 className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />;
-      case "studio":
-        return <Feather className="h-4 w-4 text-sky-600 dark:text-sky-300" />;
       case "post":
         return <BookOpen className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case "moment":

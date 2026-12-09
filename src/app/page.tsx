@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
-  Feather,
   MapPin,
   Snowflake,
   Sparkles,
@@ -10,14 +9,14 @@ import {
   Tv,
 } from "lucide-react";
 import {
-  getActivityDateCounts,
-  getAllAcgItems,
-  getAllMoments,
-  getAllPosts,
-  getAllTags,
-  getSiteStats,
+  getActivityDateCountsAsync,
+  getAllAcgItemsAsync,
+  getAllMomentsAsync,
+  getAllPostsAsync,
+  getAllTagsAsync,
+  getSiteStatsAsync,
 } from "@/lib/content";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { PostCard } from "@/components/PostCard";
 import { InteractiveAvatar } from "@/components/InteractiveAvatar";
 import { HolographicCard } from "@/components/HolographicCard";
@@ -28,14 +27,21 @@ import { HomeClockCard } from "@/components/HomeClockCard";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const posts = getAllPosts();
-  const allMoments = getAllMoments();
+export default async function HomePage() {
+  const [posts, allMoments, allAcg, allTags, stats, activity, settings] =
+    await Promise.all([
+      getAllPostsAsync(),
+      getAllMomentsAsync(),
+      getAllAcgItemsAsync(),
+      getAllTagsAsync(),
+      getSiteStatsAsync(),
+      getActivityDateCountsAsync(),
+      getSiteSettingsAsync(),
+    ]);
+
   const moments = allMoments.slice(0, 3);
-  const acg = getAllAcgItems().slice(0, 3);
-  const tags = getAllTags().slice(0, 12);
-  const stats = getSiteStats();
-  const activity = getActivityDateCounts();
+  const acg = allAcg.slice(0, 3);
+  const tags = allTags.slice(0, 12);
 
   const featuredPost = posts.find((p) => p.featured) || posts[0];
   const otherPosts = posts.filter((p) => p.slug !== featuredPost?.slug);
@@ -62,7 +68,7 @@ export default function HomePage() {
           <div className="ice-glass flex h-full flex-col justify-center rounded-[2rem] p-7 sm:p-10">
             <div className="ice-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
               <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
-              <span>{siteConfig.author.mood}</span>
+              <span>{settings.authorMood}</span>
             </div>
 
             <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl sm:leading-[1.22]">
@@ -73,7 +79,7 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
-              {siteConfig.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶毛玻璃。
+              {settings.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶毛玻璃。
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -95,11 +101,11 @@ export default function HomePage() {
               </Link>
 
               <Link
-                href="/studio"
+                href="/acg"
                 className="inline-flex items-center gap-2 rounded-2xl border border-sky-300/35 bg-sky-500/10 px-4 py-2.5 text-sm font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200"
               >
-                <Feather className="h-4 w-4" />
-                <span>写一篇</span>
+                <Tv className="h-4 w-4" />
+                <span>二次元角落</span>
               </Link>
             </div>
           </div>
@@ -117,24 +123,24 @@ export default function HomePage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-xl font-bold text-[var(--fg-primary)]">
-                      {siteConfig.author.name}
+                      {settings.authorName}
                     </h2>
                     <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-600 dark:text-sky-300">
-                      {siteConfig.author.handle}
+                      {settings.authorHandle}
                     </span>
                   </div>
                   <p className="mt-1 text-xs font-medium text-sky-600 dark:text-sky-300">
-                    {siteConfig.author.role}
+                    {settings.authorRole}
                   </p>
                   <p className="mt-1 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
                     <MapPin className="h-3 w-3" />
-                    {siteConfig.author.location}
+                    {settings.authorLocation}
                   </p>
                 </div>
               </div>
 
               <p className="mt-4 text-xs leading-relaxed text-[var(--fg-secondary)] sm:text-sm">
-                {siteConfig.author.bio}
+                {settings.authorBio}
               </p>
 
               {/* Stats Crystal Grid */}
@@ -219,7 +225,6 @@ export default function HomePage() {
 
         {/* Right Sidebar Bento */}
         <aside className="space-y-6 lg:col-span-4">
-          {/* Daily Maki Cat Ice Fortune Omikuji */}
           <FortuneCard />
 
           {/* Moments Preview */}

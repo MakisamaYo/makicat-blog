@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { extractBearerToken, verifyAdminToken } from "@/lib/auth";
-import { getAllMoments, type MomentItem } from "@/lib/content";
-import { publishContentFile } from "@/lib/github";
+import { verifyAdminRequest } from "@/lib/auth";
+import {
+  BLOB_KEYS,
+  getAllMomentsAsync,
+  type MomentItem,
+} from "@/lib/content";
+import { upsertPostContent, writeJsonCollection } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
 
 interface PublishPostPayload {
   kind: "post";
@@ -37,10 +43,9 @@ function escapeYaml(str: string): string {
 
 export async function POST(request: Request) {
   try {
-    const token = extractBearerToken(request);
-    if (!verifyAdminToken(token)) {
+    if (!verifyAdminRequest(request)) {
       return NextResponse.json(
-        { error: "未授权：管理口令不正确，无法发布内容" },
+        { error: "未授权：请先登录后端管理控制台后再发布内容" },
         { status: 401 }
       );
     }
@@ -98,8 +103,8 @@ export async function POST(request: Request) {
       ].join("\n");
 
       const fullMdx = `${frontmatter}${payload.body.trim()}\n`;
-      const result = await publishContentFile(
-        `content/posts/${safeSlug}.mdx`,
+      const result = await upsertPostContent(
+        safeSlug,
         fullMdx,
         `feat(post): publish ${payload.title.trim()}`
       );
@@ -125,7 +130,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const existing = getAllMoments();
+      const existing = await getAllMomentsAsync();
       const now = new Date();
       const pad = (n: number) => String(n).padStart(2, "0");
       const formattedDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
@@ -145,9 +150,10 @@ export async function POST(request: Request) {
       };
 
       const updated = [newMoment, ...existing];
-      const result = await publishContentFile(
-        "content/moments.json",
-        `${JSON.stringify(updated, null, 2)}\n`,
+      const result = await writeJsonCollection(
+        BLOB_KEYS.moments,
+        "moments.json",
+        updated,
         `feat(moment): add moment ${newMoment.id}`
       );
 

@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
-import { getAllAcgItems, getAllMoments, getAllPosts } from "@/lib/content";
+import {
+  getAllAcgItemsAsync,
+  getAllMomentsAsync,
+  getAllPostsAsync,
+} from "@/lib/content";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") || "").trim().toLowerCase();
 
-  const posts = getAllPosts();
-  const moments = getAllMoments();
-  const acg = getAllAcgItems();
+  const [posts, moments, acg] = await Promise.all([
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+  ]);
 
   if (!q) {
     return NextResponse.json({

@@ -1,0 +1,2545 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  CheckCircle2,
+  Cloud,
+  CornerDownRight,
+  Crown,
+  Database,
+  ExternalLink,
+  Eye,
+  Film,
+  Gamepad2,
+  HeartHandshake,
+  ImagePlus,
+  LayoutDashboard,
+  Link2,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Music2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Send,
+  Settings,
+  Sparkles,
+  Trash2,
+  Tv,
+  Upload,
+  X,
+} from "lucide-react";
+import type {
+  AcgItem,
+  BgmTrackItem,
+  FriendLink,
+  MomentItem,
+  PostMeta,
+} from "@/lib/content";
+import type {
+  MomentComment,
+  MomentCommentsMap,
+} from "@/lib/moment-comments";
+import type { GameUidEntry, SiteSettings } from "@/lib/site-settings";
+
+type TabKey =
+  | "overview"
+  | "posts"
+  | "moments"
+  | "comments"
+  | "acg"
+  | "community"
+  | "settings";
+
+interface EditablePost extends PostMeta {
+  body: string;
+}
+
+interface ManageResponse {
+  ok: boolean;
+  storageProvider: "netlify-blobs" | "github" | "local";
+  posts: EditablePost[];
+  moments: MomentItem[];
+  acg: AcgItem[];
+  friends: FriendLink[];
+  bgm: BgmTrackItem[];
+  momentComments: MomentCommentsMap;
+  siteSettings: SiteSettings;
+}
+
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|webm|mov|ogv|m4v|mkv)(\?.*)?$/i.test(url);
+}
+
+function isGifUrl(url: string): boolean {
+  return /\.(gif|apng)(\?.*)?$/i.test(url);
+}
+
+const INPUT_CLASS =
+  "w-full rounded-xl border border-sky-300/45 bg-white/75 px-3.5 py-2 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 dark:bg-slate-900/55";
+
+const LABEL_CLASS = "mb-1 block text-xs font-bold text-[var(--fg-secondary)]";
+
+export function AdminConsole() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [toast, setToast] = useState<{
+    type: "ok" | "err";
+    text: string;
+    href?: string;
+  } | null>(null);
+
+  // Inventory from backend
+  const [storageProvider, setStorageProvider] = useState<
+    "netlify-blobs" | "github" | "local"
+  >("local");
+  const [posts, setPosts] = useState<EditablePost[]>([]);
+  const [moments, setMoments] = useState<MomentItem[]>([]);
+  const [acgList, setAcgList] = useState<AcgItem[]>([]);
+  const [friends, setFriends] = useState<FriendLink[]>([]);
+  const [bgmList, setBgmList] = useState<BgmTrackItem[]>([]);
+  const [commentsMap, setCommentsMap] = useState<MomentCommentsMap>({});
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+
+  // 1) Post Editor State
+  const [editingPostSlug, setEditingPostSlug] = useState<string | null>(null);
+  const [postTitle, setPostTitle] = useState("");
+  const [postSlug, setPostSlug] = useState("");
+  const [postDate, setPostDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [postCategory, setPostCategory] = useState("生活随笔");
+  const [postTags, setPostTags] = useState("冬日, 日常");
+  const [postMood, setPostMood] = useState("❄️ 雪境随记");
+  const [postSummary, setPostSummary] = useState("");
+  const [postCovers, setPostCovers] = useState<string[]>([
+    "/images/cover-winter-desk.svg",
+  ]);
+  const [postCoverUrlInput, setPostCoverUrlInput] = useState("");
+  const [postFeatured, setPostFeatured] = useState(false);
+  const [postBody, setPostBody] = useState(
+    "## 雪落窗边\n\n在这里记录今天的灵感与故事……"
+  );
+  const [postPreview, setPostPreview] = useState(false);
+
+  // 2) Moment Editor State
+  const [editingMomentId, setEditingMomentId] = useState<string | null>(null);
+  const [momentContent, setMomentContent] = useState("");
+  const [momentMood, setMomentMood] = useState("❄️ 雪落时分");
+  const [momentLocation, setMomentLocation] = useState("初雪窗边小屋");
+  const [momentWeather, setMomentWeather] = useState("微雪 -1°C");
+  const [momentTags, setMomentTags] = useState("日常, 碎片");
+  const [momentImages, setMomentImages] = useState<string[]>([]);
+  const [momentUrlInput, setMomentUrlInput] = useState("");
+  const [momentDragging, setMomentDragging] = useState(false);
+
+  // 3) Comments Moderation State
+  const [commentFilter, setCommentFilter] = useState("");
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  // 4) ACG Editor State
+  const [editingAcgId, setEditingAcgId] = useState<string | null>(null);
+  const [acgTitle, setAcgTitle] = useState("");
+  const [acgOriginalTitle, setAcgOriginalTitle] = useState("");
+  const [acgKind, setAcgKind] = useState<"anime" | "game" | "music">("anime");
+  const [acgStatus, setAcgStatus] = useState<
+    "watching" | "completed" | "wishlist"
+  >("watching");
+  const [acgRating, setAcgRating] = useState("9.5");
+  const [acgProgress, setAcgProgress] = useState("第 12 集 / 24 集");
+  const [acgProgressPercent, setAcgProgressPercent] = useState("50");
+  const [acgCover, setAcgCover] = useState("/images/cover-acg-crystal.svg");
+  const [acgTags, setAcgTags] = useState("治愈, 推荐");
+  const [acgComment, setAcgComment] = useState("");
+
+  // 5) Friends & BGM Editor State
+  const [editingFriendId, setEditingFriendId] = useState<string | null>(null);
+  const [friendName, setFriendName] = useState("");
+  const [friendUrl, setFriendUrl] = useState("");
+  const [friendAvatar, setFriendAvatar] = useState("/images/avatar-maki.jpg");
+  const [friendTag, setFriendTag] = useState("二次元");
+  const [friendDesc, setFriendDesc] = useState("");
+
+  const [editingBgmId, setEditingBgmId] = useState<string | null>(null);
+  const [bgmTitle, setBgmTitle] = useState("");
+  const [bgmArtist, setBgmArtist] = useState("");
+  const [bgmDuration, setBgmDuration] = useState("");
+  const [bgmCover, setBgmCover] = useState("/images/cover-acg-crystal.svg");
+  const [bgmAudioUrl, setBgmAudioUrl] = useState("");
+
+  const showToast = useCallback(
+    (type: "ok" | "err", text: string, href?: string) => {
+      setToast({ type, text, href });
+    },
+    []
+  );
+
+  const loadInventory = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/manage", { cache: "no-store" });
+      if (res.status === 401) {
+        router.refresh();
+        return;
+      }
+      const data = (await res.json()) as ManageResponse & { error?: string };
+      if (!res.ok) {
+        showToast("err", data.error || "加载后台数据失败");
+        return;
+      }
+      setStorageProvider(data.storageProvider || "local");
+      setPosts(data.posts || []);
+      setMoments(data.moments || []);
+      setAcgList(data.acg || []);
+      setFriends(data.friends || []);
+      setBgmList(data.bgm || []);
+      setCommentsMap(data.momentComments || {});
+      setSettings(data.siteSettings || null);
+    } catch {
+      showToast("err", "无法连接到后端 API");
+    } finally {
+      setLoading(false);
+    }
+  }, [router, showToast]);
+
+  useEffect(() => {
+    void loadInventory();
+  }, [loadInventory]);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  // Unified File Upload Helper (uses HttpOnly cookie automatically)
+  const uploadSingleFile = async (file: File): Promise<string | null> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      body: fd,
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      url?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || `上传失败：${file.name}`);
+    }
+    return data.url;
+  };
+
+  const uploadBatchFiles = async (
+    files: FileList | File[],
+    onUploaded: (urls: string[]) => void
+  ) => {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setUploading(true);
+    setToast(null);
+    const uploadedUrls: string[] = [];
+    try {
+      for (const file of list) {
+        const url = await uploadSingleFile(file);
+        if (url) uploadedUrls.push(url);
+      }
+      if (uploadedUrls.length > 0) {
+        onUploaded(uploadedUrls);
+        showToast("ok", `已上传 ${uploadedUrls.length} 个媒体文件至云端存储 ✨`);
+      }
+    } catch (err) {
+      showToast("err", err instanceof Error ? err.message : "上传失败");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // ---------- Computed Comments List ----------
+  const flatComments = useMemo(() => {
+    const momentLookup = new Map(moments.map((m) => [m.id, m]));
+    const rows: Array<{
+      comment: MomentComment;
+      momentSnippet: string;
+      momentDate: string;
+    }> = [];
+    for (const [mId, list] of Object.entries(commentsMap)) {
+      const m = momentLookup.get(mId);
+      for (const c of list || []) {
+        rows.push({
+          comment: c,
+          momentSnippet: m ? m.content.slice(0, 42) : `动态 ${mId}`,
+          momentDate: m ? m.date : "",
+        });
+      }
+    }
+    rows.sort((a, b) => (a.comment.createdAt < b.comment.createdAt ? 1 : -1));
+    const q = commentFilter.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (r) =>
+        r.comment.author.toLowerCase().includes(q) ||
+        r.comment.content.toLowerCase().includes(q) ||
+        r.momentSnippet.toLowerCase().includes(q)
+    );
+  }, [commentsMap, moments, commentFilter]);
+
+  const totalCommentsCount = useMemo(
+    () =>
+      Object.values(commentsMap).reduce(
+        (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
+        0
+      ),
+    [commentsMap]
+  );
+
+  // ---------- Post Actions ----------
+  const resetPostForm = () => {
+    setEditingPostSlug(null);
+    setPostTitle("");
+    setPostSlug("");
+    setPostDate(new Date().toISOString().slice(0, 10));
+    setPostCategory("生活随笔");
+    setPostTags("冬日, 日常");
+    setPostMood("❄️ 雪境随记");
+    setPostSummary("");
+    setPostCovers(["/images/cover-winter-desk.svg"]);
+    setPostCoverUrlInput("");
+    setPostFeatured(false);
+    setPostBody("## 雪落窗边\n\n在这里记录今天的灵感与故事……");
+  };
+
+  const startEditPost = (post: EditablePost) => {
+    setEditingPostSlug(post.slug);
+    setPostTitle(post.title);
+    setPostSlug(post.slug);
+    setPostDate(post.date);
+    setPostCategory(post.category);
+    setPostTags(post.tags.join(", "));
+    setPostMood(post.mood || "❄️ 雪境随记");
+    setPostSummary(post.summary);
+    setPostCovers(
+      post.covers && post.covers.length > 0 ? [...post.covers] : [post.cover]
+    );
+    setPostFeatured(Boolean(post.featured));
+    setPostBody(post.body || "");
+    setActiveTab("posts");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSavePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setToast(null);
+    try {
+      const cleanCovers = postCovers.map((c) => c.trim()).filter(Boolean);
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "post",
+          slug: postSlug || postTitle,
+          title: postTitle,
+          date: postDate,
+          summary: postSummary,
+          category: postCategory,
+          tags: postTags
+            .split(/[,，]/)
+            .map((t) => t.trim())
+            .filter(Boolean),
+          cover: cleanCovers[0] || "/images/cover-winter-desk.svg",
+          covers: cleanCovers,
+          mood: postMood,
+          featured: postFeatured,
+          body: postBody,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "文章发布失败");
+        return;
+      }
+      showToast("ok", data.message || "文章已保存上线！", data.url);
+      await loadInventory();
+      if (!editingPostSlug) resetPostForm();
+    } catch {
+      showToast("err", "保存文章时发生网络错误");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Moment Actions ----------
+  const resetMomentForm = () => {
+    setEditingMomentId(null);
+    setMomentContent("");
+    setMomentMood("❄️ 雪落时分");
+    setMomentLocation("初雪窗边小屋");
+    setMomentWeather("微雪 -1°C");
+    setMomentTags("日常, 碎片");
+    setMomentImages([]);
+    setMomentUrlInput("");
+  };
+
+  const startEditMoment = (m: MomentItem) => {
+    setEditingMomentId(m.id);
+    setMomentContent(m.content);
+    setMomentMood(m.mood);
+    setMomentLocation(m.location || "");
+    setMomentWeather(m.weather || "");
+    setMomentTags(m.tags.join(", "));
+    setMomentImages(m.images ? [...m.images] : []);
+    setActiveTab("moments");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSaveMoment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setToast(null);
+    try {
+      const tagsArr = momentTags
+        .split(/[,，]/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const res = editingMomentId
+        ? await fetch("/api/manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "update_moment",
+              item: {
+                id: editingMomentId,
+                content: momentContent,
+                mood: momentMood,
+                location: momentLocation,
+                weather: momentWeather,
+                tags: tagsArr,
+                images: momentImages,
+              },
+            }),
+          })
+        : await fetch("/api/publish", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kind: "moment",
+              content: momentContent,
+              mood: momentMood,
+              location: momentLocation,
+              weather: momentWeather,
+              tags: tagsArr,
+              images: momentImages,
+            }),
+          });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "保存碎碎念失败");
+        return;
+      }
+      showToast("ok", data.message || "碎碎念已同步至云端！", "/moments");
+      resetMomentForm();
+      await loadInventory();
+    } catch {
+      showToast("err", "保存碎碎念时发生网络错误");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Comment Moderation Actions ----------
+  const handleReplyComment = async (
+    momentId: string,
+    replyTo: string,
+    draftKey: string
+  ) => {
+    const text = (replyDrafts[draftKey] || "").trim();
+    if (!text) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reply_comment",
+          momentId,
+          replyTo,
+          content: text,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        momentComments?: MomentCommentsMap;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "回复失败");
+        return;
+      }
+      if (data.momentComments) setCommentsMap(data.momentComments);
+      setReplyDrafts((prev) => ({ ...prev, [draftKey]: "" }));
+      showToast("ok", data.message || "已以站长身份回复！", "/moments");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- ACG Actions ----------
+  const resetAcgForm = () => {
+    setEditingAcgId(null);
+    setAcgTitle("");
+    setAcgOriginalTitle("");
+    setAcgKind("anime");
+    setAcgStatus("watching");
+    setAcgRating("9.5");
+    setAcgProgress("第 12 集 / 24 集");
+    setAcgProgressPercent("50");
+    setAcgCover("/images/cover-acg-crystal.svg");
+    setAcgTags("治愈, 推荐");
+    setAcgComment("");
+  };
+
+  const startEditAcg = (item: AcgItem) => {
+    setEditingAcgId(item.id);
+    setAcgTitle(item.title);
+    setAcgOriginalTitle(item.originalTitle || "");
+    setAcgKind(item.kind);
+    setAcgStatus(item.status);
+    setAcgRating(String(item.rating));
+    setAcgProgress(item.progress);
+    setAcgProgressPercent(String(item.progressPercent));
+    setAcgCover(item.cover);
+    setAcgTags(item.tags.join(", "));
+    setAcgComment(item.comment);
+    setActiveTab("acg");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSaveAcg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_acg",
+          item: {
+            id: editingAcgId || undefined,
+            title: acgTitle,
+            originalTitle: acgOriginalTitle,
+            kind: acgKind,
+            status: acgStatus,
+            rating: Number(acgRating) || 9.0,
+            progress: acgProgress,
+            progressPercent: Number(acgProgressPercent) || 0,
+            cover: acgCover,
+            comment: acgComment,
+            tags: acgTags
+              .split(/[,，]/)
+              .map((t) => t.trim())
+              .filter(Boolean),
+          },
+        }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error || "保存 ACG 条目失败");
+        return;
+      }
+      showToast("ok", data.message || "二次元清单已更新！", "/acg");
+      resetAcgForm();
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Friend & BGM Actions ----------
+  const resetFriendForm = () => {
+    setEditingFriendId(null);
+    setFriendName("");
+    setFriendUrl("");
+    setFriendAvatar("/images/avatar-maki.jpg");
+    setFriendTag("二次元");
+    setFriendDesc("");
+  };
+
+  const handleSaveFriend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_friend",
+          item: {
+            id: editingFriendId || undefined,
+            name: friendName,
+            url: friendUrl,
+            avatar: friendAvatar,
+            tag: friendTag,
+            desc: friendDesc,
+          },
+        }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error || "保存友链失败");
+        return;
+      }
+      showToast("ok", data.message || "友链已更新！", "/friends");
+      resetFriendForm();
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resetBgmForm = () => {
+    setEditingBgmId(null);
+    setBgmTitle("");
+    setBgmArtist("");
+    setBgmDuration("");
+    setBgmCover("/images/cover-acg-crystal.svg");
+    setBgmAudioUrl("");
+  };
+
+  const handleSaveBgm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_bgm",
+          item: {
+            id: editingBgmId || undefined,
+            title: bgmTitle,
+            artist: bgmArtist,
+            duration: bgmDuration,
+            cover: bgmCover,
+            audioUrl: bgmAudioUrl,
+          },
+        }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error || "保存 BGM 失败");
+        return;
+      }
+      showToast("ok", data.message || "BGM 歌单已更新！", "/");
+      resetBgmForm();
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Site Settings & UIDs Action ----------
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_settings",
+          settings,
+        }),
+      });
+      const data = (await res.json()) as {
+        siteSettings?: SiteSettings;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "保存站点资料失败");
+        return;
+      }
+      if (data.siteSettings) setSettings(data.siteSettings);
+      showToast("ok", data.message || "站点资料与游戏 UID 名片已同步全站！", "/about");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateGameUid = (
+    idx: number,
+    field: keyof GameUidEntry,
+    value: string
+  ) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const nextUids = prev.gameUids.map((g, i) =>
+        i === idx ? { ...g, [field]: value } : g
+      );
+      return { ...prev, gameUids: nextUids };
+    });
+  };
+
+  // ---------- Unified Delete Handler ----------
+  const handleDelete = async (
+    kind: "post" | "moment" | "acg" | "friend" | "bgm" | "comment",
+    id: string,
+    label: string,
+    momentId?: string
+  ) => {
+    if (!window.confirm(`确定要永久删除「${label}」吗？此操作无法撤销。`)) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, id, ...(momentId ? { momentId } : {}) }),
+      });
+      const data = (await res.json()) as {
+        momentComments?: MomentCommentsMap;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "删除失败");
+        return;
+      }
+      if (data.momentComments) setCommentsMap(data.momentComments);
+      showToast("ok", data.message || `已删除「${label}」`);
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Storage Badge ----------
+  const storageMeta =
+    storageProvider === "netlify-blobs"
+      ? {
+          label: "Netlify Blobs 云端持久化",
+          dot: "bg-emerald-400",
+          cls: "border-emerald-400/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+        }
+      : storageProvider === "github"
+        ? {
+            label: "GitHub API 仓库托管",
+            dot: "bg-sky-400",
+            cls: "border-sky-400/45 bg-sky-500/12 text-sky-700 dark:text-sky-300",
+          }
+        : {
+            label: "本地文件系统模式",
+            dot: "bg-amber-400",
+            cls: "border-amber-400/45 bg-amber-500/12 text-amber-700 dark:text-amber-300",
+          };
+
+  const TABS: {
+    key: TabKey;
+    label: string;
+    icon: typeof LayoutDashboard;
+    count?: number;
+  }[] = [
+    { key: "overview", label: "概览", icon: LayoutDashboard },
+    { key: "posts", label: "文章管理", icon: BookOpen, count: posts.length },
+    { key: "moments", label: "碎碎念", icon: Sparkles, count: moments.length },
+    {
+      key: "comments",
+      label: "评论审核",
+      icon: MessageCircle,
+      count: totalCommentsCount,
+    },
+    { key: "acg", label: "二次元清单", icon: Tv, count: acgList.length },
+    {
+      key: "community",
+      label: "友链 & 歌单",
+      icon: Music2,
+      count: friends.length + bgmList.length,
+    },
+    { key: "settings", label: "站点 & UID", icon: Settings },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Admin Header Banner */}
+      <header className="ice-glass-strong relative overflow-hidden rounded-[2rem] border border-white/60 p-6 sm:p-7 dark:border-sky-300/25">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
+        />
+
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ice-pill inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-200">
+                <Database className="h-3.5 w-3.5 text-sky-500" />
+                <span>BACKEND ADMIN CONSOLE</span>
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-bold ${storageMeta.cls}`}
+              >
+                <span className={`h-2 w-2 rounded-full ${storageMeta.dot}`} />
+                <Cloud className="h-3 w-3" />
+                {storageMeta.label}
+              </span>
+            </div>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[var(--fg-primary)] sm:text-3xl">
+              Maki Cat 后端管理后台
+            </h1>
+            <p className="mt-1 text-xs text-[var(--fg-secondary)] sm:text-sm">
+              服务端 HttpOnly 会话鉴权 · 所有增删改查均通过后端 API 写入持久化存储，前台访客完全不可见。
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadInventory()}
+              disabled={loading}
+              className="ice-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-sky-500 ${loading ? "animate-spin" : ""}`}
+              />
+              同步数据
+            </button>
+            <Link
+              href="/"
+              className="ice-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-cyan-500" />
+              预览前台
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300/50 bg-rose-500/12 px-3.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {loggingOut ? "退出中..." : "退出后台"}
+            </button>
+          </div>
+        </div>
+
+        {/* 7-Module Navigation Tabs */}
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-sky-300/25 pt-4">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  active
+                    ? "ice-btn-primary shadow-md"
+                    : "border border-sky-300/35 bg-white/45 text-[var(--fg-secondary)] hover:border-sky-400/60 hover:text-[var(--fg-primary)] dark:bg-slate-900/40"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                      active
+                        ? "bg-white/25 text-white"
+                        : "bg-sky-500/12 text-sky-700 dark:text-sky-300"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Global Toast Notification */}
+      {toast && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-sm ${
+            toast.type === "ok"
+              ? "border-emerald-400/50 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200"
+              : "border-rose-400/50 bg-rose-500/12 text-rose-700 dark:text-rose-200"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{toast.text}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            {toast.href && (
+              <Link
+                href={toast.href}
+                className="underline underline-offset-2 hover:opacity-80"
+              >
+                去前台查看 →
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="关闭提示"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Initial Loading State */}
+      {loading && posts.length === 0 && moments.length === 0 ? (
+        <div className="ice-glass flex flex-col items-center justify-center rounded-[2rem] py-20 text-center">
+          <Loader2 className="h-7 w-7 animate-spin text-sky-500" />
+          <p className="mt-3 text-sm font-medium text-[var(--fg-secondary)]">
+            正在从后端加载全站数据...
+          </p>
+        </div>
+      ) : null}
+
+      {/* ===================== TAB 1: OVERVIEW ===================== */}
+      {activeTab === "overview" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              {
+                label: "雪境文章",
+                value: posts.length,
+                tab: "posts" as TabKey,
+                icon: BookOpen,
+                color: "text-sky-500",
+              },
+              {
+                label: "生活碎碎念",
+                value: moments.length,
+                tab: "moments" as TabKey,
+                icon: Sparkles,
+                color: "text-cyan-500",
+              },
+              {
+                label: "碎碎念评论",
+                value: totalCommentsCount,
+                tab: "comments" as TabKey,
+                icon: MessageCircle,
+                color: "text-pink-500",
+              },
+              {
+                label: "二次元收藏",
+                value: acgList.length,
+                tab: "acg" as TabKey,
+                icon: Tv,
+                color: "text-indigo-500",
+              },
+              {
+                label: "友链伙伴",
+                value: friends.length,
+                tab: "community" as TabKey,
+                icon: HeartHandshake,
+                color: "text-rose-500",
+              },
+              {
+                label: "BGM 歌单",
+                value: bgmList.length,
+                tab: "community" as TabKey,
+                icon: Music2,
+                color: "text-violet-500",
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.label}
+                  type="button"
+                  onClick={() => setActiveTab(card.tab)}
+                  className="ice-glass-interactive rounded-3xl p-5 text-left"
+                >
+                  <Icon className={`h-5 w-5 ${card.color}`} />
+                  <div className="mt-3 font-mono text-2xl font-extrabold text-[var(--fg-primary)]">
+                    {card.value}
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium text-[var(--fg-muted)]">
+                    {card.label}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Quick Actions */}
+            <div className="ice-glass rounded-[2rem] p-6">
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                ⚡ 快捷管理入口
+              </h2>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                {[
+                  {
+                    title: "写新文章",
+                    desc: "支持 3+ 封面缓慢轮播",
+                    onClick: () => {
+                      resetPostForm();
+                      setActiveTab("posts");
+                    },
+                  },
+                  {
+                    title: "发一条碎碎念",
+                    desc: "图/GIF/视频拖拽上传",
+                    onClick: () => {
+                      resetMomentForm();
+                      setActiveTab("moments");
+                    },
+                  },
+                  {
+                    title: "审核 & 回复评论",
+                    desc: `共 ${totalCommentsCount} 条互动留言`,
+                    onClick: () => setActiveTab("comments"),
+                  },
+                  {
+                    title: "修改游戏 UID 名片",
+                    desc: "原神/星铁/绝区零/鸣潮",
+                    onClick: () => setActiveTab("settings"),
+                  },
+                ].map((act) => (
+                  <button
+                    key={act.title}
+                    type="button"
+                    onClick={act.onClick}
+                    className="rounded-2xl border border-sky-300/35 bg-white/45 p-4 text-left transition hover:border-sky-400 hover:bg-sky-500/10 dark:bg-slate-900/40"
+                  >
+                    <div className="text-sm font-bold text-[var(--fg-primary)]">
+                      {act.title}
+                    </div>
+                    <div className="mt-1 text-xs text-[var(--fg-muted)]">
+                      {act.desc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Latest Comments Preview */}
+            <div className="ice-glass rounded-[2rem] p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                  💬 最新碎碎念留言
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("comments")}
+                  className="text-xs font-semibold text-sky-600 hover:underline dark:text-sky-300"
+                >
+                  全部审核 →
+                </button>
+              </div>
+              <div className="mt-4 space-y-2.5">
+                {flatComments.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-[var(--fg-muted)]">
+                    暂无碎碎念留言
+                  </p>
+                ) : (
+                  flatComments.slice(0, 4).map(({ comment, momentSnippet }) => (
+                    <div
+                      key={comment.id}
+                      className="rounded-2xl border border-sky-300/25 bg-white/45 px-3.5 py-2.5 dark:bg-slate-900/40"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[var(--fg-primary)]">
+                          {comment.avatar} {comment.author}
+                          {comment.isAuthor && (
+                            <span className="ml-1.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
+                              站长
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono text-[10px] text-[var(--fg-muted)]">
+                          {comment.createdAt}
+                        </span>
+                      </div>
+                      <p className="mt-1 line-clamp-1 text-xs text-[var(--fg-secondary)]">
+                        {comment.content}
+                      </p>
+                      <p className="mt-1 truncate text-[10px] text-[var(--fg-muted)]">
+                        动态：{momentSnippet}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 2: POSTS ===================== */}
+      {activeTab === "posts" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Post Composer */}
+          <form
+            onSubmit={(e) => void handleSavePost(e)}
+            className="ice-glass space-y-4 rounded-[2rem] p-6 lg:col-span-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                {editingPostSlug ? `✏️ 编辑文章：${editingPostSlug}` : "📝 发布新文章"}
+              </h2>
+              <div className="flex items-center gap-2">
+                {editingPostSlug && (
+                  <button
+                    type="button"
+                    onClick={resetPostForm}
+                    className="rounded-xl border border-sky-300/45 px-3 py-1.5 text-xs font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                  >
+                    切回新建
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPostPreview((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-sky-300/45 bg-white/50 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:bg-slate-900/40 dark:text-sky-200"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {postPreview ? "返回编辑" : "预览正文"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>文章标题 *</label>
+                <input
+                  required
+                  value={postTitle}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                  placeholder="例：初雪夜的 Next.js 全栈重构手记"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>URL Slug（英文/数字/连字符）*</label>
+                <input
+                  required
+                  value={postSlug}
+                  onChange={(e) => setPostSlug(e.target.value)}
+                  placeholder="例：winter-fullstack-notes"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>发布日期</label>
+                <input
+                  type="date"
+                  value={postDate}
+                  onChange={(e) => setPostDate(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>分类</label>
+                <input
+                  value={postCategory}
+                  onChange={(e) => setPostCategory(e.target.value)}
+                  placeholder="生活随笔 / 技术架构 / 二次元观测"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>标签（逗号分隔）</label>
+                <input
+                  value={postTags}
+                  onChange={(e) => setPostTags(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>心情徽章</label>
+                <input
+                  value={postMood}
+                  onChange={(e) => setPostMood(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>文章摘要</label>
+              <input
+                value={postSummary}
+                onChange={(e) => setPostSummary(e.target.value)}
+                placeholder="一句话概括这篇文章的故事..."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            {/* Multi-Cover 3+ Carousel Manager */}
+            <div className="rounded-2xl border border-sky-300/35 bg-white/40 p-4 dark:bg-slate-950/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                    🖼️ 封面插画画廊（支持 3 张以上 · 5 秒缓慢浮现轮播）
+                  </span>
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    1 张时静默展示；2 张及以上自动启用 5 秒雪霜缓慢显现轮播。
+                  </p>
+                </div>
+                <label className="ice-btn-primary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>{uploading ? "上传中..." : "上传封面插画"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={uploading}
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) =>
+                          setPostCovers((prev) => [...prev, ...urls])
+                        );
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={postCoverUrlInput}
+                  onChange={(e) => setPostCoverUrlInput(e.target.value)}
+                  placeholder="或粘贴图片链接（/uploads/... 或 https://...）"
+                  className={INPUT_CLASS}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const u = postCoverUrlInput.trim();
+                    if (!u) return;
+                    setPostCovers((prev) => [...prev, u]);
+                    setPostCoverUrlInput("");
+                  }}
+                  className="shrink-0 rounded-xl border border-sky-400/50 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/25 dark:text-sky-200"
+                >
+                  + 添加
+                </button>
+              </div>
+
+              {postCovers.length > 0 && (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {postCovers.map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="flex items-center gap-2.5 rounded-xl border border-sky-300/35 bg-white/65 p-2 dark:bg-slate-900/55"
+                    >
+                      <img
+                        src={url}
+                        alt={`封面 ${idx + 1}`}
+                        className="h-12 w-16 shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-bold text-sky-600 dark:text-sky-300">
+                          {idx === 0 ? "★ 主封面" : `插画 #${idx + 1}`}
+                        </div>
+                        <div className="truncate font-mono text-[10px] text-[var(--fg-muted)]">
+                          {url}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() =>
+                            setPostCovers((prev) => {
+                              const copy = [...prev];
+                              [copy[idx - 1], copy[idx]] = [
+                                copy[idx],
+                                copy[idx - 1],
+                              ];
+                              return copy;
+                            })
+                          }
+                          className="rounded p-1 text-[var(--fg-muted)] hover:bg-sky-500/15 disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === postCovers.length - 1}
+                          onClick={() =>
+                            setPostCovers((prev) => {
+                              const copy = [...prev];
+                              [copy[idx + 1], copy[idx]] = [
+                                copy[idx],
+                                copy[idx + 1],
+                              ];
+                              return copy;
+                            })
+                          }
+                          className="rounded p-1 text-[var(--fg-muted)] hover:bg-sky-500/15 disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPostCovers((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="rounded p-1 text-rose-500 hover:bg-rose-500/15"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Body MDX Editor */}
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-bold text-[var(--fg-secondary)]">
+                  文章正文（Markdown / MDX）*
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-sky-600 hover:underline dark:text-sky-300">
+                  <Upload className="h-3 w-3" />
+                  <span>插入图片/视频到正文</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) => {
+                          const snippets = urls
+                            .map((u) =>
+                              isVideoUrl(u)
+                                ? `\n<video src="${u}" controls className="rounded-2xl w-full" />\n`
+                                : `\n![插图](${u})\n`
+                            )
+                            .join("");
+                          setPostBody((prev) => `${prev}${snippets}`);
+                        });
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              {postPreview ? (
+                <div className="min-h-[260px] whitespace-pre-wrap rounded-2xl border border-sky-300/40 bg-white/60 p-4 text-sm leading-relaxed text-[var(--fg-primary)] dark:bg-slate-900/55">
+                  {postBody}
+                </div>
+              ) : (
+                <textarea
+                  required
+                  rows={12}
+                  value={postBody}
+                  onChange={(e) => setPostBody(e.target.value)}
+                  className={`${INPUT_CLASS} font-mono text-xs leading-relaxed`}
+                />
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--fg-primary)]">
+                <input
+                  type="checkbox"
+                  checked={postFeatured}
+                  onChange={(e) => setPostFeatured(e.target.checked)}
+                  className="h-4 w-4 rounded accent-sky-500"
+                />
+                设为首页「雪境精选」置顶文章
+              </label>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-2.5 text-sm font-bold disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {editingPostSlug ? "保存文章修改" : "发布文章上线"}
+              </button>
+            </div>
+          </form>
+
+          {/* Existing Posts Inventory */}
+          <div className="ice-glass rounded-[2rem] p-5 lg:col-span-4">
+            <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
+              📚 已发布文章 ({posts.length})
+            </h3>
+            <div className="mt-3 space-y-2.5">
+              {posts.map((post) => (
+                <div
+                  key={post.slug}
+                  className="rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <img
+                      src={post.cover}
+                      alt={post.title}
+                      className="h-12 w-16 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                        {post.title}
+                      </p>
+                      <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
+                        {post.date} · {post.category} · {post.covers.length} 张封面
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-end gap-2">
+                    <Link
+                      href={`/posts/${post.slug}`}
+                      className="rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--fg-muted)] hover:text-sky-600"
+                    >
+                      查看
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => startEditPost(post)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-sky-500/12 px-2.5 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-sky-200"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDelete("post", post.slug, post.title)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg bg-rose-500/12 px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/20 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      删除
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 3: MOMENTS ===================== */}
+      {activeTab === "moments" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => void handleSaveMoment(e)}
+            className="ice-glass space-y-4 rounded-[2rem] p-6 lg:col-span-7"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                {editingMomentId ? "✏️ 编辑碎碎念" : "✨ 发布新碎碎念"}
+              </h2>
+              {editingMomentId && (
+                <button
+                  type="button"
+                  onClick={resetMomentForm}
+                  className="rounded-xl border border-sky-300/45 px-3 py-1 text-xs font-semibold text-[var(--fg-secondary)]"
+                >
+                  取消编辑
+                </button>
+              )}
+            </div>
+
+            <textarea
+              required
+              rows={5}
+              value={momentContent}
+              onChange={(e) => setMomentContent(e.target.value)}
+              onPaste={(e) => {
+                const items = Array.from(e.clipboardData.items);
+                const files: File[] = [];
+                for (const item of items) {
+                  if (item.kind === "file") {
+                    const f = item.getAsFile();
+                    if (f) files.push(f);
+                  }
+                }
+                if (files.length > 0) {
+                  e.preventDefault();
+                  void uploadBatchFiles(files, (urls) =>
+                    setMomentImages((prev) => [...prev, ...urls])
+                  );
+                }
+              }}
+              placeholder="记录此刻的心情、日常、抽卡出货或二次元吐槽…（可直接 Ctrl+V 粘贴图片/GIF）"
+              className={INPUT_CLASS}
+            />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>心情</label>
+                <input
+                  value={momentMood}
+                  onChange={(e) => setMomentMood(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>地点</label>
+                <input
+                  value={momentLocation}
+                  onChange={(e) => setMomentLocation(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>天气</label>
+                <input
+                  value={momentWeather}
+                  onChange={(e) => setMomentWeather(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>标签（逗号分隔）</label>
+                <input
+                  value={momentTags}
+                  onChange={(e) => setMomentTags(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            {/* Drag & Drop / Multi-file Upload Box for Images, GIFs, Videos */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setMomentDragging(true);
+              }}
+              onDragLeave={() => setMomentDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setMomentDragging(false);
+                if (e.dataTransfer.files?.length) {
+                  void uploadBatchFiles(e.dataTransfer.files, (urls) =>
+                    setMomentImages((prev) => [...prev, ...urls])
+                  );
+                }
+              }}
+              className={`rounded-2xl border-2 border-dashed p-4 transition ${
+                momentDragging
+                  ? "border-sky-400 bg-sky-500/15"
+                  : "border-sky-300/45 bg-white/35 dark:bg-slate-950/30"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--fg-primary)]">
+                  <Film className="h-4 w-4 text-sky-500" />
+                  <span>图片 / GIF 动图 / 视频附件（支持多选、拖拽或 Ctrl+V）</span>
+                </div>
+                <label className="ice-btn-primary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{uploading ? "上传中..." : "选择文件"}</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,video/*,.gif,.apng,.webp,.avif,.mp4,.webm,.mov,.mkv"
+                    disabled={uploading}
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) =>
+                          setMomentImages((prev) => [...prev, ...urls])
+                        );
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={momentUrlInput}
+                  onChange={(e) => setMomentUrlInput(e.target.value)}
+                  placeholder="或粘贴图片/GIF/视频外链 URL"
+                  className={INPUT_CLASS}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const u = momentUrlInput.trim();
+                    if (!u) return;
+                    setMomentImages((prev) => [...prev, u]);
+                    setMomentUrlInput("");
+                  }}
+                  className="shrink-0 rounded-xl border border-sky-400/50 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-700 dark:text-sky-200"
+                >
+                  + 附加
+                </button>
+              </div>
+
+              {momentImages.length > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {momentImages.map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="group relative overflow-hidden rounded-xl border border-sky-300/40 bg-slate-900/10"
+                    >
+                      {isVideoUrl(url) ? (
+                        <video
+                          src={url}
+                          controls
+                          muted
+                          className="h-24 w-full object-cover"
+                        />
+                      ) : (
+                        <img
+                          src={url}
+                          alt={`附件 ${idx + 1}`}
+                          className="h-24 w-full object-cover"
+                        />
+                      )}
+                      {isGifUrl(url) && (
+                        <span className="absolute left-1.5 top-1.5 rounded bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          GIF
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMomentImages((prev) =>
+                            prev.filter((_, i) => i !== idx)
+                          )
+                        }
+                        aria-label="移除媒体"
+                        className="absolute right-1.5 top-1.5 rounded-full bg-rose-500 p-1 text-white shadow"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-2.5 text-sm font-bold disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                {editingMomentId ? "保存碎碎念修改" : "发布动态"}
+              </button>
+            </div>
+          </form>
+
+          {/* Moments List */}
+          <div className="ice-glass rounded-[2rem] p-5 lg:col-span-5">
+            <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
+              💭 全部碎碎念 ({moments.length})
+            </h3>
+            <div className="mt-3 max-h-[640px] space-y-3 overflow-y-auto pr-1">
+              {moments.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 dark:bg-slate-900/40"
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+                    <span className="font-semibold text-sky-600 dark:text-sky-300">
+                      {m.mood}
+                    </span>
+                    <span className="font-mono">{m.date}</span>
+                  </div>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--fg-primary)]">
+                    {m.content}
+                  </p>
+                  <div className="mt-2.5 flex items-center justify-between">
+                    <span className="text-[10px] text-[var(--fg-muted)]">
+                      附件 {m.images?.length || 0} · 评论{" "}
+                      {(commentsMap[m.id] || []).length}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => startEditMoment(m)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-sky-500/12 px-2.5 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-200"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleDelete(
+                            "moment",
+                            m.id,
+                            m.content.slice(0, 16)
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-500/12 px-2.5 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        删除
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 4: COMMENTS MODERATION ===================== */}
+      {activeTab === "comments" && (
+        <div className="ice-glass space-y-5 rounded-[2rem] p-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                💬 碎碎念评论审核与站长回复 ({totalCommentsCount})
+              </h2>
+              <p className="text-xs text-[var(--fg-muted)]">
+                前台已隐藏删除按钮，所有评论审核、删除与「👑 站长」官方回复均在此统一操作。
+              </p>
+            </div>
+            <input
+              value={commentFilter}
+              onChange={(e) => setCommentFilter(e.target.value)}
+              placeholder="搜索评论者昵称或留言内容..."
+              className="w-full rounded-xl border border-sky-300/45 bg-white/70 px-3.5 py-2 text-xs text-[var(--fg-primary)] focus:border-sky-400 focus:outline-none sm:w-64 dark:bg-slate-900/55"
+            />
+          </div>
+
+          {flatComments.length === 0 ? (
+            <div className="rounded-2xl border border-sky-300/30 bg-white/40 py-14 text-center text-sm text-[var(--fg-muted)] dark:bg-slate-900/35">
+              没有匹配的碎碎念评论 🐾
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {flatComments.map(({ comment, momentSnippet }) => {
+                const draftKey = `${comment.momentId}:${comment.id}`;
+                return (
+                  <div
+                    key={comment.id}
+                    className="rounded-2xl border border-sky-300/35 bg-white/50 p-4 dark:bg-slate-900/45"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-base">
+                          {comment.avatar || "🐾"}
+                        </span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                              {comment.author}
+                            </span>
+                            {comment.isAuthor && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                <Crown className="h-2.5 w-2.5" />
+                                站长
+                              </span>
+                            )}
+                            {comment.replyTo && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] text-sky-700 dark:text-sky-300">
+                                <CornerDownRight className="h-2.5 w-2.5" />@
+                                {comment.replyTo}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-[var(--fg-muted)]">
+                            所属动态：{momentSnippet} · {comment.createdAt}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleDelete(
+                            "comment",
+                            comment.id,
+                            `${comment.author} 的评论`,
+                            comment.momentId
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl bg-rose-500/12 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        删除评论
+                      </button>
+                    </div>
+
+                    <p className="mt-2.5 whitespace-pre-wrap text-sm text-[var(--fg-primary)]">
+                      {comment.content}
+                    </p>
+
+                    {/* Quick Admin Reply Row */}
+                    <div className="mt-3 flex gap-2 border-t border-sky-300/20 pt-3">
+                      <input
+                        value={replyDrafts[draftKey] || ""}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({
+                            ...prev,
+                            [draftKey]: e.target.value,
+                          }))
+                        }
+                        placeholder={`以「👑 站长」身份回复 @${comment.author}...`}
+                        className="flex-1 rounded-xl border border-sky-300/40 bg-white/75 px-3 py-1.5 text-xs text-[var(--fg-primary)] focus:border-sky-400 focus:outline-none dark:bg-slate-950/50"
+                      />
+                      <button
+                        type="button"
+                        disabled={saving || !(replyDrafts[draftKey] || "").trim()}
+                        onClick={() =>
+                          void handleReplyComment(
+                            comment.momentId,
+                            comment.author,
+                            draftKey
+                          )
+                        }
+                        className="ice-btn-primary inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-bold disabled:opacity-45"
+                      >
+                        <Send className="h-3 w-3" />
+                        站长回复
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================== TAB 5: ACG LIST ===================== */}
+      {activeTab === "acg" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => void handleSaveAcg(e)}
+            className="ice-glass space-y-4 rounded-[2rem] p-6 lg:col-span-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                {editingAcgId ? "✏️ 编辑二次元条目" : "🎮 添加番剧 / 游戏 / 音乐"}
+              </h2>
+              {editingAcgId && (
+                <button
+                  type="button"
+                  onClick={resetAcgForm}
+                  className="rounded-xl border border-sky-300/45 px-3 py-1 text-xs font-semibold text-[var(--fg-secondary)]"
+                >
+                  取消编辑
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>作品名称 *</label>
+                <input
+                  required
+                  value={acgTitle}
+                  onChange={(e) => setAcgTitle(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>原名 / 外文名</label>
+                <input
+                  value={acgOriginalTitle}
+                  onChange={(e) => setAcgOriginalTitle(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>类别</label>
+                <select
+                  value={acgKind}
+                  onChange={(e) =>
+                    setAcgKind(e.target.value as "anime" | "game" | "music")
+                  }
+                  className={INPUT_CLASS}
+                >
+                  <option value="anime">动画 Anime</option>
+                  <option value="game">游戏 Game</option>
+                  <option value="music">音乐 Music</option>
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>状态</label>
+                <select
+                  value={acgStatus}
+                  onChange={(e) =>
+                    setAcgStatus(
+                      e.target.value as "watching" | "completed" | "wishlist"
+                    )
+                  }
+                  className={INPUT_CLASS}
+                >
+                  <option value="watching">在追 / 在玩</option>
+                  <option value="completed">已完成</option>
+                  <option value="wishlist">想看 / 想玩</option>
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>评分 (0-10)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value={acgRating}
+                  onChange={(e) => setAcgRating(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>进度百分比 (0-100)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={acgProgressPercent}
+                  onChange={(e) => setAcgProgressPercent(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>进度文案</label>
+                <input
+                  value={acgProgress}
+                  onChange={(e) => setAcgProgress(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>标签（逗号分隔）</label>
+                <input
+                  value={acgTags}
+                  onChange={(e) => setAcgTags(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-bold text-[var(--fg-secondary)]">
+                  封面图 URL
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-sky-600 hover:underline dark:text-sky-300">
+                  <Upload className="h-3 w-3" />
+                  <span>上传封面</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) => {
+                          if (urls[0]) setAcgCover(urls[0]);
+                        });
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                value={acgCover}
+                onChange={(e) => setAcgCover(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>短评感想</label>
+              <textarea
+                rows={3}
+                value={acgComment}
+                onChange={(e) => setAcgComment(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-2.5 text-sm font-bold disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {editingAcgId ? "保存条目修改" : "添加到清单"}
+              </button>
+            </div>
+          </form>
+
+          <div className="ice-glass rounded-[2rem] p-5 lg:col-span-6">
+            <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
+              🌟 已有二次元收藏 ({acgList.length})
+            </h3>
+            <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
+              {acgList.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
+                >
+                  <img
+                    src={item.cover}
+                    alt={item.title}
+                    className="h-14 w-20 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">
+                      {item.kind} · ★{item.rating} · {item.progress}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEditAcg(item)}
+                      className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDelete("acg", item.id, item.title)
+                      }
+                      className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 6: FRIENDS & BGM ===================== */}
+      {activeTab === "community" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Friends Management */}
+          <div className="ice-glass space-y-5 rounded-[2rem] p-6">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+              <HeartHandshake className="h-4 w-4 text-rose-500" />
+              <span>友链管理 ({friends.length})</span>
+            </h2>
+            <form onSubmit={(e) => void handleSaveFriend(e)} className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  required
+                  value={friendName}
+                  onChange={(e) => setFriendName(e.target.value)}
+                  placeholder="站点名称 *"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  required
+                  value={friendUrl}
+                  onChange={(e) => setFriendUrl(e.target.value)}
+                  placeholder="网址 (https://...) *"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  value={friendTag}
+                  onChange={(e) => setFriendTag(e.target.value)}
+                  placeholder="标签（如：二次元 / 技术）"
+                  className={INPUT_CLASS}
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    value={friendAvatar}
+                    onChange={(e) => setFriendAvatar(e.target.value)}
+                    placeholder="头像 URL"
+                    className={INPUT_CLASS}
+                  />
+                  <label className="flex shrink-0 cursor-pointer items-center rounded-xl border border-sky-300/45 bg-white/60 px-2.5 text-xs font-semibold text-sky-700 dark:bg-slate-900/50 dark:text-sky-200">
+                    <Upload className="h-3.5 w-3.5" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files) {
+                          void uploadBatchFiles(e.target.files, (urls) => {
+                            if (urls[0]) setFriendAvatar(urls[0]);
+                          });
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <input
+                value={friendDesc}
+                onChange={(e) => setFriendDesc(e.target.value)}
+                placeholder="一句话介绍..."
+                className={INPUT_CLASS}
+              />
+              <div className="flex justify-end gap-2">
+                {editingFriendId && (
+                  <button
+                    type="button"
+                    onClick={resetFriendForm}
+                    className="rounded-xl border border-sky-300/45 px-3 py-1.5 text-xs"
+                  >
+                    取消
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {editingFriendId ? "更新友链" : "添加友链"}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2 border-t border-sky-300/25 pt-4">
+              {friends.map((f) => (
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-sky-300/25 bg-white/45 p-2.5 dark:bg-slate-900/40"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={f.avatar}
+                      alt={f.name}
+                      className="h-9 w-9 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                        {f.name}
+                      </p>
+                      <p className="truncate text-[10px] text-[var(--fg-muted)]">
+                        {f.url}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingFriendId(f.id);
+                        setFriendName(f.name);
+                        setFriendUrl(f.url);
+                        setFriendAvatar(f.avatar);
+                        setFriendTag(f.tag);
+                        setFriendDesc(f.desc);
+                      }}
+                      className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete("friend", f.id, f.name)}
+                      className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* BGM Playlist Management */}
+          <div className="ice-glass space-y-5 rounded-[2rem] p-6">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+              <Music2 className="h-4 w-4 text-sky-500" />
+              <span>云端 BGM 歌单管理 ({bgmList.length})</span>
+            </h2>
+            <form onSubmit={(e) => void handleSaveBgm(e)} className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <input
+                  required
+                  value={bgmTitle}
+                  onChange={(e) => setBgmTitle(e.target.value)}
+                  placeholder="曲目名称 *"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  value={bgmArtist}
+                  onChange={(e) => setBgmArtist(e.target.value)}
+                  placeholder="歌手 / 作曲家"
+                  className={INPUT_CLASS}
+                />
+                <input
+                  value={bgmDuration}
+                  onChange={(e) => setBgmDuration(e.target.value)}
+                  placeholder="时长（如 03:45）"
+                  className={INPUT_CLASS}
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    value={bgmCover}
+                    onChange={(e) => setBgmCover(e.target.value)}
+                    placeholder="封面 URL"
+                    className={INPUT_CLASS}
+                  />
+                  <label className="flex shrink-0 cursor-pointer items-center rounded-xl border border-sky-300/45 bg-white/60 px-2.5 text-xs text-sky-700 dark:bg-slate-900/50 dark:text-sky-200">
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files) {
+                          void uploadBatchFiles(e.target.files, (urls) => {
+                            if (urls[0]) setBgmCover(urls[0]);
+                          });
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  value={bgmAudioUrl}
+                  onChange={(e) => setBgmAudioUrl(e.target.value)}
+                  placeholder="音频链接 (MP3/FLAC/OGG/M4A，留空则用内置冰晶合成器)"
+                  className={INPUT_CLASS}
+                />
+                <label className="ice-btn-primary flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>上传音频</span>
+                  <input
+                    type="file"
+                    accept="audio/*,.mp3,.flac,.ogg,.m4a,.wav"
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) => {
+                          if (urls[0]) setBgmAudioUrl(urls[0]);
+                        });
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                {editingBgmId && (
+                  <button
+                    type="button"
+                    onClick={resetBgmForm}
+                    className="rounded-xl border border-sky-300/45 px-3 py-1.5 text-xs"
+                  >
+                    取消
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {editingBgmId ? "更新曲目" : "加入歌单"}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2 border-t border-sky-300/25 pt-4">
+              {bgmList.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-sky-300/25 bg-white/45 p-2.5 dark:bg-slate-900/40"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={b.cover}
+                      alt={b.title}
+                      className="h-9 w-9 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                        {b.title}
+                      </p>
+                      <p className="truncate text-[10px] text-[var(--fg-muted)]">
+                        {b.artist} · {b.audioUrl ? "真实音频" : "冰晶合成器"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBgmId(b.id);
+                        setBgmTitle(b.title);
+                        setBgmArtist(b.artist);
+                        setBgmDuration(b.duration || "");
+                        setBgmCover(b.cover);
+                        setBgmAudioUrl(b.audioUrl || "");
+                      }}
+                      className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete("bgm", b.id, b.title)}
+                      className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 7: SITE SETTINGS & GAME UIDS ===================== */}
+      {activeTab === "settings" && settings && (
+        <form
+          onSubmit={(e) => void handleSaveSettings(e)}
+          className="space-y-6"
+        >
+          {/* Author Profile & Site Tagline */}
+          <div className="ice-glass space-y-4 rounded-[2rem] p-6">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+              <Settings className="h-4 w-4 text-sky-500" />
+              <span>博主资料与站点文案（保存后全站即时生效）</span>
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>博主昵称</label>
+                <input
+                  value={settings.authorName}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorName: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>Handle 标识</label>
+                <input
+                  value={settings.authorHandle}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorHandle: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>角色头衔</label>
+                <input
+                  value={settings.authorRole}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorRole: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>所在地点</label>
+                <input
+                  value={settings.authorLocation}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorLocation: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>首页状态徽章（今日心情）</label>
+                <input
+                  value={settings.authorMood}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorMood: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>联系邮箱 (mailto:...)</label>
+                <input
+                  value={settings.authorEmail}
+                  onChange={(e) =>
+                    setSettings({ ...settings, authorEmail: e.target.value })
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>首页主标语（Tagline）</label>
+              <input
+                value={settings.tagline}
+                onChange={(e) =>
+                  setSettings({ ...settings, tagline: e.target.value })
+                }
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>个人简介（Bio）</label>
+              <textarea
+                rows={3}
+                value={settings.authorBio}
+                onChange={(e) =>
+                  setSettings({ ...settings, authorBio: e.target.value })
+                }
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          {/* 4 Game UID Cards */}
+          <div className="ice-glass space-y-4 rounded-[2rem] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                  <Gamepad2 className="h-4 w-4 text-pink-500" />
+                  <span>二次元游戏 UID 名片配置（展示在「关于」页面）</span>
+                </h2>
+                <p className="text-xs text-[var(--fg-muted)]">
+                  由后端持久化下发给所有访客，访客仅可一键复制，无法篡改你的 UID。
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                保存全部配置
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {settings.gameUids.map((card, idx) => (
+                <div
+                  key={card.id}
+                  className="space-y-3 rounded-2xl border border-sky-300/35 bg-white/45 p-4 dark:bg-slate-900/40"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={card.cover}
+                      alt={card.game}
+                      className="h-12 w-16 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-extrabold text-[var(--fg-primary)]">
+                        {card.game}
+                      </p>
+                      <p className="text-[11px] text-[var(--fg-muted)]">
+                        {card.englishName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className={LABEL_CLASS}>游戏 UID</label>
+                      <input
+                        value={card.uid}
+                        onChange={(e) =>
+                          updateGameUid(idx, "uid", e.target.value)
+                        }
+                        className={`${INPUT_CLASS} font-mono`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>区服</label>
+                      <input
+                        value={card.server}
+                        onChange={(e) =>
+                          updateGameUid(idx, "server", e.target.value)
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL_CLASS}>个性签名 / 好友位说明</label>
+                    <input
+                      value={card.note}
+                      onChange={(e) =>
+                        updateGameUid(idx, "note", e.target.value)
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link2 className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                    <input
+                      value={card.cover}
+                      onChange={(e) =>
+                        updateGameUid(idx, "cover", e.target.value)
+                      }
+                      className={`${INPUT_CLASS} text-xs`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

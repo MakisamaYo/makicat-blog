@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { BookOpen } from "lucide-react";
-import { getAllCategories, getAllPosts, getAllTags } from "@/lib/content";
+import {
+  getAllCategoriesAsync,
+  getAllPostsAsync,
+  getAllTagsAsync,
+} from "@/lib/content";
 import { PostsExplorer } from "@/components/PostsExplorer";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +19,12 @@ export default async function PostsPage({
 }: {
   searchParams: Promise<{ category?: string; tag?: string }>;
 }) {
-  const params = await searchParams;
-  const posts = getAllPosts();
-  const categories = getAllCategories();
-  const tags = getAllTags();
+  const [params, posts, categories, tags] = await Promise.all([
+    searchParams,
+    getAllPostsAsync(),
+    getAllCategoriesAsync(),
+    getAllTagsAsync(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -31,7 +37,7 @@ export default async function PostsPage({
           雪境文章馆
         </h1>
         <p className="mt-2 text-sm text-[var(--fg-secondary)]">
-          所有文章均以 Git MDX 形式管理，支持代码高亮、冰晶交互组件与全文检索。
+          所有文章均由云端后端与 MDX 驱动，支持代码高亮、多封面雪霜轮播、目录导航与全文检索。
         </p>
       </div>
 

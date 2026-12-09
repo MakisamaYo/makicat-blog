@@ -1,6 +1,6 @@
 import path from "path";
 import { NextResponse } from "next/server";
-import { extractBearerToken, verifyAdminToken } from "@/lib/auth";
+import { verifyAdminRequest } from "@/lib/auth";
 import { uploadImageAsset } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,6 @@ const EXT_TO_MIME: Record<string, string> = {
 };
 
 const ALLOWED_MIME = new Set([
-  // Static & Animated Images
   "image/jpeg",
   "image/pjpeg",
   "image/png",
@@ -42,14 +41,12 @@ const ALLOWED_MIME = new Set([
   "image/apng",
   "image/avif",
   "image/bmp",
-  // Videos
   "video/mp4",
   "video/x-m4v",
   "video/webm",
   "video/quicktime",
   "video/ogg",
   "video/x-matroska",
-  // Audio (for BGM playlist)
   "audio/mpeg",
   "audio/mp3",
   "audio/mp4",
@@ -61,7 +58,7 @@ const ALLOWED_MIME = new Set([
   "audio/webm",
 ]);
 
-const MAX_SIZE_BYTES = 100 * 1024 * 1024; // 100MB for video/audio/animated media
+const MAX_SIZE_BYTES = 100 * 1024 * 1024;
 
 function normalizeMime(rawMime: string, filename: string): string {
   const baseMime = (rawMime || "").split(";")[0].trim().toLowerCase();
@@ -81,13 +78,24 @@ function resolveMediaType(
   filename: string
 ): "video" | "gif" | "audio" | "image" {
   const ext = path.extname(filename || "").toLowerCase();
-  if (mime.startsWith("video/") || [".mp4", ".m4v", ".webm", ".mov", ".ogv", ".mkv"].includes(ext)) {
+  if (
+    mime.startsWith("video/") ||
+    [".mp4", ".m4v", ".webm", ".mov", ".ogv", ".mkv"].includes(ext)
+  ) {
     return "video";
   }
-  if (mime === "image/gif" || mime === "image/apng" || ext === ".gif" || ext === ".apng") {
+  if (
+    mime === "image/gif" ||
+    mime === "image/apng" ||
+    ext === ".gif" ||
+    ext === ".apng"
+  ) {
     return "gif";
   }
-  if (mime.startsWith("audio/") || [".mp3", ".m4a", ".ogg", ".wav", ".flac"].includes(ext)) {
+  if (
+    mime.startsWith("audio/") ||
+    [".mp3", ".m4a", ".ogg", ".wav", ".flac"].includes(ext)
+  ) {
     return "audio";
   }
   return "image";
@@ -95,10 +103,9 @@ function resolveMediaType(
 
 export async function POST(request: Request) {
   try {
-    const token = extractBearerToken(request);
-    if (!verifyAdminToken(token)) {
+    if (!verifyAdminRequest(request)) {
       return NextResponse.json(
-        { error: "未授权：请先在上方输入正确的管理口令后再上传媒体文件" },
+        { error: "未授权：请先登录后端管理控制台后再上传媒体文件" },
         { status: 401 }
       );
     }

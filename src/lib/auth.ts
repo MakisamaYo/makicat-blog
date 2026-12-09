@@ -1,4 +1,9 @@
 import crypto from "crypto";
+import {
+  ADMIN_COOKIE_NAME,
+  extractCookieValue,
+  verifyAdminSessionToken,
+} from "@/lib/admin-session";
 
 function normalizeToken(value: string): string {
   return value.replace(/\s+/g, "").toLowerCase();
@@ -29,4 +34,22 @@ export function extractBearerToken(request: Request): string | null {
     return authHeader.slice(7).trim();
   }
   return request.headers.get("x-studio-token");
+}
+
+/**
+ * Unified backend authentication check:
+ * 1) HttpOnly signed session cookie (`makicat_admin_session`)
+ * 2) Legacy Authorization: Bearer / x-studio-token header
+ */
+export function verifyAdminRequest(request: Request): boolean {
+  const cookieToken = extractCookieValue(
+    request.headers.get("cookie"),
+    ADMIN_COOKIE_NAME
+  );
+  if (verifyAdminSessionToken(cookieToken)) {
+    return true;
+  }
+
+  const headerToken = extractBearerToken(request);
+  return verifyAdminToken(headerToken);
 }

@@ -1,5 +1,7 @@
-import { getAllPosts } from "@/lib/content";
+import { getAllPostsAsync } from "@/lib/content";
 import { siteConfig } from "@/lib/site-config";
+
+export const dynamic = "force-dynamic";
 
 function escapeXml(str: string): string {
   return str
@@ -12,7 +14,7 @@ function escapeXml(str: string): string {
 
 export async function GET() {
   const baseUrl = siteConfig.url.replace(/\/$/, "");
-  const posts = getAllPosts();
+  const posts = await getAllPostsAsync();
 
   const itemsXml = posts
     .map(

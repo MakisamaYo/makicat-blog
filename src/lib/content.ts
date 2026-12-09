@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+import { readJsonCollection, readPostsOverrides } from "@/lib/store";
 
 export interface TocHeading {
   id: string;
@@ -83,6 +84,13 @@ const ACG_FILE = path.join(CONTENT_DIR, "acg.json");
 const FRIENDS_FILE = path.join(CONTENT_DIR, "friends.json");
 const BGM_FILE = path.join(CONTENT_DIR, "bgm.json");
 
+export const BLOB_KEYS = {
+  moments: "collection:moments:v1",
+  acg: "collection:acg:v1",
+  friends: "collection:friends:v1",
+  bgm: "collection:bgm:v1",
+} as const;
+
 export function slugifyHeading(text: string): string {
   return text
     .trim()
@@ -162,58 +170,14 @@ function extractPostCovers(data: Record<string, unknown>): {
   };
 }
 
-export function getAllPosts(): PostMeta[] {
-  if (!fs.existsSync(POSTS_DIR)) return [];
-  const files = fs
-    .readdirSync(POSTS_DIR)
-    .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
-
-  const posts = files.map((file) => {
-    const slug = file.replace(/\.(mdx|md)$/, "");
-    const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
-    const { data, content } = matter(raw);
-    const stats = calculateStats(content);
-    const { cover, covers } = extractPostCovers(data);
-
-    return {
-      slug,
-      title: String(data.title || slug),
-      date: String(data.date || "2026-12-01"),
-      summary: String(data.summary || ""),
-      category: String(data.category || "生活随笔"),
-      tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-      cover,
-      covers,
-      featured: Boolean(data.featured),
-      mood: data.mood ? String(data.mood) : undefined,
-      readingTime: stats.readingTime,
-      wordCount: stats.wordCount,
-    } satisfies PostMeta;
-  });
-
-  return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
-}
-
-export function getPostBySlug(slug: string): PostDetail | null {
-  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
-  const mdxPath = path.join(POSTS_DIR, `${safeSlug}.mdx`);
-  const mdPath = path.join(POSTS_DIR, `${safeSlug}.md`);
-  const fullPath = fs.existsSync(mdxPath)
-    ? mdxPath
-    : fs.existsSync(mdPath)
-      ? mdPath
-      : null;
-
-  if (!fullPath) return null;
-
-  const raw = fs.readFileSync(fullPath, "utf8");
+function parseRawPost(slug: string, raw: string): PostDetail {
   const { data, content } = matter(raw);
   const stats = calculateStats(content);
   const { cover, covers } = extractPostCovers(data);
 
   return {
-    slug: safeSlug,
-    title: String(data.title || safeSlug),
+    slug,
+    title: String(data.title || slug),
     date: String(data.date || "2026-12-01"),
     summary: String(data.summary || ""),
     category: String(data.category || "生活随笔"),
@@ -229,26 +193,50 @@ export function getPostBySlug(slug: string): PostDetail | null {
   };
 }
 
-export function getAllCategories(): { name: string; count: number }[] {
-  const map = new Map<string, number>();
-  for (const post of getAllPosts()) {
-    map.set(post.category, (map.get(post.category) ?? 0) + 1);
-  }
-  return Array.from(map.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
+function toMeta(detail: PostDetail): PostMeta {
+  const { content: _c, headings: _h, ...meta } = detail;
+  void _c;
+  void _h;
+  return meta;
 }
 
-export function getAllTags(): { name: string; count: number }[] {
-  const map = new Map<string, number>();
-  for (const post of getAllPosts()) {
-    for (const tag of post.tags) {
-      map.set(tag, (map.get(tag) ?? 0) + 1);
-    }
+function readLocalRawPostsMap(): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!fs.existsSync(POSTS_DIR)) return map;
+  const files = fs
+    .readdirSync(POSTS_DIR)
+    .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+  for (const file of files) {
+    const slug = file.replace(/\.(mdx|md)$/, "");
+    const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
+    map.set(slug, raw);
   }
-  return Array.from(map.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
+  return map;
+}
+
+// ---------- Synchronous Local Seed Readers (used by build-time static params) ----------
+
+export function getAllPosts(): PostMeta[] {
+  const rawMap = readLocalRawPostsMap();
+  const posts = Array.from(rawMap.entries()).map(([slug, raw]) =>
+    toMeta(parseRawPost(slug, raw))
+  );
+  return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export function getPostBySlug(slug: string): PostDetail | null {
+  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
+  const mdxPath = path.join(POSTS_DIR, `${safeSlug}.mdx`);
+  const mdPath = path.join(POSTS_DIR, `${safeSlug}.md`);
+  const fullPath = fs.existsSync(mdxPath)
+    ? mdxPath
+    : fs.existsSync(mdPath)
+      ? mdPath
+      : null;
+
+  if (!fullPath) return null;
+  const raw = fs.readFileSync(fullPath, "utf8");
+  return parseRawPost(safeSlug, raw);
 }
 
 export function getAllMoments(): MomentItem[] {
@@ -292,10 +280,98 @@ export function getAllBgmTracks(): BgmTrackItem[] {
   }
 }
 
-export function getSiteStats() {
-  const posts = getAllPosts();
-  const moments = getAllMoments();
-  const acg = getAllAcgItems();
+// ---------- Cloud-Backed Async Readers (Netlify Blobs -> Local Seed Fallback) ----------
+
+export async function getAllPostsAsync(): Promise<PostMeta[]> {
+  const merged = readLocalRawPostsMap();
+  const overrides = await readPostsOverrides();
+
+  for (const deletedSlug of overrides.deleted) {
+    merged.delete(deletedSlug);
+  }
+  for (const [slug, raw] of Object.entries(overrides.upserted)) {
+    merged.set(slug, raw);
+  }
+
+  const posts = Array.from(merged.entries()).map(([slug, raw]) =>
+    toMeta(parseRawPost(slug, raw))
+  );
+  return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export async function getPostBySlugAsync(slug: string): Promise<PostDetail | null> {
+  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
+  if (!safeSlug) return null;
+
+  const overrides = await readPostsOverrides();
+  if (overrides.upserted[safeSlug]) {
+    return parseRawPost(safeSlug, overrides.upserted[safeSlug]);
+  }
+  if (overrides.deleted.includes(safeSlug)) {
+    return null;
+  }
+  return getPostBySlug(safeSlug);
+}
+
+export async function getAllCategoriesAsync(): Promise<
+  { name: string; count: number }[]
+> {
+  const map = new Map<string, number>();
+  const posts = await getAllPostsAsync();
+  for (const post of posts) {
+    map.set(post.category, (map.get(post.category) ?? 0) + 1);
+  }
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+export async function getAllTagsAsync(): Promise<
+  { name: string; count: number }[]
+> {
+  const map = new Map<string, number>();
+  const posts = await getAllPostsAsync();
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      map.set(tag, (map.get(tag) ?? 0) + 1);
+    }
+  }
+  return Array.from(map.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+export async function getAllMomentsAsync(): Promise<MomentItem[]> {
+  const list = await readJsonCollection<MomentItem[]>(
+    BLOB_KEYS.moments,
+    "moments.json",
+    []
+  );
+  return [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export async function getAllAcgItemsAsync(): Promise<AcgItem[]> {
+  return readJsonCollection<AcgItem[]>(BLOB_KEYS.acg, "acg.json", []);
+}
+
+export async function getAllFriendsAsync(): Promise<FriendLink[]> {
+  return readJsonCollection<FriendLink[]>(
+    BLOB_KEYS.friends,
+    "friends.json",
+    []
+  );
+}
+
+export async function getAllBgmTracksAsync(): Promise<BgmTrackItem[]> {
+  return readJsonCollection<BgmTrackItem[]>(BLOB_KEYS.bgm, "bgm.json", []);
+}
+
+export async function getSiteStatsAsync() {
+  const [posts, moments, acg] = await Promise.all([
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+  ]);
   const totalWords = posts.reduce((acc, p) => acc + p.wordCount, 0);
   return {
     postCount: posts.length,
@@ -305,10 +381,10 @@ export function getSiteStats() {
   };
 }
 
-export function getActivityDateCounts(): {
+export async function getActivityDateCountsAsync(): Promise<{
   counts: Record<string, number>;
   total: number;
-} {
+}> {
   const counts: Record<string, number> = {};
   const add = (rawDate: string | undefined) => {
     const key = (rawDate || "").slice(0, 10);
@@ -316,9 +392,11 @@ export function getActivityDateCounts(): {
     counts[key] = (counts[key] || 0) + 1;
   };
 
-  const posts = getAllPosts();
-  const moments = getAllMoments();
-  const acg = getAllAcgItems();
+  const [posts, moments, acg] = await Promise.all([
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+  ]);
 
   posts.forEach((p) => add(p.date));
   moments.forEach((m) => add(m.date));

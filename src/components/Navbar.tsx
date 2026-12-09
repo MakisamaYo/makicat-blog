@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import {
   BookOpen,
   CalendarClock,
-  Feather,
   HeartHandshake,
   Home,
   Menu,
@@ -166,14 +165,6 @@ export function Navbar() {
               )}
             </button>
 
-            <Link
-              href="/studio"
-              className="ice-btn-primary hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold sm:inline-flex"
-            >
-              <Feather className="h-3.5 w-3.5" />
-              <span>写作台</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
@@ -215,14 +206,6 @@ export function Navbar() {
                   </Link>
                 );
               })}
-              <Link
-                href="/studio"
-                onClick={() => setMobileOpen(false)}
-                className="ice-btn-primary col-span-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
-              >
-                <Feather className="h-4 w-4" />
-                <span>打开在线写作台</span>
-              </Link>
             </div>
           </div>
         )}

@@ -29,9 +29,6 @@ function getContextLine(pathname: string): string {
   if (pathname.startsWith("/about")) {
     return "嘿嘿，被你发现关于 Maki Cat 的秘密档案啦 ✨";
   }
-  if (pathname.startsWith("/studio")) {
-    return "今天准备记录什么闪光瞬间呢？草稿会自动保存哦 ✏️";
-  }
   if (pathname.startsWith("/posts/")) {
     return "慢慢读吧～右侧有吸顶目录，图片也都能点击放大哦 🔍";
   }
@@ -102,6 +99,10 @@ export function MakiMascot() {
       setTeleporting(false);
     }
   };
+
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
 
   if (minimized) {
     return (
