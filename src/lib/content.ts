@@ -85,10 +85,10 @@ const FRIENDS_FILE = path.join(CONTENT_DIR, "friends.json");
 const BGM_FILE = path.join(CONTENT_DIR, "bgm.json");
 
 export const BLOB_KEYS = {
-  moments: "collection:moments:v1",
-  acg: "collection:acg:v1",
-  friends: "collection:friends:v1",
-  bgm: "collection:bgm:v1",
+  moments: "moments-v1",
+  acg: "acg-v1",
+  friends: "friends-v1",
+  bgm: "bgm-v1",
 } as const;
 
 export function slugifyHeading(text: string): string {
@@ -282,7 +282,7 @@ export function getAllBgmTracks(): BgmTrackItem[] {
 
 // ---------- Cloud-Backed Async Readers (Netlify Blobs -> Local Seed Fallback) ----------
 
-export async function getAllPostsAsync(): Promise<PostMeta[]> {
+export async function getAllPostDetailsAsync(): Promise<PostDetail[]> {
   const merged = readLocalRawPostsMap();
   const overrides = await readPostsOverrides();
 
@@ -294,9 +294,14 @@ export async function getAllPostsAsync(): Promise<PostMeta[]> {
   }
 
   const posts = Array.from(merged.entries()).map(([slug, raw]) =>
-    toMeta(parseRawPost(slug, raw))
+    parseRawPost(slug, raw)
   );
   return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+export async function getAllPostsAsync(): Promise<PostMeta[]> {
+  const details = await getAllPostDetailsAsync();
+  return details.map(toMeta);
 }
 
 export async function getPostBySlugAsync(slug: string): Promise<PostDetail | null> {

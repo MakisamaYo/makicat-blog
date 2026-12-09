@@ -9,12 +9,9 @@ import {
   Tv,
 } from "lucide-react";
 import {
-  getActivityDateCountsAsync,
   getAllAcgItemsAsync,
   getAllMomentsAsync,
   getAllPostsAsync,
-  getAllTagsAsync,
-  getSiteStatsAsync,
 } from "@/lib/content";
 import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { PostCard } from "@/components/PostCard";
@@ -28,20 +25,47 @@ import { HomeClockCard } from "@/components/HomeClockCard";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [posts, allMoments, allAcg, allTags, stats, activity, settings] =
-    await Promise.all([
-      getAllPostsAsync(),
-      getAllMomentsAsync(),
-      getAllAcgItemsAsync(),
-      getAllTagsAsync(),
-      getSiteStatsAsync(),
-      getActivityDateCountsAsync(),
-      getSiteSettingsAsync(),
-    ]);
+  const [posts, allMoments, allAcg, settings] = await Promise.all([
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+    getSiteSettingsAsync(),
+  ]);
 
   const moments = allMoments.slice(0, 3);
   const acg = allAcg.slice(0, 3);
-  const tags = allTags.slice(0, 12);
+
+  const tagMap = new Map<string, number>();
+  for (const post of posts) {
+    for (const tag of post.tags) {
+      tagMap.set(tag, (tagMap.get(tag) ?? 0) + 1);
+    }
+  }
+  const tags = Array.from(tagMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
+
+  const stats = {
+    postCount: posts.length,
+    momentCount: allMoments.length,
+    acgCount: allAcg.length,
+    totalWords: posts.reduce((acc, p) => acc + p.wordCount, 0),
+  };
+
+  const counts: Record<string, number> = {};
+  const addDate = (rawDate: string | undefined) => {
+    const key = (rawDate || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+    counts[key] = (counts[key] || 0) + 1;
+  };
+  posts.forEach((p) => addDate(p.date));
+  allMoments.forEach((m) => addDate(m.date));
+  allAcg.forEach((a) => addDate(a.updatedAt));
+  const activity = {
+    counts,
+    total: posts.length + allMoments.length + allAcg.length,
+  };
 
   const featuredPost = posts.find((p) => p.featured) || posts[0];
   const otherPosts = posts.filter((p) => p.slug !== featuredPost?.slug);

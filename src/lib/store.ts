@@ -19,11 +19,63 @@ export interface PostsOverrides {
 
 const CONTENT_STORE_NAME = "makicat-content";
 const UPLOADS_STORE_NAME = "makicat-uploads";
-const POSTS_OVERRIDES_KEY = "collection:posts-overrides:v1";
+const POSTS_OVERRIDES_KEY = "posts-overrides-v1";
+const BLOB_TIMEOUT_MS = 3500;
 
-function getContentBlobStore() {
+/**
+ * Custom fetch wrapper for @netlify/blobs:
+ * 1) Normalizes HTTP method to uppercase and disables Next.js fetch cache.
+ * 2) Enforces a strict 3.5s per-request timeout.
+ * 3) Prevents @netlify/blobs' internal 5x5s (25s+) retry loop from ever causing
+ *    a 30s Netlify Function 502 Invocation Failed timeout.
+ */
+const safeBlobsFetch: typeof fetch = async (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BLOB_TIMEOUT_MS);
+
   try {
-    return getStore({ name: CONTENT_STORE_NAME, consistency: "strong" });
+    const method = (init?.method || "GET").toUpperCase();
+    const res = await fetch(input, {
+      ...init,
+      method,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    // If upstream Blobs returns a transient 5xx/429, abort fast instead of sleeping 25s
+    if (res.status === 429 || res.status >= 500) {
+      const bodyPreview = await res.text().catch(() => "");
+      console.error(
+        `[Blobs] Fast-failing HTTP ${res.status} for ${String(input)}: ${bodyPreview.slice(0, 200)}`
+      );
+      return new Response(bodyPreview || `Blobs upstream ${res.status}`, {
+        status: 418,
+      });
+    }
+
+    return res;
+  } catch (err) {
+    console.error(
+      `[Blobs] Fetch error for ${String(input)}:`,
+      err instanceof Error ? err.message : String(err)
+    );
+    // Return non-retryable 418 so @netlify/blobs throws immediately instead of 5x5s sleep
+    return new Response(
+      err instanceof Error ? err.message : "Blobs fetch timeout",
+      { status: 418 }
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+function getContentBlobStore(consistency: "strong" | "eventual" = "strong") {
+  try {
+    return getStore({
+      name: CONTENT_STORE_NAME,
+      consistency,
+      fetch: safeBlobsFetch,
+    });
   } catch {
     return null;
   }
@@ -31,10 +83,29 @@ function getContentBlobStore() {
 
 function getUploadsBlobStore() {
   try {
-    return getStore(UPLOADS_STORE_NAME);
+    return getStore({
+      name: UPLOADS_STORE_NAME,
+      fetch: safeBlobsFetch,
+    });
   } catch {
     return null;
   }
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms = BLOB_TIMEOUT_MS + 500): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Blobs operation timed out")), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 export function isGitHubStorageConfigured(): boolean {
@@ -46,16 +117,17 @@ export function isGitHubStorageConfigured(): boolean {
 }
 
 /**
- * Detect whether Netlify Blobs runtime is currently active.
+ * Detect whether Netlify Blobs runtime is currently active and reachable.
  */
 export async function detectStorageProvider(): Promise<StorageProvider> {
-  const store = getContentBlobStore();
-  if (store) {
+  for (const consistency of ["strong", "eventual"] as const) {
+    const store = getContentBlobStore(consistency);
+    if (!store) continue;
     try {
-      await store.get("health:ping", { type: "text" });
+      await withTimeout(store.get("health-ping", { type: "text" }));
       return "netlify-blobs";
     } catch {
-      // Not in a live Netlify Blobs environment (e.g., local dev / build)
+      // try next consistency or fallback
     }
   }
   if (isGitHubStorageConfigured()) {
@@ -65,22 +137,25 @@ export async function detectStorageProvider(): Promise<StorageProvider> {
 }
 
 /**
- * Read a JSON collection from Netlify Blobs first, falling back to local content/<filename>.
+ * Read a JSON collection from Netlify Blobs first, falling back cleanly to local content/<filename>.
  */
 export async function readJsonCollection<T>(
   blobKey: string,
   localFilename: string,
   fallback: T
 ): Promise<T> {
-  const store = getContentBlobStore();
-  if (store) {
+  for (const consistency of ["strong", "eventual"] as const) {
+    const store = getContentBlobStore(consistency);
+    if (!store) break;
     try {
-      const data = await store.get(blobKey, { type: "json" });
+      const data = await withTimeout(store.get(blobKey, { type: "json" }));
       if (data !== null && data !== undefined) {
         return data as T;
       }
+      // 404 (not yet seeded in Blobs) -> fall straight through to local seed
+      break;
     } catch {
-      // Fall through to local seed file
+      // If strong failed, retry once with eventual; if both fail, fall back to local seed
     }
   }
 
@@ -105,17 +180,17 @@ export async function writeJsonCollection<T>(
   data: T,
   commitMessage: string
 ): Promise<StoreWriteResult> {
-  const store = getContentBlobStore();
+  const store = getContentBlobStore("strong") || getContentBlobStore("eventual");
   if (store) {
     try {
-      await store.setJSON(blobKey, data);
+      await withTimeout(store.setJSON(blobKey, data), 6000);
       return {
         provider: "netlify-blobs",
         filePath: `blobs://${CONTENT_STORE_NAME}/${blobKey}`,
         message: "已写入 Netlify Blobs 云端持久化存储，全站即时生效！",
       };
-    } catch {
-      // Not in live Netlify Blobs runtime; fall back to local / GitHub
+    } catch (err) {
+      console.error("[Blobs] writeJsonCollection failed:", err);
     }
   }
 
@@ -136,12 +211,13 @@ export async function writeJsonCollection<T>(
  * Read cloud post overrides (created/edited MDX strings + deleted repo slug tombstones).
  */
 export async function readPostsOverrides(): Promise<PostsOverrides> {
-  const store = getContentBlobStore();
-  if (store) {
+  for (const consistency of ["strong", "eventual"] as const) {
+    const store = getContentBlobStore(consistency);
+    if (!store) break;
     try {
-      const raw = (await store.get(POSTS_OVERRIDES_KEY, {
-        type: "json",
-      })) as Partial<PostsOverrides> | null;
+      const raw = (await withTimeout(
+        store.get(POSTS_OVERRIDES_KEY, { type: "json" })
+      )) as Partial<PostsOverrides> | null;
       if (raw && typeof raw === "object") {
         return {
           upserted:
@@ -151,8 +227,9 @@ export async function readPostsOverrides(): Promise<PostsOverrides> {
           deleted: Array.isArray(raw.deleted) ? raw.deleted.map(String) : [],
         };
       }
+      break;
     } catch {
-      // Outside Netlify Blobs runtime
+      // fall through
     }
   }
   return { upserted: {}, deleted: [] };
@@ -166,20 +243,20 @@ export async function upsertPostContent(
   fullMdx: string,
   commitMessage: string
 ): Promise<StoreWriteResult> {
-  const store = getContentBlobStore();
+  const store = getContentBlobStore("strong") || getContentBlobStore("eventual");
   if (store) {
     try {
       const overrides = await readPostsOverrides();
       overrides.upserted[slug] = fullMdx;
       overrides.deleted = overrides.deleted.filter((s) => s !== slug);
-      await store.setJSON(POSTS_OVERRIDES_KEY, overrides);
+      await withTimeout(store.setJSON(POSTS_OVERRIDES_KEY, overrides), 6000);
       return {
         provider: "netlify-blobs",
-        filePath: `blobs://${CONTENT_STORE_NAME}/post/${slug}.mdx`,
+        filePath: `blobs://${CONTENT_STORE_NAME}/${POSTS_OVERRIDES_KEY}/${slug}`,
         message: "文章已发布至 Netlify Blobs 云端存储，全站即时上线！",
       };
-    } catch {
-      // Fall back to local / GitHub
+    } catch (err) {
+      console.error("[Blobs] upsertPostContent failed:", err);
     }
   }
 
@@ -203,7 +280,7 @@ export async function deletePostContent(
   slug: string,
   commitMessage: string
 ): Promise<StoreWriteResult> {
-  const store = getContentBlobStore();
+  const store = getContentBlobStore("strong") || getContentBlobStore("eventual");
   if (store) {
     try {
       const overrides = await readPostsOverrides();
@@ -211,14 +288,14 @@ export async function deletePostContent(
       if (!overrides.deleted.includes(slug)) {
         overrides.deleted.push(slug);
       }
-      await store.setJSON(POSTS_OVERRIDES_KEY, overrides);
+      await withTimeout(store.setJSON(POSTS_OVERRIDES_KEY, overrides), 6000);
       return {
         provider: "netlify-blobs",
-        filePath: `blobs://${CONTENT_STORE_NAME}/post/${slug}.mdx`,
+        filePath: `blobs://${CONTENT_STORE_NAME}/${POSTS_OVERRIDES_KEY}/${slug}`,
         message: "文章已从云端存储移除并即时生效！",
       };
-    } catch {
-      // Fall back to local / GitHub
+    } catch (err) {
+      console.error("[Blobs] deletePostContent failed:", err);
     }
   }
 
@@ -249,15 +326,19 @@ export async function saveMediaToNetlifyBlob(
       buffer.byteOffset,
       buffer.byteOffset + buffer.byteLength
     ) as ArrayBuffer;
-    await store.set(filename, arrayBuffer, {
-      metadata: {
-        contentType,
-        size: buffer.byteLength,
-        uploadedAt: new Date().toISOString(),
-      },
-    });
+    await withTimeout(
+      store.set(filename, arrayBuffer, {
+        metadata: {
+          contentType,
+          size: buffer.byteLength,
+          uploadedAt: new Date().toISOString(),
+        },
+      }),
+      12000
+    );
     return true;
-  } catch {
+  } catch (err) {
+    console.error("[Blobs] saveMediaToNetlifyBlob failed:", err);
     return false;
   }
 }
@@ -272,9 +353,10 @@ export async function readMediaFromNetlifyBlob(filename: string): Promise<{
   const store = getUploadsBlobStore();
   if (!store) return null;
   try {
-    const entry = await store.getWithMetadata(filename, {
-      type: "arrayBuffer",
-    });
+    const entry = await withTimeout(
+      store.getWithMetadata(filename, { type: "arrayBuffer" }),
+      8000
+    );
     if (!entry || !entry.data) return null;
     const meta = (entry.metadata || {}) as { contentType?: string };
     return {

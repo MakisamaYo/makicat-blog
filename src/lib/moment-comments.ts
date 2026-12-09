@@ -29,7 +29,7 @@ export const ALLOWED_COMMENT_AVATARS = [
 
 const COMMENTS_FILE = path.join(process.cwd(), "content", "moment-comments.json");
 const REDIS_COMMENTS_KEY = "yukilog:moment-comments:v1";
-const BLOB_COMMENTS_KEY = "collection:moment-comments:v1";
+const BLOB_COMMENTS_KEY = "moment-comments-v1";
 
 // In-memory fallback for read-only serverless runtimes
 let memoryStore: MomentCommentsMap | null = null;

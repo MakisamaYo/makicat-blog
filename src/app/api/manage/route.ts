@@ -8,8 +8,7 @@ import {
   getAllBgmTracksAsync,
   getAllFriendsAsync,
   getAllMomentsAsync,
-  getAllPostsAsync,
-  getPostBySlugAsync,
+  getAllPostDetailsAsync,
   type AcgItem,
   type BgmTrackItem,
   type FriendLink,
@@ -58,7 +57,7 @@ export async function GET(request: Request) {
 
   const [
     storageProvider,
-    postMetas,
+    postDetails,
     moments,
     acg,
     friends,
@@ -67,7 +66,7 @@ export async function GET(request: Request) {
     siteSettings,
   ] = await Promise.all([
     detectStorageProvider(),
-    getAllPostsAsync(),
+    getAllPostDetailsAsync(),
     getAllMomentsAsync(),
     getAllAcgItemsAsync(),
     getAllFriendsAsync(),
@@ -76,15 +75,13 @@ export async function GET(request: Request) {
     getSiteSettingsAsync(),
   ]);
 
-  const posts = await Promise.all(
-    postMetas.map(async (meta) => {
-      const detail = await getPostBySlugAsync(meta.slug);
-      return {
-        ...meta,
-        body: detail?.content || "",
-      };
-    })
-  );
+  const posts = postDetails.map(({ content, headings: _h, ...meta }) => {
+    void _h;
+    return {
+      ...meta,
+      body: content || "",
+    };
+  });
 
   return NextResponse.json({
     ok: true,

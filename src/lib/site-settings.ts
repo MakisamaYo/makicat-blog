@@ -26,7 +26,7 @@ export interface SiteSettings {
   gameUids: GameUidEntry[];
 }
 
-const SETTINGS_BLOB_KEY = "collection:site-settings:v1";
+const SETTINGS_BLOB_KEY = "site-settings-v1";
 const SETTINGS_LOCAL_FILE = "site-settings.json";
 
 export function getDefaultSiteSettings(): SiteSettings {
