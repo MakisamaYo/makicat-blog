@@ -479,7 +479,11 @@ export function HeroKittyTitle() {
           ))}
         </span>
 
-        <span className="hidden items-center gap-1 rounded-full border border-pink-300/40 bg-white/55 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700/80 backdrop-blur-md sm:inline-flex dark:border-pink-400/25 dark:bg-slate-900/45 dark:text-sky-200/85">
+        <span
+          className={`hidden items-center gap-1 rounded-full border border-pink-300/40 bg-white/55 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700/80 backdrop-blur-md transition-opacity duration-200 sm:inline-flex dark:border-pink-400/25 dark:bg-slate-900/45 dark:text-sky-200/85 ${
+            bubble ? "opacity-0" : "opacity-100"
+          }`}
+        >
           <span>🐾</span>
           <span>摸摸字顶布偶猫</span>
         </span>
@@ -510,7 +514,7 @@ export function HeroKittyTitle() {
         >
           {/* Floating Speech Bubble on Click / Pet */}
           {bubble && (
-            <span className="kitty-bubble-pop pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-pink-300/60 bg-white/92 px-3 py-1 text-xs font-bold text-sky-700 shadow-lg shadow-sky-400/25 backdrop-blur-md dark:border-pink-400/45 dark:bg-slate-900/92 dark:text-sky-100">
+            <span className="kitty-bubble-pop pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-pink-300/60 bg-white/95 px-3 py-1 text-xs font-bold text-sky-700 shadow-lg shadow-sky-400/25 backdrop-blur-md dark:border-pink-400/45 dark:bg-slate-900/95 dark:text-sky-100">
               {bubble}
             </span>
           )}
