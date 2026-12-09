@@ -703,151 +703,28 @@ img[data-zoomable="true"]:hover {
 }
 
 /* =========================================================
-   3D Auto-Rotating Welcome + Always-On Outlined Crystal Title
+   Awwwards / Anime Movie OP Editorial Hero Typography
    ========================================================= */
-@keyframes welcomeCharRotate3D {
-  0%,
-  66% {
-    transform: rotateY(0deg) translateY(0);
-    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
-  }
-  78% {
-    transform: rotateY(180deg) translateY(-3px);
-    filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.72));
-  }
-  90% {
-    transform: rotateY(360deg) translateY(-1px);
-    filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.48));
+@keyframes heroGhostMarquee {
+  0% {
+    transform: translate3d(0%, 0, 0);
   }
   100% {
-    transform: rotateY(360deg) translateY(0);
-    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-.welcome-char-spin {
-  animation: welcomeCharRotate3D 5.8s cubic-bezier(0.34, 1.35, 0.64, 1) infinite;
+.hero-ghost-marquee {
+  width: max-content;
+  animation: heroGhostMarquee 34s linear infinite;
   will-change: transform;
 }
 
-@keyframes frostGlacierSweep {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-/* True 3D Gentle Floating Tilt Stage (Acrylic Crystal Standee Levitation) */
-@keyframes heroBrand3DFloat {
-  0%,
-  100% {
-    transform: rotateX(11deg) rotateY(-4.5deg) translateY(0px);
-  }
-  50% {
-    transform: rotateX(5deg) rotateY(4.5deg) translateY(-4px);
-  }
-}
-
-.hero-brand-3d-stage {
-  animation: heroBrand3DFloat 7.6s ease-in-out infinite;
-  transform-origin: 45% 55%;
-  will-change: transform;
-}
-
-.hero-brand-3d-shadow {
-  color: rgba(14, 116, 144, 0.28);
-  -webkit-text-stroke: 6px rgba(14, 116, 144, 0.22);
-  filter: blur(7px);
-}
-
-.dark .hero-brand-3d-shadow {
-  color: rgba(2, 6, 23, 0.65);
-  -webkit-text-stroke: 6px rgba(56, 189, 248, 0.34);
-  filter: blur(9px);
-}
-
-/* Crisp Anime Logo Outside Stroke Underlay */
-.hero-brand-stroke {
+.hero-ghost-wireframe {
   color: transparent;
-  -webkit-text-stroke: 5px rgba(255, 255, 255, 0.96);
-  paint-order: stroke fill;
-  filter: drop-shadow(0 2px 8px rgba(56, 189, 248, 0.35));
+  -webkit-text-stroke: 1.15px rgba(15, 23, 42, 0.72);
 }
 
-.dark .hero-brand-stroke {
-  -webkit-text-stroke: 5px rgba(224, 247, 255, 0.9);
-  filter: drop-shadow(0 0 12px rgba(125, 211, 252, 0.72));
-}
-
-/* Always-On Vivid Holographic Crystal Gradient Fill */
-.hero-brand-fill {
-  background-image: linear-gradient(
-    118deg,
-    #0284c7 0%,
-    #06b6d4 28%,
-    #ec4899 56%,
-    #38bdf8 80%,
-    #6366f1 100%
-  );
-  background-size: 240% 240%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: frostGlacierSweep 6.2s ease-in-out infinite;
-}
-
-.dark .hero-brand-fill {
-  background-image: linear-gradient(
-    118deg,
-    #e0f7ff 0%,
-    #38bdf8 28%,
-    #f9a8d4 56%,
-    #67e8f9 80%,
-    #a5b4fc 100%
-  );
-}
-
-/* Moving Diagonal Glass Specular Glint across the 3D Face */
-@keyframes hero3DGlintSweep {
-  0% {
-    background-position: -120% 0%;
-  }
-  45%,
-  100% {
-    background-position: 220% 0%;
-  }
-}
-
-.hero-brand-3d-glint {
-  background-image: linear-gradient(
-    110deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.82) 48%,
-    rgba(224, 247, 255, 0.92) 52%,
-    transparent 64%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  opacity: 0.72;
-  animation: hero3DGlintSweep 4.8s ease-in-out infinite;
-}
-
-.hero-brand-underline {
-  background-image: linear-gradient(
-    90deg,
-    #38bdf8 0%,
-    #67e8f9 30%,
-    #f472b6 60%,
-    #38bdf8 100%
-  );
-  background-size: 220% 100%;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
-  animation: frostGlacierSweep 4.8s ease-in-out infinite;
+.dark .hero-ghost-wireframe {
+  -webkit-text-stroke: 1.15px rgba(186, 230, 253, 0.68);
 }

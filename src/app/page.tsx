@@ -88,7 +88,7 @@ export default async function HomePage() {
       {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
       <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         <HolographicCard maxTilt={3.2} className="h-full rounded-[2rem] lg:col-span-7">
-          <div className="ice-glass flex h-full flex-col justify-center rounded-[2rem] p-7 sm:p-10">
+          <div className="ice-glass relative flex h-full flex-col justify-center overflow-hidden rounded-[2rem] p-7 sm:p-10">
             <div className="ice-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
               <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
               <span>{settings.authorMood}</span>
