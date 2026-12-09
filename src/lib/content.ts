@@ -77,18 +77,33 @@ export interface BgmTrackItem {
   chords?: number[][];
 }
 
+export interface GalleryPhoto {
+  id: string;
+  title: string;
+  caption: string;
+  url: string;
+  album: string;
+  date: string;
+  location?: string;
+  camera?: string;
+  featured?: boolean;
+  tags?: string[];
+}
+
 const CONTENT_DIR = path.join(process.cwd(), "content");
 const POSTS_DIR = path.join(CONTENT_DIR, "posts");
 const MOMENTS_FILE = path.join(CONTENT_DIR, "moments.json");
 const ACG_FILE = path.join(CONTENT_DIR, "acg.json");
 const FRIENDS_FILE = path.join(CONTENT_DIR, "friends.json");
 const BGM_FILE = path.join(CONTENT_DIR, "bgm.json");
+const GALLERY_FILE = path.join(CONTENT_DIR, "gallery.json");
 
 export const BLOB_KEYS = {
   moments: "moments-v1",
   acg: "acg-v1",
   friends: "friends-v1",
   bgm: "bgm-v1",
+  gallery: "gallery-v1",
 } as const;
 
 export function slugifyHeading(text: string): string {
@@ -280,6 +295,17 @@ export function getAllBgmTracks(): BgmTrackItem[] {
   }
 }
 
+export function getAllGalleryPhotos(): GalleryPhoto[] {
+  if (!fs.existsSync(GALLERY_FILE)) return [];
+  try {
+    const raw = fs.readFileSync(GALLERY_FILE, "utf8");
+    const parsed = JSON.parse(raw) as GalleryPhoto[];
+    return parsed.sort((a, b) => (a.date < b.date ? 1 : -1));
+  } catch {
+    return [];
+  }
+}
+
 // ---------- Cloud-Backed Async Readers (Netlify Blobs -> Local Seed Fallback) ----------
 
 export async function getAllPostDetailsAsync(): Promise<PostDetail[]> {
@@ -369,6 +395,15 @@ export async function getAllFriendsAsync(): Promise<FriendLink[]> {
 
 export async function getAllBgmTracksAsync(): Promise<BgmTrackItem[]> {
   return readJsonCollection<BgmTrackItem[]>(BLOB_KEYS.bgm, "bgm.json", []);
+}
+
+export async function getAllGalleryPhotosAsync(): Promise<GalleryPhoto[]> {
+  const list = await readJsonCollection<GalleryPhoto[]>(
+    BLOB_KEYS.gallery,
+    "gallery.json",
+    []
+  );
+  return [...list].sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
 export async function getSiteStatsAsync() {

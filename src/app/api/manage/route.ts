@@ -7,11 +7,13 @@ import {
   getAllAcgItemsAsync,
   getAllBgmTracksAsync,
   getAllFriendsAsync,
+  getAllGalleryPhotosAsync,
   getAllMomentsAsync,
   getAllPostDetailsAsync,
   type AcgItem,
   type BgmTrackItem,
   type FriendLink,
+  type GalleryPhoto,
   type MomentItem,
 } from "@/lib/content";
 import {
@@ -62,6 +64,7 @@ export async function GET(request: Request) {
     acg,
     friends,
     bgm,
+    gallery,
     momentComments,
     siteSettings,
   ] = await Promise.all([
@@ -71,6 +74,7 @@ export async function GET(request: Request) {
     getAllAcgItemsAsync(),
     getAllFriendsAsync(),
     getAllBgmTracksAsync(),
+    getAllGalleryPhotosAsync(),
     readMomentCommentsMapAsync(),
     getSiteSettingsAsync(),
   ]);
@@ -91,6 +95,7 @@ export async function GET(request: Request) {
     acg,
     friends,
     bgm,
+    gallery,
     momentComments,
     siteSettings,
   });
@@ -150,6 +155,22 @@ interface UpsertBgmPayload {
   };
 }
 
+interface UpsertGalleryPayload {
+  action: "upsert_gallery";
+  item: {
+    id?: string;
+    title: string;
+    caption?: string;
+    url: string;
+    album: string;
+    date?: string;
+    location?: string;
+    camera?: string;
+    featured?: boolean;
+    tags?: string[];
+  };
+}
+
 interface UpsertSettingsPayload {
   action: "upsert_settings";
   settings: SiteSettings;
@@ -167,6 +188,7 @@ type ManagePostPayload =
   | UpdateMomentPayload
   | UpsertFriendPayload
   | UpsertBgmPayload
+  | UpsertGalleryPayload
   | UpsertSettingsPayload
   | ReplyCommentPayload;
 
@@ -359,11 +381,59 @@ export async function POST(request: Request) {
       );
 
       revalidatePath("/api/bgm");
+      revalidatePath("/music");
 
       return NextResponse.json({
         ok: true,
         item: normalized,
-        url: "/",
+        url: "/music",
+        ...result,
+      });
+    }
+
+    if (payload.action === "upsert_gallery") {
+      const input = payload.item;
+      if (!input?.title?.trim() || !input?.url?.trim()) {
+        return NextResponse.json(
+          { error: "相册照片标题与图片链接不能为空" },
+          { status: 400 }
+        );
+      }
+
+      const existing = await getAllGalleryPhotosAsync();
+      const id = input.id?.trim() || `gal-${Date.now()}`;
+      const normalized: GalleryPhoto = {
+        id,
+        title: input.title.trim(),
+        caption: input.caption?.trim() || "",
+        url: input.url.trim(),
+        album: input.album?.trim() || "初雪日常",
+        date: input.date?.trim() || new Date().toISOString().slice(0, 10),
+        location: input.location?.trim() || "雪境观测站",
+        camera: input.camera?.trim() || "收藏画廊",
+        featured: Boolean(input.featured),
+        tags: (input.tags || []).map((t) => t.trim()).filter(Boolean),
+      };
+
+      const idx = existing.findIndex((g) => g.id === id);
+      const updated =
+        idx >= 0
+          ? existing.map((g, i) => (i === idx ? normalized : g))
+          : [normalized, ...existing];
+
+      const result = await writeJsonCollection(
+        BLOB_KEYS.gallery,
+        "gallery.json",
+        updated,
+        `feat(gallery): ${idx >= 0 ? "update" : "add"} ${normalized.title}`
+      );
+
+      revalidatePath("/gallery");
+
+      return NextResponse.json({
+        ok: true,
+        item: normalized,
+        url: "/gallery",
         ...result,
       });
     }
@@ -478,7 +548,7 @@ export async function DELETE(request: Request) {
     if (!verifyAdminRequest(request)) return unauthorized();
 
     const body = (await request.json()) as {
-      kind: "post" | "moment" | "acg" | "friend" | "bgm" | "comment";
+      kind: "post" | "moment" | "acg" | "friend" | "bgm" | "gallery" | "comment";
       id: string;
       momentId?: string;
     };
@@ -570,6 +640,23 @@ export async function DELETE(request: Request) {
         `chore(bgm): delete ${body.id}`
       );
       revalidatePath("/api/bgm");
+      revalidatePath("/music");
+      return NextResponse.json({ ok: true, ...result });
+    }
+
+    if (body.kind === "gallery") {
+      const existing = await getAllGalleryPhotosAsync();
+      const updated = existing.filter((g) => g.id !== body.id);
+      if (updated.length === existing.length) {
+        return NextResponse.json({ error: "未找到该张相册照片" }, { status: 404 });
+      }
+      const result = await writeJsonCollection(
+        BLOB_KEYS.gallery,
+        "gallery.json",
+        updated,
+        `chore(gallery): delete ${body.id}`
+      );
+      revalidatePath("/gallery");
       return NextResponse.json({ ok: true, ...result });
     }
 

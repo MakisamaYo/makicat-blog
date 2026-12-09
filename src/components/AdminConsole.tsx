@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Camera,
   CheckCircle2,
   Cloud,
   CornerDownRight,
@@ -40,6 +41,7 @@ import type {
   AcgItem,
   BgmTrackItem,
   FriendLink,
+  GalleryPhoto,
   MomentItem,
   PostMeta,
 } from "@/lib/content";
@@ -54,6 +56,7 @@ type TabKey =
   | "posts"
   | "moments"
   | "comments"
+  | "gallery"
   | "acg"
   | "community"
   | "settings";
@@ -70,6 +73,7 @@ interface ManageResponse {
   acg: AcgItem[];
   friends: FriendLink[];
   bgm: BgmTrackItem[];
+  gallery: GalleryPhoto[];
   momentComments: MomentCommentsMap;
   siteSettings: SiteSettings;
 }
@@ -109,6 +113,7 @@ export function AdminConsole() {
   const [acgList, setAcgList] = useState<AcgItem[]>([]);
   const [friends, setFriends] = useState<FriendLink[]>([]);
   const [bgmList, setBgmList] = useState<BgmTrackItem[]>([]);
+  const [galleryList, setGalleryList] = useState<GalleryPhoto[]>([]);
   const [commentsMap, setCommentsMap] = useState<MomentCommentsMap>({});
   const [settings, setSettings] = useState<SiteSettings | null>(null);
 
@@ -178,6 +183,20 @@ export function AdminConsole() {
   const [bgmCover, setBgmCover] = useState("/images/cover-acg-crystal.svg");
   const [bgmAudioUrl, setBgmAudioUrl] = useState("");
 
+  // 6) Gallery Photo Editor State
+  const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
+  const [galTitle, setGalTitle] = useState("");
+  const [galUrl, setGalUrl] = useState("");
+  const [galAlbum, setGalAlbum] = useState("二次元插画");
+  const [galDate, setGalDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [galLocation, setGalLocation] = useState("雪境观测站");
+  const [galCamera, setGalCamera] = useState("插画收藏");
+  const [galTags, setGalTags] = useState("二次元, 收藏");
+  const [galCaption, setGalCaption] = useState("");
+  const [galFeatured, setGalFeatured] = useState(false);
+
   const showToast = useCallback(
     (type: "ok" | "err", text: string, href?: string) => {
       setToast({ type, text, href });
@@ -204,6 +223,7 @@ export function AdminConsole() {
       setAcgList(data.acg || []);
       setFriends(data.friends || []);
       setBgmList(data.bgm || []);
+      setGalleryList(data.gallery || []);
       setCommentsMap(data.momentComments || {});
       setSettings(data.siteSettings || null);
     } catch {
@@ -658,8 +678,77 @@ export function AdminConsole() {
         showToast("err", data.error || "保存 BGM 失败");
         return;
       }
-      showToast("ok", data.message || "BGM 歌单已更新！", "/");
+      showToast("ok", data.message || "BGM 歌单已更新！", "/music");
+      window.dispatchEvent(new Event("yukilog:bgm-reload"));
       resetBgmForm();
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------- Gallery Actions ----------
+  const resetGalleryForm = () => {
+    setEditingGalleryId(null);
+    setGalTitle("");
+    setGalUrl("");
+    setGalAlbum("二次元插画");
+    setGalDate(new Date().toISOString().slice(0, 10));
+    setGalLocation("雪境观测站");
+    setGalCamera("插画收藏");
+    setGalTags("二次元, 收藏");
+    setGalCaption("");
+    setGalFeatured(false);
+  };
+
+  const startEditGallery = (photo: GalleryPhoto) => {
+    setEditingGalleryId(photo.id);
+    setGalTitle(photo.title);
+    setGalUrl(photo.url);
+    setGalAlbum(photo.album);
+    setGalDate(photo.date);
+    setGalLocation(photo.location || "");
+    setGalCamera(photo.camera || "");
+    setGalTags((photo.tags || []).join(", "));
+    setGalCaption(photo.caption || "");
+    setGalFeatured(Boolean(photo.featured));
+    setActiveTab("gallery");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSaveGallery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_gallery",
+          item: {
+            id: editingGalleryId || undefined,
+            title: galTitle,
+            url: galUrl,
+            album: galAlbum,
+            date: galDate,
+            location: galLocation,
+            camera: galCamera,
+            caption: galCaption,
+            featured: galFeatured,
+            tags: galTags
+              .split(/[,，]/)
+              .map((t) => t.trim())
+              .filter(Boolean),
+          },
+        }),
+      });
+      const data = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        showToast("err", data.error || "保存相册照片失败");
+        return;
+      }
+      showToast("ok", data.message || "相册已更新上线！", "/gallery");
+      resetGalleryForm();
       await loadInventory();
     } finally {
       setSaving(false);
@@ -712,7 +801,7 @@ export function AdminConsole() {
 
   // ---------- Unified Delete Handler ----------
   const handleDelete = async (
-    kind: "post" | "moment" | "acg" | "friend" | "bgm" | "comment",
+    kind: "post" | "moment" | "acg" | "friend" | "bgm" | "gallery" | "comment",
     id: string,
     label: string,
     momentId?: string
@@ -737,6 +826,9 @@ export function AdminConsole() {
         return;
       }
       if (data.momentComments) setCommentsMap(data.momentComments);
+      if (kind === "bgm") {
+        window.dispatchEvent(new Event("yukilog:bgm-reload"));
+      }
       showToast("ok", data.message || `已删除「${label}」`);
       await loadInventory();
     } finally {
@@ -778,6 +870,12 @@ export function AdminConsole() {
       label: "评论审核",
       icon: MessageCircle,
       count: totalCommentsCount,
+    },
+    {
+      key: "gallery",
+      label: "雪境相册",
+      icon: Camera,
+      count: galleryList.length,
     },
     { key: "acg", label: "二次元清单", icon: Tv, count: acgList.length },
     {
@@ -933,7 +1031,7 @@ export function AdminConsole() {
       {/* ===================== TAB 1: OVERVIEW ===================== */}
       {activeTab === "overview" && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-7">
             {[
               {
                 label: "雪境文章",
@@ -969,6 +1067,13 @@ export function AdminConsole() {
                 tab: "community" as TabKey,
                 icon: HeartHandshake,
                 color: "text-rose-500",
+              },
+              {
+                label: "雪境相册",
+                value: galleryList.length,
+                tab: "gallery" as TabKey,
+                icon: Camera,
+                color: "text-sky-500",
               },
               {
                 label: "BGM 歌单",
@@ -1848,7 +1953,210 @@ export function AdminConsole() {
         </div>
       )}
 
-      {/* ===================== TAB 5: ACG LIST ===================== */}
+      {/* ===================== TAB 5: GALLERY ===================== */}
+      {activeTab === "gallery" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => void handleSaveGallery(e)}
+            className="ice-glass space-y-4 rounded-[2rem] p-6 lg:col-span-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
+                {editingGalleryId ? "✏️ 编辑相册作品" : "📷 添加照片 / 插画到雪境相册"}
+              </h2>
+              {editingGalleryId && (
+                <button
+                  type="button"
+                  onClick={resetGalleryForm}
+                  className="rounded-xl border border-sky-300/45 px-3 py-1 text-xs font-semibold text-[var(--fg-secondary)]"
+                >
+                  取消编辑
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>作品标题 *</label>
+                <input
+                  required
+                  value={galTitle}
+                  onChange={(e) => setGalTitle(e.target.value)}
+                  placeholder="例：初雪窗边的热红茶"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>相册分类 *</label>
+                <input
+                  required
+                  value={galAlbum}
+                  onChange={(e) => setGalAlbum(e.target.value)}
+                  placeholder="二次元插画 / 游戏巡礼 / 初雪日常"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>记录日期</label>
+                <input
+                  type="date"
+                  value={galDate}
+                  onChange={(e) => setGalDate(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>拍摄 / 来源标识</label>
+                <input
+                  value={galCamera}
+                  onChange={(e) => setGalCamera(e.target.value)}
+                  placeholder="番剧收藏 / 游戏插画 / 手机摄影"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>地点 / 场景</label>
+                <input
+                  value={galLocation}
+                  onChange={(e) => setGalLocation(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>标签（逗号分隔）</label>
+                <input
+                  value={galTags}
+                  onChange={(e) => setGalTags(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-bold text-[var(--fg-secondary)]">
+                  图片 / GIF / 短视频链接 *
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-sky-600 hover:underline dark:text-sky-300">
+                  <Upload className="h-3 w-3" />
+                  <span>{uploading ? "上传中..." : "上传本地文件"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*,.gif,.webp,.avif,.mp4,.webm"
+                    disabled={uploading}
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        void uploadBatchFiles(e.target.files, (urls) => {
+                          if (urls[0]) setGalUrl(urls[0]);
+                        });
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                required
+                value={galUrl}
+                onChange={(e) => setGalUrl(e.target.value)}
+                placeholder="/uploads/... 或 https://..."
+                className={INPUT_CLASS}
+              />
+              {galUrl && (
+                <div className="mt-2.5 overflow-hidden rounded-2xl border border-sky-300/35">
+                  {isVideoUrl(galUrl) ? (
+                    <video src={galUrl} controls className="max-h-48 w-full object-cover" />
+                  ) : (
+                    <img src={galUrl} alt="预览" className="max-h-48 w-full object-cover" />
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className={LABEL_CLASS}>配文故事</label>
+              <textarea
+                rows={3}
+                value={galCaption}
+                onChange={(e) => setGalCaption(e.target.value)}
+                placeholder="写下这张画面的故事或心情..."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--fg-primary)]">
+                <input
+                  type="checkbox"
+                  checked={galFeatured}
+                  onChange={(e) => setGalFeatured(e.target.checked)}
+                  className="h-4 w-4 rounded accent-sky-500"
+                />
+                标记为相册「★ 精选」作品
+              </label>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-6 py-2.5 text-sm font-bold disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {editingGalleryId ? "保存修改" : "发布到雪境相册"}
+              </button>
+            </div>
+          </form>
+
+          <div className="ice-glass rounded-[2rem] p-5 lg:col-span-6">
+            <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
+              🖼️ 已有相册作品 ({galleryList.length})
+            </h3>
+            <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
+              {galleryList.map((photo) => (
+                <div
+                  key={photo.id}
+                  className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
+                >
+                  <img
+                    src={photo.url}
+                    alt={photo.title}
+                    className="h-14 w-20 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                      {photo.featured ? "★ " : ""}
+                      {photo.title}
+                    </p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">
+                      {photo.album} · {photo.date}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEditGallery(photo)}
+                      className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDelete("gallery", photo.id, photo.title)
+                      }
+                      className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 6: ACG LIST ===================== */}
       {activeTab === "acg" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form

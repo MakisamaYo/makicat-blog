@@ -129,24 +129,111 @@ export function BgmPlayer() {
     setTrackIndex((i) => (i + 1) % Math.max(tracks.length, 1));
   }, [tracks.length]);
 
-  // Listen to Ctrl+K Command Palette events
+  const emitPlaybackState = useCallback(() => {
+    const active = tracks[trackIndex % Math.max(tracks.length, 1)] || tracks[0];
+    window.dispatchEvent(
+      new CustomEvent("yukilog:bgm-state", {
+        detail: {
+          playing,
+          trackId: active?.id || "",
+          trackIndex,
+          currentTime,
+          duration,
+          volume,
+          muted,
+          isRealAudio: Boolean(active?.audioUrl?.trim()),
+        },
+      })
+    );
+  }, [tracks, trackIndex, playing, currentTime, duration, volume, muted]);
+
+  useEffect(() => {
+    emitPlaybackState();
+  }, [emitPlaybackState]);
+
+  // Listen to Ctrl+K Command Palette & /music Zone sync events
   useEffect(() => {
     const onToggle = () => {
-      setExpanded(true);
       setPlaying((p) => !p);
     };
     const onNext = () => {
-      setExpanded(true);
       nextTrack();
       setPlaying(true);
     };
+    const onPrev = () => {
+      prevTrack();
+      setPlaying(true);
+    };
+    const onSelect = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ id?: string; index?: number; autoPlay?: boolean }>
+      ).detail;
+      if (!detail) return;
+      let targetIdx = -1;
+      if (detail.id) {
+        targetIdx = tracks.findIndex((t) => t.id === detail.id);
+      }
+      if (targetIdx === -1 && typeof detail.index === "number") {
+        targetIdx = Math.max(0, Math.min(tracks.length - 1, detail.index));
+      }
+      if (targetIdx >= 0) {
+        if (targetIdx === trackIndex && detail.autoPlay === undefined) {
+          setPlaying((p) => !p);
+        } else {
+          setCurrentTime(0);
+          setDuration(0);
+          setTrackIndex(targetIdx);
+          setPlaying(detail.autoPlay !== false);
+        }
+      }
+    };
+    const onSeek = (e: Event) => {
+      const time = (e as CustomEvent<{ time?: number }>).detail?.time;
+      if (typeof time === "number" && Number.isFinite(time)) {
+        setCurrentTime(time);
+        if (audioRef.current) audioRef.current.currentTime = time;
+      }
+    };
+    const onVolume = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ volume?: number; muted?: boolean }>
+      ).detail;
+      if (!detail) return;
+      if (typeof detail.muted === "boolean") setMuted(detail.muted);
+      if (typeof detail.volume === "number") {
+        setMuted(false);
+        setVolume(Math.max(0, Math.min(1, detail.volume)));
+      }
+    };
+    const onRequestState = () => emitPlaybackState();
+    const onReload = () => {
+      fetch("/api/bgm", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { tracks?: BgmTrackItem[] } | null) => {
+          if (d?.tracks && d.tracks.length > 0) setTracks(d.tracks);
+        })
+        .catch(() => {});
+    };
+
     window.addEventListener("yukilog:bgm-toggle", onToggle);
     window.addEventListener("yukilog:bgm-next", onNext);
+    window.addEventListener("yukilog:bgm-prev", onPrev);
+    window.addEventListener("yukilog:bgm-select", onSelect);
+    window.addEventListener("yukilog:bgm-seek", onSeek);
+    window.addEventListener("yukilog:bgm-volume", onVolume);
+    window.addEventListener("yukilog:bgm-request-state", onRequestState);
+    window.addEventListener("yukilog:bgm-reload", onReload);
     return () => {
       window.removeEventListener("yukilog:bgm-toggle", onToggle);
       window.removeEventListener("yukilog:bgm-next", onNext);
+      window.removeEventListener("yukilog:bgm-prev", onPrev);
+      window.removeEventListener("yukilog:bgm-select", onSelect);
+      window.removeEventListener("yukilog:bgm-seek", onSeek);
+      window.removeEventListener("yukilog:bgm-volume", onVolume);
+      window.removeEventListener("yukilog:bgm-request-state", onRequestState);
+      window.removeEventListener("yukilog:bgm-reload", onReload);
     };
-  }, [nextTrack]);
+  }, [nextTrack, prevTrack, tracks, trackIndex, emitPlaybackState]);
 
   // Sync volume across both engines
   useEffect(() => {

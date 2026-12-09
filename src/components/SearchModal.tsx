@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  Camera,
   CornerDownLeft,
   Dices,
   Gamepad2,
@@ -34,11 +35,11 @@ interface PaletteEntry {
   subtitle: string;
   badge?: string;
   keywords?: string;
-  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "post" | "moment" | "acg";
+  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg";
   action: () => void;
 }
 
-const RANDOM_ROUTES = ["/", "/posts", "/moments", "/acg", "/friends", "/archive", "/about"];
+const RANDOM_ROUTES = ["/", "/posts", "/moments", "/gallery", "/music", "/acg", "/friends", "/archive", "/about"];
 
 export function SearchModal({
   open,
@@ -142,6 +143,26 @@ export function SearchModal({
           cycleSnowLevel();
           onClose();
         },
+      },
+      {
+        id: "cmd-gallery",
+        group: "command",
+        title: "逛逛雪境相册 · 视觉收藏馆",
+        subtitle: "浏览二次元壁纸、游戏巡礼与初雪日常大图灯箱",
+        badge: "相册",
+        keywords: "相册 图片 画廊 壁纸 照片 gallery photo",
+        icon: "gallery",
+        action: () => go("/gallery"),
+      },
+      {
+        id: "cmd-music",
+        group: "command",
+        title: "进入冬日音乐屋 · 听歌室",
+        subtitle: "旋转冰晶黑胶、云端歌单与二次元原声碟安利",
+        badge: "音乐",
+        keywords: "音乐 歌单 听歌 唱片 原声 ost music",
+        icon: "music",
+        action: () => go("/music"),
       },
       {
         id: "cmd-uid",
@@ -314,6 +335,10 @@ export function SearchModal({
         return <Dices className="h-4 w-4 text-violet-500 dark:text-violet-300" />;
       case "uid":
         return <Gamepad2 className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />;
+      case "gallery":
+        return <Camera className="h-4 w-4 text-pink-500 dark:text-pink-300" />;
+      case "music":
+        return <Music2 className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case "post":
         return <BookOpen className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case "moment":

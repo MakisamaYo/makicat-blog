@@ -103,7 +103,7 @@ export function FriendsBoard({ friends }: { friends: FriendLink[] }) {
 
         <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
           <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-          <span>小提示：博主本人可在「写作台 → 友链管理」中随时新增、编辑或删除友链卡片。</span>
+          <span>小提示：在下方雪境留言板留下你的站点名称、网址、头像与一句话简介即可申请互换友链 ✨</span>
         </div>
       </section>
     </div>

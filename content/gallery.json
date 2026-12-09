@@ -1,0 +1,122 @@
+[
+  {
+    "id": "gal-frieren",
+    "title": "北境花瓣与蓝调精灵",
+    "caption": "葬送的芙莉莲 · 漫天苍月草花瓣飘落的瞬间，温柔得像冬日午后的阳光。",
+    "url": "/uploads/anime-frieren.jpg",
+    "album": "二次元插画",
+    "date": "2026-12-08",
+    "location": "北境旅途",
+    "camera": "番剧收藏",
+    "featured": true,
+    "tags": ["芙莉莲", "治愈", "苍月草"]
+  },
+  {
+    "id": "gal-violet",
+    "title": "湖面涟漪与未寄出的信",
+    "caption": "紫罗兰永恒花园 · 京都动画极致水光折射，每一帧都能当壁纸珍藏。",
+    "url": "/uploads/anime-violet.jpg",
+    "album": "二次元插画",
+    "date": "2026-12-08",
+    "location": "莱登沙夫特里希",
+    "camera": "番剧收藏",
+    "featured": true,
+    "tags": ["紫罗兰", "京阿尼", "水光"]
+  },
+  {
+    "id": "gal-wuwa-snow",
+    "title": "初雪窗边的热红茶",
+    "caption": "鸣潮 · 窗外飘雪、室内暖灯与两杯冒着热气的红茶，最爱的冬日氛围感。",
+    "url": "/uploads/game-wuwa-v2.jpg",
+    "album": "游戏巡礼",
+    "date": "2026-12-08",
+    "location": "索拉里斯 · 初雪窗边",
+    "camera": "游戏插画",
+    "featured": true,
+    "tags": ["鸣潮", "初雪", "氛围感"]
+  },
+  {
+    "id": "gal-ice-water",
+    "title": "冰晶水昼 · 蓝调光影",
+    "caption": "小破站白天主题的灵感底色，清透湛蓝的水波折射出冬日最安静的宁静。",
+    "url": "/images/ice-water-day.jpg",
+    "album": "初雪日常",
+    "date": "2026-12-08",
+    "location": "雪境观测站",
+    "camera": "站点纪念",
+    "featured": false,
+    "tags": ["蓝调", "冰晶", "主题壁纸"]
+  },
+  {
+    "id": "gal-bocchi",
+    "title": "结束乐队排练室合影",
+    "caption": "孤独摇滚！· 写代码累了就看看波奇酱和乐队全员，立刻充满元气！",
+    "url": "/uploads/anime-bocchi.jpg",
+    "album": "二次元插画",
+    "date": "2026-12-07",
+    "location": "下北泽 STARRY",
+    "camera": "番剧收藏",
+    "featured": false,
+    "tags": ["孤独摇滚", "乐队", "元气"]
+  },
+  {
+    "id": "gal-hsr",
+    "title": "星穹列车全员启程",
+    "caption": "崩坏：星穹铁道 · 愿此行，终抵群星！三月七和星宝的笑容超治愈。",
+    "url": "/uploads/game-hsr-v2.jpg",
+    "album": "游戏巡礼",
+    "date": "2026-12-08",
+    "location": "星穹列车",
+    "camera": "游戏插画",
+    "featured": false,
+    "tags": ["星穹铁道", "开拓者", "群星"]
+  },
+  {
+    "id": "gal-zzz",
+    "title": "新艾利都白发潮流档案",
+    "caption": "绝区零 · 利落的高对比蓝白视觉与潮流构图，绳匠日常营业中。",
+    "url": "/uploads/game-zzz-custom.jpg",
+    "album": "游戏巡礼",
+    "date": "2026-12-08",
+    "location": "六分街录像店",
+    "camera": "游戏插画",
+    "featured": false,
+    "tags": ["绝区零", "新艾利都", "白发"]
+  },
+  {
+    "id": "gal-wuwa-bird",
+    "title": "青羽拂风 · 苍穹剑影",
+    "caption": "鸣潮 · 灵动的蓝金飞羽与轻盈色调，和冰晶雪境的主题色意外超搭。",
+    "url": "/uploads/game-wuwa-custom.jpg",
+    "album": "游戏巡礼",
+    "date": "2026-12-08",
+    "location": "今州",
+    "camera": "游戏插画",
+    "featured": false,
+    "tags": ["鸣潮", "冰蓝", "插画"]
+  },
+  {
+    "id": "gal-entrance-cat",
+    "title": "向日葵花田里的 Maki 小猫",
+    "caption": "小破站入场水晶球的主角！蓝天白云与毛茸茸小猫治愈一切烦恼。",
+    "url": "/images/entrance-bg.jpg",
+    "album": "初雪日常",
+    "date": "2026-12-08",
+    "location": "Maki's Room",
+    "camera": "站点纪念",
+    "featured": false,
+    "tags": ["Maki Cat", "看板娘", "花田"]
+  },
+  {
+    "id": "gal-genshin",
+    "title": "提瓦特雪原与星光",
+    "caption": "原神 · 每次登上龙脊雪山听着雪原钢琴曲，心情都会瞬间平静下来。",
+    "url": "/uploads/game-genshin-custom.jpg",
+    "album": "游戏巡礼",
+    "date": "2026-12-08",
+    "location": "龙脊雪山",
+    "camera": "游戏插画",
+    "featured": false,
+    "tags": ["原神", "提瓦特", "雪山"]
+  }
+]

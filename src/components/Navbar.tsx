@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 import {
   BookOpen,
   CalendarClock,
+  Camera,
   HeartHandshake,
   Home,
   Menu,
   Moon,
+  Music2,
   Search,
   Snowflake,
   Sparkles,
@@ -25,6 +27,8 @@ const NAV_ITEMS = [
   { href: "/", label: "雪境", icon: Home },
   { href: "/posts", label: "文章", icon: BookOpen },
   { href: "/moments", label: "碎碎念", icon: Sparkles },
+  { href: "/gallery", label: "相册", icon: Camera },
+  { href: "/music", label: "音乐", icon: Music2 },
   { href: "/acg", label: "二次元", icon: Tv },
   { href: "/friends", label: "友链", icon: HeartHandshake },
   { href: "/archive", label: "归档", icon: CalendarClock },
@@ -82,7 +86,7 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-0.5 lg:flex lg:gap-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active =
@@ -93,13 +97,13 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition ${
+                  className={`flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-medium transition xl:gap-1.5 xl:px-2.5 xl:text-sm ${
                     active
                       ? "bg-sky-500/18 text-sky-700 shadow-inner dark:bg-sky-400/20 dark:text-sky-200"
                       : "text-[var(--fg-secondary)] hover:bg-white/45 hover:text-[var(--fg-primary)] dark:hover:bg-sky-300/10"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -115,8 +119,8 @@ export function Navbar() {
               className="flex items-center gap-2 rounded-xl border border-sky-300/35 bg-white/45 px-2.5 py-1.5 text-xs text-[var(--fg-secondary)] transition hover:border-sky-400/70 hover:text-[var(--fg-primary)] dark:bg-slate-900/40"
             >
               <Search className="h-3.5 w-3.5 text-sky-500" />
-              <span className="hidden sm:inline">搜索雪境...</span>
-              <kbd className="hidden rounded bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300 lg:inline">
+              <span className="hidden xl:inline">搜索雪境...</span>
+              <kbd className="hidden rounded bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300 sm:inline">
                 ⌘K
               </kbd>
             </button>
@@ -169,7 +173,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="展开导航菜单"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-[var(--fg-primary)] md:hidden dark:bg-slate-900/40"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-[var(--fg-primary)] lg:hidden dark:bg-slate-900/40"
             >
               {mobileOpen ? (
                 <X className="h-4 w-4" />
@@ -182,7 +186,7 @@ export function Navbar() {
 
         {/* Mobile Glass Drawer */}
         {mobileOpen && (
-          <div className="ice-glass-strong mt-2 rounded-2xl p-3 md:hidden">
+          <div className="ice-glass-strong mt-2 rounded-2xl p-3 lg:hidden">
             <div className="grid grid-cols-2 gap-2">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;

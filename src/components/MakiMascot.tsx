@@ -20,6 +20,12 @@ function getContextLine(pathname: string): string {
   if (pathname.startsWith("/moments")) {
     return "欢迎翻看我的日常碎碎念～悬停视频还能预览哦 🎬";
   }
+  if (pathname.startsWith("/gallery")) {
+    return "相册里每一张都是壁纸级珍藏，点开大图还能用方向键切图哦 📷✨";
+  }
+  if (pathname.startsWith("/music")) {
+    return "戴上耳机听首冬日旋律吧～切到别的页面音乐也不会中断哦 🎧❄️";
+  }
   if (pathname.startsWith("/acg")) {
     return "这里是私藏番剧和游戏手账！有同好记得去友链留言 🐾";
   }
@@ -81,6 +87,8 @@ export function MakiMascot() {
       };
       const candidates = [
         "/moments",
+        "/gallery",
+        "/music",
         "/acg",
         "/friends",
         "/archive",
