@@ -70,19 +70,17 @@ export default async function HomePage() {
   const featuredPost = posts.find((p) => p.featured) || posts[0];
   const otherPosts = posts.filter((p) => p.slug !== featuredPost?.slug);
 
-  // Build Polaroid memory photos from real moments media
-  const polaroids: PolaroidPhoto[] = [];
-  for (const m of allMoments) {
-    for (const mediaUrl of m.images || []) {
-      polaroids.push({
-        src: mediaUrl,
-        caption: m.content.slice(0, 18),
-        date: m.date.slice(0, 10),
-      });
-      if (polaroids.length >= 4) break;
-    }
-    if (polaroids.length >= 4) break;
-  }
+  // Build Polaroid memory wall: 1 frame = 1 Moment (supports multi-photo slow-reveal carousel & direct jump)
+  const polaroids: PolaroidPhoto[] = allMoments
+    .filter((m) => Array.isArray(m.images) && m.images.length > 0)
+    .slice(0, 4)
+    .map((m) => ({
+      momentId: m.id,
+      media: m.images!,
+      caption: m.content.replace(/\s+/g, " ").trim().slice(0, 22),
+      mood: m.mood,
+      date: m.date.slice(0, 10),
+    }));
 
   return (
     <div className="space-y-12">
@@ -269,7 +267,7 @@ export default async function HomePage() {
               {moments.map((m) => (
                 <Link
                   key={m.id}
-                  href="/moments"
+                  href={`/moments#moment-${m.id}`}
                   className="block rounded-2xl border border-sky-300/25 bg-white/40 p-3.5 transition hover:border-sky-400/50 hover:bg-sky-500/10 dark:bg-slate-900/35"
                 >
                   <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--fg-muted)]">

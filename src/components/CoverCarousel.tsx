@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { detectMediaKind } from "@/lib/media";
 
 interface CoverCarouselProps {
   covers: string[];
@@ -8,6 +9,7 @@ interface CoverCarouselProps {
   intervalMs?: number;
   imgClassName?: string;
   zoomable?: boolean;
+  compact?: boolean;
   /** Optional vertical offset class for indicator pills when bottom badges exist */
   indicatorPositionClass?: string;
   onActiveChange?: (src: string, index: number) => void;
@@ -27,6 +29,7 @@ export function CoverCarousel({
   intervalMs = 5000,
   imgClassName = "",
   zoomable = false,
+  compact = false,
   indicatorPositionClass = "bottom-3 right-3.5",
   onActiveChange,
 }: CoverCarouselProps) {
@@ -74,14 +77,46 @@ export function CoverCarousel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length, intervalMs, tickReset]);
 
-  if (list.length <= 1) {
+  const renderSlideMedia = (
+    src: string,
+    slideAlt: string,
+    className: string,
+    key: string,
+    isDecorative = false
+  ) => {
+    const kind = detectMediaKind(src);
+    if (kind === "video") {
+      return (
+        <video
+          key={key}
+          src={src}
+          muted
+          loop
+          autoPlay
+          playsInline
+          aria-hidden={isDecorative || undefined}
+          className={className}
+        />
+      );
+    }
     return (
       <img
-        src={list[0]}
-        alt={alt}
-        data-zoomable={zoomable ? "true" : undefined}
-        className={`h-full w-full object-cover ${imgClassName}`}
+        key={key}
+        src={src}
+        alt={isDecorative ? "" : slideAlt}
+        aria-hidden={isDecorative || undefined}
+        data-zoomable={!isDecorative && zoomable ? "true" : undefined}
+        className={className}
       />
+    );
+  };
+
+  if (list.length <= 1) {
+    return renderSlideMedia(
+      list[0],
+      alt,
+      `h-full w-full object-cover ${imgClassName}`,
+      "single"
     );
   }
 
@@ -97,26 +132,25 @@ export function CoverCarousel({
   return (
     <div className="relative h-full w-full overflow-hidden">
       {/* Previous Cover Layer: softly melts into frosted mist underneath */}
-      {hasTransitioned && (
-        <img
-          key={`prev-${prevIndex}-${transitionSeq}`}
-          src={list[prevIndex]}
-          alt=""
-          aria-hidden="true"
-          className={`cover-prev-melt pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover will-change-transform ${imgClassName}`}
-        />
-      )}
+      {hasTransitioned &&
+        renderSlideMedia(
+          list[prevIndex],
+          "",
+          `cover-prev-melt pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover will-change-transform ${imgClassName}`,
+          `prev-${prevIndex}-${transitionSeq}`,
+          true
+        )}
 
       {/* Active Cover Layer: slowly blooms / unveils into crystal clarity over 1.85s */}
-      <img
-        key={`active-${safeIndex}-${transitionSeq}`}
-        src={list[safeIndex]}
-        alt={`${alt} (${safeIndex + 1}/${list.length})`}
-        data-zoomable={zoomable ? "true" : undefined}
-        className={`absolute inset-0 z-[2] h-full w-full object-cover will-change-transform ${imgClassName} ${
+      {renderSlideMedia(
+        list[safeIndex],
+        `${alt} (${safeIndex + 1}/${list.length})`,
+        `absolute inset-0 z-[2] h-full w-full object-cover will-change-transform ${imgClassName} ${
           hasTransitioned ? revealClass : ""
-        }`}
-      />
+        }`,
+        `active-${safeIndex}-${transitionSeq}`,
+        false
+      )}
 
       {/* Luminous Signature Ice-Pink Reveal Accent (bloom halo or diagonal silk shimmer) */}
       {hasTransitioned && revealMode === "bloom" && (
@@ -149,7 +183,9 @@ export function CoverCarousel({
 
       {/* Cute Frosted Carousel Indicator Dots + Counter */}
       <div
-        className={`absolute z-10 flex items-center gap-1.5 rounded-full border border-white/35 bg-slate-950/45 px-2.5 py-1 backdrop-blur-md ${indicatorPositionClass}`}
+        className={`absolute z-10 flex items-center rounded-full border border-white/35 bg-slate-950/48 backdrop-blur-md ${
+          compact ? "gap-1 px-2 py-0.5" : "gap-1.5 px-2.5 py-1"
+        } ${indicatorPositionClass}`}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -169,16 +205,26 @@ export function CoverCarousel({
                   goToSlide(i);
                   setTickReset((n) => n + 1);
                 }}
-                className={`h-1.5 rounded-full transition-all duration-500 ${
+                className={`rounded-full transition-all duration-500 ${
+                  compact ? "h-1" : "h-1.5"
+                } ${
                   active
-                    ? "w-4 bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 shadow-[0_0_8px_rgba(125,211,252,0.85)]"
-                    : "w-1.5 bg-white/55 hover:bg-white/90"
+                    ? compact
+                      ? "w-3 bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 shadow-[0_0_6px_rgba(125,211,252,0.85)]"
+                      : "w-4 bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 shadow-[0_0_8px_rgba(125,211,252,0.85)]"
+                    : compact
+                      ? "w-1 bg-white/55 hover:bg-white/90"
+                      : "w-1.5 bg-white/55 hover:bg-white/90"
                 }`}
               />
             );
           })}
         </div>
-        <span className="ml-0.5 font-mono text-[10px] font-bold text-sky-100/90">
+        <span
+          className={`ml-0.5 font-mono font-bold text-sky-100/90 ${
+            compact ? "text-[9px]" : "text-[10px]"
+          }`}
+        >
           {safeIndex + 1}/{list.length}
         </span>
       </div>

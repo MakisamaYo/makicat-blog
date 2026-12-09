@@ -240,6 +240,31 @@ export function MomentsFeed({
     return () => observer.disconnect();
   }, [filtered]);
 
+  // Smoothly scroll to & highlight targeted moment when arriving from Polaroid wall (/moments#moment-<id>)
+  useEffect(() => {
+    const focusHashMoment = () => {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#moment-")) return;
+      const targetId = decodeURIComponent(hash.slice("#moment-".length));
+      if (!targetId) return;
+      window.setTimeout(() => {
+        const el = document.getElementById(`moment-${targetId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          setActiveId(targetId);
+          setHighlightId(targetId);
+          window.setTimeout(() => {
+            setHighlightId((prev) => (prev === targetId ? null : prev));
+          }, 2600);
+        }
+      }, 120);
+    };
+
+    focusHashMoment();
+    window.addEventListener("hashchange", focusHashMoment);
+    return () => window.removeEventListener("hashchange", focusHashMoment);
+  }, []);
+
   const hasFilters = Boolean(keyword || selectedMood || selectedTag || mediaOnly);
 
   const resetFilters = () => {

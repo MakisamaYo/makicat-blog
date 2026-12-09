@@ -16,6 +16,27 @@ interface BokehMote {
   tint: "ice" | "pearl" | "sakura";
 }
 
+interface WaterRipple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  tint: "ice" | "sakura" | "white";
+  lineWidth: number;
+}
+
+interface CursorSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  tint: "ice" | "sakura" | "white";
+}
+
 interface TwinkleStar {
   x: number;
   y: number;
@@ -37,13 +58,37 @@ interface ShootingStar {
   tint: "ice" | "sakura";
 }
 
-interface CausticSpark {
+interface FloatingNote {
   x: number;
-  yRatio: number;
-  rx: number;
-  ry: number;
+  y: number;
+  vx: number;
+  vy: number;
+  glyph: string;
+  size: number;
   phase: number;
-  speed: number;
+  alpha: number;
+  life: number;
+  maxLife: number;
+  tint: "ice" | "sakura" | "cyan";
+}
+
+interface BeatRing {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  tint: "ice" | "sakura";
+}
+
+interface PrismDiamond {
+  x: number;
+  y: number;
+  size: number;
+  vy: number;
+  phase: number;
+  spin: number;
+  tint: "ice" | "sakura" | "white";
 }
 
 function getLocalDayPhase(): DayPhase {
@@ -55,11 +100,13 @@ function getLocalDayPhase(): DayPhase {
 }
 
 const DAY_PHASE_VEIL: Record<DayPhase, string> = {
-  dawn: "from-sky-200/18 via-indigo-100/8 to-cyan-200/18",
-  day: "from-sky-100/12 via-transparent to-blue-200/18",
-  dusk: "from-pink-200/18 via-sky-100/8 to-indigo-200/20",
+  dawn: "from-sky-200/18 via-indigo-100/8 to-cyan-200/16",
+  day: "from-sky-100/10 via-transparent to-blue-200/16",
+  dusk: "from-pink-200/18 via-sky-100/8 to-indigo-200/18",
   evening: "from-sky-900/14 via-blue-950/6 to-indigo-950/20",
 };
+
+const NOTE_GLYPHS = ["♪", "♫", "♬", "✦", "♩"];
 
 export function AmbientBackdrop() {
   const { theme } = useYukiTheme();
@@ -73,6 +120,7 @@ export function AmbientBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const leftOrbRef = useRef<HTMLDivElement | null>(null);
   const rightOrbRef = useRef<HTMLDivElement | null>(null);
+  const playRimRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     isDarkRef.current = isDark;
@@ -87,7 +135,7 @@ export function AmbientBackdrop() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Listen to global BGM playback status for acoustic resonance
+  // Listen to global BGM playback status for dramatic Static vs Playing transformation
   useEffect(() => {
     const onState = (e: Event) => {
       const detail = (e as CustomEvent<{ playing?: boolean }>).detail;
@@ -100,7 +148,6 @@ export function AmbientBackdrop() {
     return () => window.removeEventListener("yukilog:bgm-state", onState);
   }, []);
 
-  // Unified Living ACG Engine: 2.5D Parallax + Pool Caustics / God Rays + Night Aurora & Shooting Stars + BGM Glow
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -126,37 +173,44 @@ export function AmbientBackdrop() {
     };
     resize();
 
-    // Depth-of-field bokeh motes (shared Day water-light & Night starlight)
-    const motes: BokehMote[] = Array.from({ length: 24 }, (_, i) => ({
+    // Shared floating depth-of-field bokeh
+    const motes: BokehMote[] = Array.from({ length: 26 }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 3 + Math.random() * 14,
-      vx: (Math.random() - 0.5) * 0.16,
-      vy: -(0.12 + Math.random() * 0.28),
-      depth: 0.4 + Math.random() * 0.9,
+      r: 4 + Math.random() * 15,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: -(0.16 + Math.random() * 0.34),
+      depth: 0.45 + Math.random() * 0.9,
       phase: Math.random() * Math.PI * 2,
-      tint: i % 5 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "pearl",
+      tint: i % 4 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "pearl",
     }));
 
-    // Daytime pool water caustic sparkles across lower pool region
-    const caustics: CausticSpark[] = Array.from({ length: 16 }, () => ({
+    // Floating crystalline prism diamonds (clear, eye-catching anime sparkle)
+    const diamonds: PrismDiamond[] = Array.from({ length: 14 }, (_, i) => ({
       x: Math.random() * width,
-      yRatio: 0.62 + Math.random() * 0.35,
-      rx: 28 + Math.random() * 64,
-      ry: 5 + Math.random() * 12,
+      y: Math.random() * height,
+      size: 5 + Math.random() * 9,
+      vy: -(0.18 + Math.random() * 0.28),
       phase: Math.random() * Math.PI * 2,
-      speed: 0.45 + Math.random() * 0.65,
+      spin: (Math.random() - 0.5) * 0.9,
+      tint: i % 3 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "white",
     }));
 
     // Nighttime 4-point anime sparkle stars
-    const stars: TwinkleStar[] = Array.from({ length: 18 }, (_, i) => ({
+    const stars: TwinkleStar[] = Array.from({ length: 28 }, (_, i) => ({
       x: Math.random() * width,
-      y: Math.random() * height * 0.55,
-      size: 2.2 + Math.random() * 4.5,
+      y: Math.random() * height * 0.62,
+      size: 2.5 + Math.random() * 5.2,
       phase: Math.random() * Math.PI * 2,
-      speed: 0.8 + Math.random() * 1.4,
+      speed: 0.9 + Math.random() * 1.6,
       tint: i % 4 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "white",
     }));
+
+    // Interactive cursor ripples & starlight dust
+    const ripples: WaterRipple[] = [];
+    const cursorSparks: CursorSpark[] = [];
+    const notes: FloatingNote[] = [];
+    const beatRings: BeatRing[] = [];
 
     const meteor: ShootingStar = {
       active: false,
@@ -164,22 +218,68 @@ export function AmbientBackdrop() {
       y: 0,
       vx: 0,
       vy: 0,
-      length: 120,
+      length: 145,
       life: 0,
       maxLife: 1,
       tint: "ice",
     };
-    let nextMeteorAt = performance.now() + 2600 + Math.random() * 3200;
+    let nextMeteorAt = performance.now() + 1800 + Math.random() * 2400;
+    let lastAmbientRippleAt = performance.now();
+    let lastNoteSpawnAt = 0;
+    let lastBeatAt = 0;
 
-    // Smooth mouse parallax targets
     let targetMx = 0;
     let targetMy = 0;
     let currMx = 0;
     let currMy = 0;
+    let lastPointerX = -999;
+    let lastPointerY = -999;
+
+    const spawnRipple = (
+      x: number,
+      y: number,
+      maxR: number,
+      tint: "ice" | "sakura" | "white",
+      lineWidth = 1.6
+    ) => {
+      if (ripples.length > 26) ripples.shift();
+      ripples.push({ x, y, r: 5, maxR, alpha: 0.68, tint, lineWidth });
+    };
 
     const onMouseMove = (e: MouseEvent) => {
-      targetMx = (e.clientX / Math.max(width, 1) - 0.5) * 2; // -1..1
-      targetMy = (e.clientY / Math.max(height, 1) - 0.5) * 2; // -1..1
+      targetMx = (e.clientX / Math.max(width, 1) - 0.5) * 2;
+      targetMy = (e.clientY / Math.max(height, 1) - 0.5) * 2;
+
+      const dist = Math.hypot(e.clientX - lastPointerX, e.clientY - lastPointerY);
+      if (dist > 34) {
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        spawnRipple(
+          e.clientX,
+          e.clientY,
+          44 + Math.random() * 28,
+          Math.random() > 0.7 ? "sakura" : "ice",
+          1.45
+        );
+        for (let k = 0; k < 2; k++) {
+          if (cursorSparks.length > 36) cursorSparks.shift();
+          cursorSparks.push({
+            x: e.clientX + (Math.random() - 0.5) * 14,
+            y: e.clientY + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 0.9,
+            vy: -(0.35 + Math.random() * 0.85),
+            size: 2.8 + Math.random() * 3.8,
+            life: 0,
+            maxLife: 34 + Math.random() * 20,
+            tint: Math.random() > 0.65 ? "sakura" : "ice",
+          });
+        }
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      spawnRipple(e.clientX, e.clientY, 105, "ice", 2.0);
+      spawnRipple(e.clientX, e.clientY, 68, "sakura", 1.4);
     };
 
     const onMouseLeave = () => {
@@ -189,10 +289,14 @@ export function AmbientBackdrop() {
 
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("mousedown", onClick, { passive: true });
     document.addEventListener("mouseleave", onMouseLeave);
 
-    const freqData = new Uint8Array(48);
+    const freqData = new Uint8Array(64);
+    const smoothedBins = new Float32Array(48);
     let smoothEnergy = 0;
+    let prevBass = 0;
+    let playBlend = 0; // 0 = Static Art Mode, 1 = Live Music MV Stage
     let rafId = 0;
 
     const drawFourPointStar = (
@@ -204,21 +308,176 @@ export function AmbientBackdrop() {
     ) => {
       const color =
         tint === "sakura"
-          ? `rgba(251, 207, 232, ${alpha})`
+          ? `rgba(251, 207, 232, ${alpha.toFixed(3)})`
           : tint === "ice"
-            ? `rgba(186, 230, 253, ${alpha})`
-            : `rgba(255, 255, 255, ${alpha})`;
+            ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
+            : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
 
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(0, -size * 1.6);
-      ctx.quadraticCurveTo(0, 0, size * 1.6, 0);
-      ctx.quadraticCurveTo(0, 0, 0, size * 1.6);
-      ctx.quadraticCurveTo(0, 0, -size * 1.6, 0);
-      ctx.quadraticCurveTo(0, 0, 0, -size * 1.6);
+      ctx.moveTo(0, -size * 1.7);
+      ctx.quadraticCurveTo(0, 0, size * 1.7, 0);
+      ctx.quadraticCurveTo(0, 0, 0, size * 1.7);
+      ctx.quadraticCurveTo(0, 0, -size * 1.7, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -size * 1.7);
       ctx.fill();
+      ctx.restore();
+    };
+
+    /**
+     * Signature Anime Celestial Astrolabe / Snow-Constellation Magic Ring
+     * - Static mode: serene slow counter-rotating crystal star-chart geometry
+     * - Playing mode: charges up into a vivid 360° real-time audio spectrum halo!
+     */
+    const drawAstrolabe = (
+      cx: number,
+      cy: number,
+      radius: number,
+      t: number,
+      dark: boolean,
+      energy: number,
+      pBlend: number
+    ) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const baseAlpha = (dark ? 0.34 : 0.38) + pBlend * 0.24;
+      const strokeIce = dark
+        ? `rgba(125, 211, 252, ${baseAlpha.toFixed(3)})`
+        : `rgba(255, 255, 255, ${(baseAlpha + 0.14).toFixed(3)})`;
+      const strokeSakura = `rgba(249, 168, 212, ${(baseAlpha * (0.65 + pBlend * 0.55)).toFixed(3)})`;
+
+      // Outer celestial ring with subtle scale pulse on music
+      const rScale = 1 + energy * 0.06 * pBlend;
+      ctx.scale(rScale, rScale);
+
+      // Ring 1: Outer solid + tick marks (slow clockwise)
+      ctx.save();
+      ctx.rotate(t * (0.08 + pBlend * 0.14));
+      ctx.strokeStyle = strokeIce;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 36 celestial degree ticks
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const len = i % 3 === 0 ? 11 : 5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * (radius - len), Math.sin(ang) * (radius - len));
+        ctx.lineTo(Math.cos(ang) * radius, Math.sin(ang) * radius);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Ring 2: Counter-rotating dashed orbit + orbiting glowing nodes
+      ctx.save();
+      ctx.rotate(-t * (0.11 + pBlend * 0.22));
+      ctx.strokeStyle = strokeSakura;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.79, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 6-pointed inscribed snow-crystal hexagram (very subtle & iconic anime magic circle)
+      ctx.strokeStyle = strokeIce;
+      ctx.lineWidth = 0.85;
+      for (let tri = 0; tri < 2; tri++) {
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2 + (tri * Math.PI) / 3;
+          const x = Math.cos(ang) * (radius * 0.72);
+          const y = Math.sin(ang) * (radius * 0.72);
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // 3 orbiting starlight nodes
+      for (let n = 0; n < 3; n++) {
+        const ang = (n / 3) * Math.PI * 2;
+        const nx = Math.cos(ang) * (radius * 0.79);
+        const ny = Math.sin(ang) * (radius * 0.79);
+        drawFourPointStar(nx, ny, 3.6 + pBlend * 2.2, 0.85, n === 0 ? "sakura" : "ice");
+      }
+      ctx.restore();
+
+      // Ring 3 (PLAYING MODE AWAKENING): 360° Radial Audio Spectrum Rays!
+      if (pBlend > 0.02) {
+        const barCount = 48;
+        ctx.save();
+        ctx.rotate(t * 0.16);
+        for (let i = 0; i < barCount; i++) {
+          const ang = (i / barCount) * Math.PI * 2;
+          const v = smoothedBins[i % smoothedBins.length];
+          const barLen = (8 + v * 58) * pBlend;
+          const r0 = radius + 6;
+          const r1 = r0 + barLen;
+          const isPink = i % 2 === 0;
+          ctx.strokeStyle = isPink
+            ? `rgba(244, 114, 182, ${(0.45 + v * 0.45) * pBlend})`
+            : `rgba(56, 189, 248, ${(0.5 + v * 0.45) * pBlend})`;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    };
+
+    /**
+     * Static Creative Layer: Subtle Anime Cinema Viewfinder Brackets at Viewport Corners
+     */
+    const drawAnimeViewfinder = (dark: boolean, pBlend: number) => {
+      const pad = 22;
+      const len = 24;
+      const alpha = (dark ? 0.34 : 0.44) * (1 - pBlend * 0.35);
+      if (alpha <= 0.03) return;
+
+      ctx.save();
+      ctx.strokeStyle = dark
+        ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
+        : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = "round";
+
+      // 4 L-shaped corners
+      const corners = [
+        [pad, pad, 1, 1],
+        [width - pad, pad, -1, 1],
+        [pad, height - pad, 1, -1],
+        [width - pad, height - pad, -1, -1],
+      ];
+      for (const [x, y, dx, dy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(x + dx * len, y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + dy * len);
+        ctx.stroke();
+      }
+
+      // Tiny poetic status caption at bottom-left corner
+      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = dark
+        ? `rgba(186, 230, 253, ${(alpha * 0.9).toFixed(3)})`
+        : `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`;
+      ctx.fillText(
+        pBlend > 0.35 ? "REC ● ACOUSTIC STAGE · LIVE" : "SNOWFIELD · 2.5D FRAME",
+        pad + 8,
+        height - pad - 8
+      );
       ctx.restore();
     };
 
@@ -230,80 +489,159 @@ export function AmbientBackdrop() {
 
       const t = now * 0.001;
       const dark = isDarkRef.current;
+      const isPlaying = bgmPlayingRef.current;
 
-      // 1) Read real BGM Web Audio energy smoothly (zero React re-renders)
+      // Smoothly transition between Static Art Mode (0) and Live Music Stage (1)
+      const targetBlend = isPlaying ? 1 : 0;
+      playBlend += (targetBlend - playBlend) * 0.05;
+
+      // 1) Read Real Web Audio Spectrum (or musical wave synthesis when synth BGM plays)
       let rawEnergy = 0;
-      if (bgmPlayingRef.current) {
-        const analyser = window.__yukilogAudio?.getAnalyser?.() || null;
-        if (analyser) {
-          analyser.getByteFrequencyData(freqData);
-          let sum = 0;
-          for (let i = 1; i <= 18; i++) sum += freqData[i];
-          rawEnergy = Math.min(1, sum / (18 * 195));
-        }
-        // Fallback subtle gentle pulse for synth tracks when analyser has low energy
-        if (rawEnergy < 0.05) {
-          rawEnergy = 0.16 + 0.1 * Math.sin(t * 2.1);
+      let bassAvg = 0;
+      const analyser = isPlaying ? window.__yukilogAudio?.getAnalyser?.() || null : null;
+      let hasRealSignal = false;
+
+      if (analyser) {
+        analyser.getByteFrequencyData(freqData);
+        for (let k = 1; k < 28; k++) {
+          if (freqData[k] > 4) {
+            hasRealSignal = true;
+            break;
+          }
         }
       }
-      smoothEnergy += (rawEnergy - smoothEnergy) * 0.08;
 
-      // 2) Smooth 2.5D Ken Burns Cinema Breathing + Damped Mouse Parallax
-      currMx += (targetMx - currMx) * 0.045;
-      currMy += (targetMy - currMy) * 0.045;
+      if (isPlaying) {
+        for (let i = 0; i < smoothedBins.length; i++) {
+          let targetVal = 0;
+          if (hasRealSignal) {
+            const idx = Math.min(56, Math.floor(i * 1.1) + 1);
+            targetVal = Math.pow(freqData[idx] / 255, 0.85);
+          } else {
+            // Musical harmonic wave for built-in Web Audio synth tracks
+            targetVal =
+              0.24 +
+              0.24 * Math.abs(Math.sin(t * 2.6 + i * 0.24)) +
+              0.16 * Math.abs(Math.cos(t * 4.1 - i * 0.17));
+          }
+          smoothedBins[i] += (targetVal - smoothedBins[i]) * 0.22;
+        }
+        let sum = 0;
+        for (let i = 0; i < 16; i++) sum += smoothedBins[i];
+        rawEnergy = Math.min(1, sum / 11);
+        bassAvg = (smoothedBins[0] + smoothedBins[1] + smoothedBins[2] + smoothedBins[3]) / 4;
+
+        // Beat detection -> trigger expanding sonic crystal halo ring!
+        const bassDelta = bassAvg - prevBass;
+        if (
+          (bassDelta > 0.095 || (bassAvg > 0.56 && now - lastBeatAt > 680)) &&
+          now - lastBeatAt > 420
+        ) {
+          lastBeatAt = now;
+          if (beatRings.length > 8) beatRings.shift();
+          beatRings.push({
+            x: width * (0.2 + Math.random() * 0.6),
+            y: height * (0.28 + Math.random() * 0.44),
+            r: 22,
+            maxR: Math.min(width, height) * (0.34 + Math.random() * 0.2),
+            alpha: 0.56,
+            tint: Math.random() > 0.45 ? "sakura" : "ice",
+          });
+        }
+        prevBass = bassAvg;
+
+        // Spawn glowing musical notes drifting up from the bottom soundwave curtain
+        const noteInterval = Math.max(240, 620 - rawEnergy * 340);
+        if (now - lastNoteSpawnAt > noteInterval && notes.length < 22) {
+          lastNoteSpawnAt = now;
+          notes.push({
+            x: width * (0.06 + Math.random() * 0.88),
+            y: height - 18,
+            vx: (Math.random() - 0.5) * 0.5,
+            vy: -(0.95 + Math.random() * 1.15 + rawEnergy * 0.7),
+            glyph: NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)],
+            size: 16 + Math.random() * 14,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.85,
+            life: 0,
+            maxLife: 170 + Math.random() * 90,
+            tint:
+              Math.random() > 0.5
+                ? "sakura"
+                : Math.random() > 0.5
+                  ? "cyan"
+                  : "ice",
+          });
+        }
+      } else {
+        for (let i = 0; i < smoothedBins.length; i++) {
+          smoothedBins[i] *= 0.88;
+        }
+        prevBass *= 0.9;
+      }
+
+      smoothEnergy += (rawEnergy - smoothEnergy) * 0.1;
+
+      // 2) Smooth 2.5D Ken Burns Breathing + Mouse Parallax
+      currMx += (targetMx - currMx) * 0.055;
+      currMy += (targetMy - currMy) * 0.055;
 
       const stage = stageRef.current;
       if (stage) {
         const breathScale =
-          1.055 + Math.sin(t * 0.22) * 0.016 + smoothEnergy * 0.012;
-        const driftX = -currMx * 13 + Math.sin(t * 0.17) * 3.5;
-        const driftY = -currMy * 8.5 + Math.cos(t * 0.15) * 2.5;
+          1.055 + Math.sin(t * 0.24) * 0.016 + smoothEnergy * 0.022 * playBlend;
+        const driftX = -currMx * 16 + Math.sin(t * 0.19) * 4;
+        const driftY = -currMy * 10 + Math.cos(t * 0.16) * 3;
         stage.style.transform = `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${breathScale.toFixed(4)})`;
       }
 
-      // 3) Modulate luminous glassmorphism edge orbs with BGM energy
+      // 3) Modulate Luminous Edge Orbs & Music MV Perimeter Backlight
       if (leftOrbRef.current) {
-        const leftScale = 1 + smoothEnergy * 0.22 + Math.sin(t * 0.35) * 0.04;
-        const leftAlpha = (dark ? 0.55 : 0.45) + smoothEnergy * 0.42;
-        leftOrbRef.current.style.transform = `translate3d(${(-currMx * 18).toFixed(1)}px, ${(-currMy * 12).toFixed(1)}px, 0) scale(${leftScale.toFixed(3)})`;
-        leftOrbRef.current.style.opacity = leftAlpha.toFixed(3);
+        const sc = 1 + smoothEnergy * 0.34 * playBlend + Math.sin(t * 0.4) * 0.05;
+        const op = (dark ? 0.55 : 0.48) + playBlend * (0.28 + smoothEnergy * 0.25);
+        leftOrbRef.current.style.transform = `translate3d(${(-currMx * 22).toFixed(1)}px, ${(-currMy * 14).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+        leftOrbRef.current.style.opacity = Math.min(1, op).toFixed(3);
       }
       if (rightOrbRef.current) {
-        const rightScale = 1 + smoothEnergy * 0.25 + Math.cos(t * 0.31) * 0.04;
-        const rightAlpha = (dark ? 0.52 : 0.42) + smoothEnergy * 0.44;
-        rightOrbRef.current.style.transform = `translate3d(${(currMx * 16).toFixed(1)}px, ${(currMy * 10).toFixed(1)}px, 0) scale(${rightScale.toFixed(3)})`;
-        rightOrbRef.current.style.opacity = rightAlpha.toFixed(3);
+        const sc = 1 + smoothEnergy * 0.38 * playBlend + Math.cos(t * 0.36) * 0.05;
+        const op = (dark ? 0.52 : 0.46) + playBlend * (0.3 + smoothEnergy * 0.25);
+        rightOrbRef.current.style.transform = `translate3d(${(currMx * 20).toFixed(1)}px, ${(currMy * 12).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+        rightOrbRef.current.style.opacity = Math.min(1, op).toFixed(3);
+      }
+      if (playRimRef.current) {
+        playRimRef.current.style.opacity = (
+          playBlend * (0.55 + smoothEnergy * 0.45)
+        ).toFixed(3);
       }
 
-      // 4) Draw Living ACG Atmospheric Canvas
+      // 4) Draw Unified Creative Canvas
       ctx.clearRect(0, 0, width, height);
 
+      // ===== A. DAY vs NIGHT SCENE ATMOSPHERE =====
       if (!dark) {
-        // ===== DAYTIME: Kyoto Animation Pool Caustics + Sunlit Window God Rays =====
-
-        // A. Sunlit Pool Window Volumetric God Rays (slanting from upper-right windows)
+        // Vivid Sunlit Pool Window God Rays (clearly visible diagonal volumetric shafts)
         ctx.save();
         ctx.globalCompositeOperation = "screen";
         const rays = [
-          { xRatio: 0.62, topW: 85, botW: 260, phase: 0.0 },
-          { xRatio: 0.77, topW: 115, botW: 310, phase: 1.7 },
-          { xRatio: 0.91, topW: 95, botW: 250, phase: 3.1 },
-          { xRatio: 0.46, topW: 65, botW: 200, phase: 4.5 },
+          { xRatio: 0.58, topW: 95, botW: 290, phase: 0.0 },
+          { xRatio: 0.74, topW: 130, botW: 340, phase: 1.6 },
+          { xRatio: 0.9, topW: 110, botW: 280, phase: 3.2 },
+          { xRatio: 0.38, topW: 75, botW: 220, phase: 4.7 },
         ];
         for (const ray of rays) {
-          const sway = Math.sin(t * 0.42 + ray.phase) * 28;
-          const xTop = width * ray.xRatio + sway - currMx * 16;
-          const xBot = xTop - height * 0.46;
+          const sway = Math.sin(t * 0.45 + ray.phase) * 32;
+          const xTop = width * ray.xRatio + sway - currMx * 20;
+          const xBot = xTop - height * 0.48;
           const rayAlpha =
-            0.055 +
-            0.032 * Math.sin(t * 0.65 + ray.phase) +
-            smoothEnergy * 0.065;
+            0.11 +
+            0.055 * Math.sin(t * 0.72 + ray.phase) +
+            smoothEnergy * 0.1 * playBlend;
 
-          const grad = ctx.createLinearGradient(xTop, 0, xBot, height * 0.92);
-          grad.addColorStop(0, `rgba(232, 249, 255, ${rayAlpha.toFixed(3)})`);
+          const grad = ctx.createLinearGradient(xTop, 0, xBot, height * 0.95);
+          grad.addColorStop(0, `rgba(240, 251, 255, ${rayAlpha.toFixed(3)})`);
           grad.addColorStop(
-            0.45,
-            `rgba(186, 234, 255, ${(rayAlpha * 0.72).toFixed(3)})`
+            0.5,
+            `rgba(186, 234, 255, ${(rayAlpha * 0.75).toFixed(3)})`
           );
           grad.addColorStop(1, "rgba(186, 234, 255, 0)");
 
@@ -311,123 +649,99 @@ export function AmbientBackdrop() {
           ctx.beginPath();
           ctx.moveTo(xTop - ray.topW * 0.5, -20);
           ctx.lineTo(xTop + ray.topW * 0.5, -20);
-          ctx.lineTo(xBot + ray.botW * 0.5, height * 0.95);
-          ctx.lineTo(xBot - ray.botW * 0.5, height * 0.95);
+          ctx.lineTo(xBot + ray.botW * 0.5, height);
+          ctx.lineTo(xBot - ray.botW * 0.5, height);
           ctx.closePath();
           ctx.fill();
         }
-        ctx.restore();
 
-        // B. Undulating Pool Water Caustics (lower 42% matching pool surface)
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        const waterTop = height * 0.58;
-        const speedBoost = 1 + smoothEnergy * 0.85;
-
-        // Soft undulating caustic ribbons
+        // Crisp Pool Water Caustic Ripples across lower pool region
+        const waterTop = height * 0.6;
+        const waveSpeed = 1 + smoothEnergy * 1.1 * playBlend;
         for (let w = 0; w < 5; w++) {
           const baseY = waterTop + (height - waterTop) * (0.14 + w * 0.19);
           const ribbonAlpha =
-            (0.055 + w * 0.012 + smoothEnergy * 0.05) *
-            (0.8 + 0.2 * Math.sin(t * 0.9 + w));
-          ctx.strokeStyle = `rgba(204, 244, 255, ${ribbonAlpha.toFixed(3)})`;
-          ctx.lineWidth = 1.6 + w * 0.45;
+            (0.12 + w * 0.02 + smoothEnergy * 0.1 * playBlend) *
+            (0.8 + 0.2 * Math.sin(t * 1.1 + w));
+          ctx.strokeStyle = `rgba(224, 248, 255, ${ribbonAlpha.toFixed(3)})`;
+          ctx.lineWidth = 2.0 + w * 0.45;
           ctx.beginPath();
-          for (let x = -20; x <= width + 20; x += 36) {
+          for (let x = -20; x <= width + 20; x += 32) {
             const wave =
-              Math.sin(x * 0.0075 + t * 0.95 * speedBoost + w * 1.4) * 9 +
-              Math.cos(x * 0.014 - t * 0.7 * speedBoost + w) * 5;
+              Math.sin(x * 0.008 + t * 1.1 * waveSpeed + w * 1.3) * 10 +
+              Math.cos(x * 0.015 - t * 0.8 * waveSpeed + w) * 5;
             const y = baseY + wave;
             if (x === -20) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
           ctx.stroke();
         }
-
-        // Shimmering water-light caustic ellipses
-        for (const c of caustics) {
-          const pulse = 0.5 + 0.5 * Math.sin(t * c.speed * speedBoost + c.phase);
-          const cx =
-            ((c.x + Math.sin(t * 0.35 + c.phase) * 34 - currMx * 20) %
-              (width + 120) +
-              (width + 120)) %
-              (width + 120) -
-            60;
-          const cy = height * c.yRatio + Math.cos(t * 0.6 + c.phase) * 6;
-          const rx = c.rx * (0.85 + pulse * 0.3);
-          const ry = c.ry * (0.85 + pulse * 0.25);
-          const alpha = (0.045 + pulse * 0.075 + smoothEnergy * 0.055) * 0.95;
-
-          const cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
-          cg.addColorStop(0, `rgba(230, 250, 255, ${alpha.toFixed(3)})`);
-          cg.addColorStop(0.55, `rgba(125, 211, 252, ${(alpha * 0.45).toFixed(3)})`);
-          cg.addColorStop(1, "rgba(125, 211, 252, 0)");
-
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.scale(1, ry / rx);
-          ctx.fillStyle = cg;
-          ctx.beginPath();
-          ctx.arc(0, 0, rx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
         ctx.restore();
-      } else {
-        // ===== NIGHTTIME: Flowing Aurora Silk + Anime Twinkle Stars + Shooting Stars =====
 
-        // A. Flowing Glacial & Sakura Aurora Silk Ribbons
+        // Occasional organic water-drop ripple in the pool area even while idle!
+        if (now - lastAmbientRippleAt > 2400 && !isPlaying) {
+          lastAmbientRippleAt = now;
+          spawnRipple(
+            width * (0.12 + Math.random() * 0.76),
+            height * (0.68 + Math.random() * 0.26),
+            76 + Math.random() * 44,
+            "white",
+            1.4
+          );
+        }
+      } else {
+        // NIGHT: Vivid Flowing Glacial-Cyan & Sakura Aurora Silk Ribbons
         ctx.save();
         ctx.globalCompositeOperation = "screen";
         const curtains = [
           {
-            baseY: height * 0.22,
-            amp: 42,
-            h: 170,
+            baseY: height * 0.18,
+            amp: 48,
+            h: 195,
             c1: "56, 189, 248",
             c2: "129, 140, 248",
             phase: 0,
           },
           {
-            baseY: height * 0.32,
-            amp: 34,
-            h: 140,
+            baseY: height * 0.29,
+            amp: 38,
+            h: 165,
             c1: "244, 114, 182",
-            c2: "96, 165, 250",
-            phase: 2.3,
+            c2: "56, 189, 248",
+            phase: 2.1,
           },
         ];
 
         for (const cur of curtains) {
-          const alpha = 0.075 + smoothEnergy * 0.095;
+          const alpha = 0.14 + smoothEnergy * 0.16 * playBlend;
           const grad = ctx.createLinearGradient(
             0,
-            cur.baseY - cur.h * 0.6,
+            cur.baseY - cur.h * 0.5,
             width,
             cur.baseY + cur.h * 0.7
           );
           grad.addColorStop(0, `rgba(${cur.c1}, 0)`);
-          grad.addColorStop(0.32, `rgba(${cur.c1}, ${alpha.toFixed(3)})`);
-          grad.addColorStop(0.68, `rgba(${cur.c2}, ${(alpha * 0.9).toFixed(3)})`);
+          grad.addColorStop(0.3, `rgba(${cur.c1}, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.7, `rgba(${cur.c2}, ${(alpha * 0.92).toFixed(3)})`);
           grad.addColorStop(1, `rgba(${cur.c2}, 0)`);
 
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(0, cur.baseY);
-          for (let x = 0; x <= width; x += 48) {
+          for (let x = 0; x <= width; x += 42) {
             const y =
               cur.baseY +
-              Math.sin(x * 0.0038 + t * 0.42 + cur.phase) * cur.amp +
-              Math.cos(x * 0.008 - t * 0.28 + cur.phase) * 16 -
-              currMy * 10;
+              Math.sin(x * 0.004 + t * 0.52 + cur.phase) * cur.amp +
+              Math.cos(x * 0.0085 - t * 0.34 + cur.phase) * 18 -
+              currMy * 12;
             ctx.lineTo(x, y);
           }
-          for (let x = width; x >= 0; x -= 48) {
+          for (let x = width; x >= 0; x -= 42) {
             const y =
               cur.baseY +
               cur.h +
-              Math.sin(x * 0.0034 + t * 0.36 + cur.phase + 1) * (cur.amp * 0.75) -
-              currMy * 6;
+              Math.sin(x * 0.0036 + t * 0.44 + cur.phase + 1) * (cur.amp * 0.75) -
+              currMy * 7;
             ctx.lineTo(x, y);
           }
           ctx.closePath();
@@ -435,33 +749,33 @@ export function AmbientBackdrop() {
         }
         ctx.restore();
 
-        // B. Anime 4-Point Sparkle Stars
+        // Crisp Twinkling Anime 4-Point Stars
         for (const s of stars) {
           const twinkle =
-            0.22 +
-            0.78 * Math.pow(0.5 + 0.5 * Math.sin(t * s.speed + s.phase), 2);
-          const alpha = twinkle * (0.55 + smoothEnergy * 0.35);
+            0.25 +
+            0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * s.speed + s.phase), 2);
+          const alpha = twinkle * (0.72 + smoothEnergy * 0.28 * playBlend);
           drawFourPointStar(
-            s.x - currMx * 8,
-            s.y - currMy * 5,
-            s.size * (0.85 + smoothEnergy * 0.25),
+            s.x - currMx * 10,
+            s.y - currMy * 6,
+            s.size * (0.9 + smoothEnergy * 0.3 * playBlend),
             alpha,
             s.tint
           );
         }
 
-        // C. Occasional Shooting Star (ice-blue / sakura-pink streak)
+        // Bright Shooting Stars (ice-blue / sakura-pink)
         if (!meteor.active && now >= nextMeteorAt) {
           meteor.active = true;
           meteor.x = width * (0.28 + Math.random() * 0.68);
-          meteor.y = height * (0.04 + Math.random() * 0.22);
-          const speed = 11 + Math.random() * 5;
+          meteor.y = height * (0.04 + Math.random() * 0.24);
+          const speed = 13 + Math.random() * 5;
           meteor.vx = -speed * 1.15;
           meteor.vy = speed * 0.55;
-          meteor.length = 110 + Math.random() * 75;
+          meteor.length = 140 + Math.random() * 90;
           meteor.life = 0;
           meteor.maxLife = 34 + Math.random() * 18;
-          meteor.tint = Math.random() > 0.38 ? "ice" : "sakura";
+          meteor.tint = Math.random() > 0.42 ? "ice" : "sakura";
         }
 
         if (meteor.active) {
@@ -470,49 +784,264 @@ export function AmbientBackdrop() {
           meteor.life += 1;
 
           const p = meteor.life / meteor.maxLife;
-          const alpha = Math.sin(p * Math.PI) * 0.85;
+          const alpha = Math.sin(p * Math.PI) * 0.95;
           const norm = Math.hypot(meteor.vx, meteor.vy) || 1;
           const tailX = meteor.x - (meteor.vx / norm) * meteor.length;
           const tailY = meteor.y - (meteor.vy / norm) * meteor.length;
 
           const mg = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
           if (meteor.tint === "sakura") {
-            mg.addColorStop(0, `rgba(255, 240, 248, ${alpha.toFixed(3)})`);
-            mg.addColorStop(0.35, `rgba(244, 114, 182, ${(alpha * 0.65).toFixed(3)})`);
+            mg.addColorStop(0, `rgba(255, 245, 250, ${alpha.toFixed(3)})`);
+            mg.addColorStop(0.35, `rgba(244, 114, 182, ${(alpha * 0.8).toFixed(3)})`);
             mg.addColorStop(1, "rgba(244, 114, 182, 0)");
           } else {
-            mg.addColorStop(0, `rgba(240, 250, 255, ${alpha.toFixed(3)})`);
-            mg.addColorStop(0.35, `rgba(125, 211, 252, ${(alpha * 0.65).toFixed(3)})`);
+            mg.addColorStop(0, `rgba(245, 252, 255, ${alpha.toFixed(3)})`);
+            mg.addColorStop(0.35, `rgba(125, 211, 252, ${(alpha * 0.8).toFixed(3)})`);
             mg.addColorStop(1, "rgba(56, 189, 248, 0)");
           }
 
           ctx.save();
           ctx.strokeStyle = mg;
-          ctx.lineWidth = 2.1;
+          ctx.lineWidth = 2.6;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(meteor.x, meteor.y);
           ctx.lineTo(tailX, tailY);
           ctx.stroke();
-          drawFourPointStar(meteor.x, meteor.y, 3.2, alpha, meteor.tint);
+          drawFourPointStar(meteor.x, meteor.y, 4.4, alpha, meteor.tint);
           ctx.restore();
 
           if (meteor.life >= meteor.maxLife) {
             meteor.active = false;
-            const interval = bgmPlayingRef.current
-              ? 2800 + Math.random() * 2600
-              : 4200 + Math.random() * 3800;
-            nextMeteorAt = now + interval;
+            nextMeteorAt =
+              now +
+              (isPlaying
+                ? 2200 + Math.random() * 2000
+                : 3400 + Math.random() * 3200);
           }
         }
       }
 
-      // 5) Shared Depth-of-Field Floating Bokeh Light Motes (adds dreamy ACG depth)
+      // ===== B. SIGNATURE ANIME CELESTIAL ASTROLABES (Static Star-Chart -> Playing 360° Spectrum Halo!) =====
+      const mainR = Math.min(width, height) * 0.21;
+      drawAstrolabe(
+        width * 0.86 - currMx * 24,
+        height * 0.24 - currMy * 16,
+        mainR,
+        t,
+        dark,
+        smoothEnergy,
+        playBlend
+      );
+      drawAstrolabe(
+        width * 0.11 - currMx * 18,
+        height * 0.78 - currMy * 12,
+        mainR * 0.68,
+        -t * 0.85,
+        dark,
+        smoothEnergy,
+        playBlend
+      );
+
+      // ===== C. FLOATING CRYSTALLINE PRISM DIAMONDS (Always clearly visible) =====
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (const d of diamonds) {
+        d.y += d.vy * (1 + smoothEnergy * 1.1 * playBlend);
+        d.phase += 0.025;
+        if (d.y < -25) {
+          d.y = height + 25;
+          d.x = Math.random() * width;
+        }
+        const px = d.x + Math.sin(t * 0.7 + d.phase) * 14 - currMx * 20;
+        const py = d.y - currMy * 14;
+        const shimmer = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + d.phase));
+        const alpha = (dark ? 0.45 : 0.55) * shimmer + smoothEnergy * 0.25 * playBlend;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(t * d.spin + d.phase);
+        ctx.fillStyle =
+          d.tint === "sakura"
+            ? `rgba(249, 168, 212, ${alpha.toFixed(3)})`
+            : d.tint === "ice"
+              ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
+              : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -d.size);
+        ctx.lineTo(d.size * 0.58, 0);
+        ctx.lineTo(0, d.size);
+        ctx.lineTo(-d.size * 0.58, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // ===== D. PLAYING MODE EXCLUSIVE: LIQUID PRISMATIC SOUNDWAVE CURTAIN + BEAT RINGS + FLOATING MUSICAL NOTES =====
+      if (playBlend > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+
+        // 1) Full-Width Bottom Liquid Soundwave Silk Ribbons (3 layers: Ice-Blue, Cyan, Sakura-Pink)
+        const waveConfigs = [
+          {
+            cTop: "56, 189, 248",
+            cStroke: "186, 230, 253",
+            amp: 92,
+            phase: 0,
+            alpha: 0.34,
+          },
+          {
+            cTop: "244, 114, 182",
+            cStroke: "251, 207, 232",
+            amp: 72,
+            phase: 1.8,
+            alpha: 0.28,
+          },
+          {
+            cTop: "103, 232, 249",
+            cStroke: "224, 249, 255",
+            amp: 52,
+            phase: 3.4,
+            alpha: 0.3,
+          },
+        ];
+
+        for (const wc of waveConfigs) {
+          const pts = 40;
+          const grad = ctx.createLinearGradient(0, height - 165, 0, height);
+          grad.addColorStop(0, `rgba(${wc.cTop}, ${(wc.alpha * playBlend).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${wc.cTop}, 0.02)`);
+
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = `rgba(${wc.cStroke}, ${(0.72 * playBlend).toFixed(3)})`;
+          ctx.lineWidth = 2.0;
+
+          ctx.beginPath();
+          ctx.moveTo(0, height);
+          for (let i = 0; i <= pts; i++) {
+            const x = (i / pts) * width;
+            // Symmetric mirror around center for pleasing balanced waveform
+            const symIdx = Math.floor(
+              (Math.abs(i - pts / 2) / (pts / 2)) * (smoothedBins.length - 1)
+            );
+            const binVal = smoothedBins[symIdx] || 0;
+            const waveH =
+              (16 +
+                binVal * wc.amp +
+                Math.sin(i * 0.45 + t * 3.2 + wc.phase) * 10 * (0.4 + smoothEnergy)) *
+              playBlend;
+            const y = height - waveH;
+            if (i === 0) ctx.lineTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineTo(width, height);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 2) Beat-Triggered Expanding Sonic Crystal Halo Rings
+        for (let i = beatRings.length - 1; i >= 0; i--) {
+          const br = beatRings[i];
+          br.r += 4.2 + smoothEnergy * 3.5;
+          br.alpha *= 0.962;
+          if (br.r >= br.maxR || br.alpha < 0.02) {
+            beatRings.splice(i, 1);
+            continue;
+          }
+          const rgb = br.tint === "sakura" ? "244, 114, 182" : "56, 189, 248";
+          ctx.strokeStyle = `rgba(${rgb}, ${(br.alpha * playBlend).toFixed(3)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(br.x, br.y, br.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(br.alpha * 0.55 * playBlend).toFixed(3)})`;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.arc(br.x, br.y, br.r * 0.88, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 3) Glowing Floating Musical Notes (♪ ♫ ♬ ✦) rising gracefully
+        for (let i = notes.length - 1; i >= 0; i--) {
+          const n = notes[i];
+          n.life += 1;
+          n.y += n.vy;
+          n.x += n.vx + Math.sin(t * 2.2 + n.phase) * 0.85;
+          if (n.life >= n.maxLife || n.y < -40) {
+            notes.splice(i, 1);
+            continue;
+          }
+          const env = Math.sin((n.life / n.maxLife) * Math.PI);
+          const a = env * n.alpha * playBlend;
+          const color =
+            n.tint === "sakura"
+              ? `rgba(251, 207, 232, ${a.toFixed(3)})`
+              : n.tint === "cyan"
+                ? `rgba(165, 243, 252, ${a.toFixed(3)})`
+                : `rgba(186, 230, 253, ${a.toFixed(3)})`;
+
+          ctx.save();
+          ctx.font = `700 ${(n.size * (0.95 + smoothEnergy * 0.25)).toFixed(1)}px system-ui, sans-serif`;
+          ctx.shadowColor =
+            n.tint === "sakura"
+              ? "rgba(244, 114, 182, 0.85)"
+              : "rgba(56, 189, 248, 0.85)";
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = color;
+          ctx.fillText(n.glyph, n.x, n.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // ===== E. INTERACTIVE CURSOR WATER RIPPLES & 4-POINT STARLIGHT TRAIL =====
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.65;
+        rp.alpha *= 0.952;
+        if (rp.r >= rp.maxR || rp.alpha < 0.02) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        const rgb =
+          rp.tint === "sakura"
+            ? "249, 168, 212"
+            : rp.tint === "white"
+              ? "255, 255, 255"
+              : "125, 211, 252";
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, ${rp.alpha.toFixed(3)})`;
+        ctx.lineWidth = rp.lineWidth;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = cursorSparks.length - 1; i >= 0; i--) {
+        const sp = cursorSparks[i];
+        sp.life += 1;
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        if (sp.life >= sp.maxLife) {
+          cursorSparks.splice(i, 1);
+          continue;
+        }
+        const a = (1 - sp.life / sp.maxLife) * 0.88;
+        drawFourPointStar(sp.x, sp.y, sp.size, a, sp.tint);
+      }
+
+      // ===== F. SHARED DEPTH-OF-FIELD BOKEH ORBS =====
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       for (const m of motes) {
-        m.x += m.vx + Math.sin(t * 0.55 + m.phase) * 0.14;
-        m.y += m.vy * (1 + smoothEnergy * 0.7);
+        m.x += m.vx + Math.sin(t * 0.6 + m.phase) * 0.18;
+        m.y += m.vy * (1 + smoothEnergy * 0.9 * playBlend);
         if (m.y < -30) {
           m.y = height + 30;
           m.x = Math.random() * width;
@@ -520,11 +1049,12 @@ export function AmbientBackdrop() {
         if (m.x < -30) m.x = width + 30;
         if (m.x > width + 30) m.x = -30;
 
-        const px = m.x - currMx * 26 * m.depth;
+        const px = m.x - currMx * 28 * m.depth;
         const py = m.y - currMy * 18 * m.depth;
-        const pulse = 0.55 + 0.45 * Math.sin(t * 1.15 + m.phase);
-        const radius = m.r * (0.9 + smoothEnergy * 0.35);
-        const baseAlpha = (dark ? 0.22 : 0.28) * pulse + smoothEnergy * 0.16;
+        const pulse = 0.55 + 0.45 * Math.sin(t * 1.2 + m.phase);
+        const radius = m.r * (0.95 + smoothEnergy * 0.45 * playBlend);
+        const baseAlpha =
+          (dark ? 0.3 : 0.36) * pulse + smoothEnergy * 0.22 * playBlend;
 
         const rgb =
           m.tint === "sakura"
@@ -534,10 +1064,10 @@ export function AmbientBackdrop() {
               : "240, 249, 255";
 
         const bg = ctx.createRadialGradient(px, py, 0, px, py, radius);
-        bg.addColorStop(0, `rgba(${rgb}, ${Math.min(0.65, baseAlpha).toFixed(3)})`);
+        bg.addColorStop(0, `rgba(${rgb}, ${Math.min(0.75, baseAlpha).toFixed(3)})`);
         bg.addColorStop(
           0.45,
-          `rgba(${rgb}, ${(Math.min(0.65, baseAlpha) * 0.36).toFixed(3)})`
+          `rgba(${rgb}, ${(Math.min(0.75, baseAlpha) * 0.42).toFixed(3)})`
         );
         bg.addColorStop(1, `rgba(${rgb}, 0)`);
 
@@ -548,6 +1078,9 @@ export function AmbientBackdrop() {
       }
       ctx.restore();
 
+      // ===== G. ANIME VIEWFINDER FRAME BRACKETS =====
+      drawAnimeViewfinder(dark, playBlend);
+
       rafId = window.requestAnimationFrame(render);
     };
 
@@ -557,6 +1090,7 @@ export function AmbientBackdrop() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mousedown", onClick);
       document.removeEventListener("mouseleave", onMouseLeave);
     };
   }, []);
@@ -589,27 +1123,35 @@ export function AmbientBackdrop() {
         />
       </div>
 
-      {/* Real-Time Living ACG Canvas (Pool Caustics + God Rays + Night Aurora & Shooting Stars + Bokeh) */}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 h-full w-full"
-      />
+      {/* Creative Living ACG Canvas: Static Astrolabe + Water Ripples -> Playing Soundwave Curtain + Notes + Beat Halos */}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-      {/* BGM-Resonant Luminous Prismatic Orbs */}
+      {/* Luminous Prismatic Orbs */}
       <div
         ref={leftOrbRef}
-        className="absolute -left-24 -top-24 h-[34rem] w-[34rem] rounded-full bg-sky-300/24 blur-[115px] transition-colors duration-700 will-change-transform dark:bg-indigo-500/28"
+        className="absolute -left-24 -top-24 h-[34rem] w-[34rem] rounded-full bg-sky-300/28 blur-[110px] transition-colors duration-700 will-change-transform dark:bg-indigo-500/32"
       />
       <div
         ref={rightOrbRef}
-        className="absolute -right-20 top-1/4 h-[30rem] w-[30rem] rounded-full bg-pink-300/18 blur-[125px] transition-colors duration-700 will-change-transform dark:bg-sky-400/24"
+        className="absolute -right-20 top-1/4 h-[30rem] w-[30rem] rounded-full bg-pink-300/24 blur-[120px] transition-colors duration-700 will-change-transform dark:bg-sky-400/28"
+      />
+
+      {/* Playing-Mode Exclusive MV Edge Aura Frame (fades in smoothly when music starts) */}
+      <div
+        ref={playRimRef}
+        style={{
+          opacity: 0,
+          boxShadow:
+            "inset 0 0 90px rgba(56, 189, 248, 0.34), inset 0 0 150px rgba(244, 114, 182, 0.24)",
+        }}
+        className="absolute inset-0 transition-opacity duration-300"
       />
 
       {/* Galgame Time-of-Day Glaze (Day) / Tranquil Starlit Depth Veil (Night) */}
       <div
         className={`absolute inset-0 bg-gradient-to-b transition-all duration-1000 ${
           isDark
-            ? "from-slate-950/28 via-slate-950/38 to-slate-950/70"
+            ? "from-slate-950/24 via-slate-950/36 to-slate-950/68"
             : DAY_PHASE_VEIL[dayPhase]
         }`}
       />
