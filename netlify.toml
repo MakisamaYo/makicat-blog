@@ -4,3 +4,10 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+[[headers]]
+  for = "/giscus-ice-*.css"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Content-Type = "text/css; charset=utf-8"
+    Cache-Control = "public, max-age=3600"

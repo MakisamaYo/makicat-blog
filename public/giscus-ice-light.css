@@ -1,0 +1,289 @@
+/*!
+ * Maki Cat の小破站 — Snowflake Ice-Blue Glassmorphism Giscus Theme (Light / 冰晶水昼)
+ */
+
+main {
+  --color-prettylights-syntax-comment: #64748b;
+  --color-prettylights-syntax-constant: #0284c7;
+  --color-prettylights-syntax-entity: #6366f1;
+  --color-prettylights-syntax-storage-modifier-import: #1e293b;
+  --color-prettylights-syntax-entity-tag: #0d9488;
+  --color-prettylights-syntax-keyword: #db2777;
+  --color-prettylights-syntax-string: #0369a1;
+  --color-prettylights-syntax-variable: #ea580c;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #e11d48;
+  --color-prettylights-syntax-invalid-illegal-text: #ffffff;
+  --color-prettylights-syntax-invalid-illegal-bg: #e11d48;
+
+  /* Translucent Ice-Glass Palette */
+  --color-canvas-default: transparent;
+  --color-canvas-overlay: rgba(244, 250, 255, 0.94);
+  --color-canvas-inset: rgba(255, 255, 255, 0.5);
+  --color-canvas-subtle: rgba(224, 242, 254, 0.34);
+
+  --color-fg-default: #0f2447;
+  --color-fg-muted: #476285;
+  --color-fg-subtle: #6682a6;
+
+  --color-border-default: rgba(125, 211, 252, 0.45);
+  --color-border-muted: rgba(125, 211, 252, 0.28);
+  --color-neutral-muted: rgba(56, 189, 248, 0.14);
+
+  --color-accent-fg: #0284c7;
+  --color-accent-emphasis: #0ea5e9;
+  --color-accent-muted: rgba(56, 189, 248, 0.4);
+  --color-accent-subtle: rgba(56, 189, 248, 0.14);
+
+  --color-success-fg: #0d9488;
+  --color-attention-fg: #d97706;
+  --color-danger-fg: #e11d48;
+
+  /* Buttons */
+  --color-btn-text: #153159;
+  --color-btn-bg: rgba(255, 255, 255, 0.56);
+  --color-btn-border: rgba(125, 211, 252, 0.52);
+  --color-btn-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+  --color-btn-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --color-btn-hover-bg: rgba(224, 242, 254, 0.78);
+  --color-btn-hover-border: rgba(56, 189, 248, 0.72);
+  --color-btn-active-bg: rgba(186, 230, 253, 0.72);
+  --color-btn-active-border: rgba(14, 165, 233, 0.75);
+  --color-btn-selected-bg: rgba(255, 255, 255, 0.88);
+
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #0ea5e9;
+  --color-btn-primary-border: rgba(255, 255, 255, 0.4);
+  --color-btn-primary-shadow: 0 8px 20px -6px rgba(14, 165, 233, 0.5);
+  --color-btn-primary-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --color-btn-primary-hover-bg: #0284c7;
+  --color-btn-primary-hover-border: rgba(255, 255, 255, 0.55);
+  --color-btn-primary-selected-bg: #0369a1;
+  --color-btn-primary-disabled-text: rgba(255, 255, 255, 0.82);
+  --color-btn-primary-disabled-bg: rgba(56, 189, 248, 0.5);
+  --color-btn-primary-disabled-border: rgba(125, 211, 252, 0.4);
+
+  --color-segmented-control-bg: rgba(255, 255, 255, 0.42);
+  --color-segmented-control-button-bg: rgba(255, 255, 255, 0.88);
+  --color-segmented-control-button-selected-border: rgba(56, 189, 248, 0.55);
+
+  --color-social-reaction-bg-hover: rgba(56, 189, 248, 0.16);
+  --color-social-reaction-bg-reacted-hover: rgba(244, 114, 182, 0.22);
+
+  --color-primer-shadow-focus: 0 0 0 3px rgba(56, 189, 248, 0.32);
+  --color-scale-gray-1: rgba(224, 242, 254, 0.45);
+  --color-scale-blue-1: rgba(186, 230, 253, 0.55);
+
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+main .gsc-main {
+  gap: 1.15rem;
+}
+
+/* Header & Reactions */
+main .gsc-reactions-count {
+  font-weight: 700;
+  color: #16335c;
+}
+
+main .gsc-header {
+  padding-bottom: 0.25rem;
+}
+
+main .gsc-comments-count {
+  font-weight: 800 !important;
+  color: #0f2447;
+}
+
+/* Sort Toggle Pills (最早 / 最新) */
+main .BtnGroup {
+  border-radius: 9999px !important;
+  overflow: hidden;
+  border: 1px solid rgba(125, 211, 252, 0.48);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(10px);
+  padding: 2px;
+}
+
+main .BtnGroup-item {
+  border: none !important;
+  border-radius: 9999px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 4px 12px !important;
+  background: transparent !important;
+  color: #476285 !important;
+  transition: all 0.2s ease;
+}
+
+main .BtnGroup-item[aria-pressed="true"],
+main .BtnGroup-item.selected {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(244, 114, 182, 0.16)) !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.16) !important;
+}
+
+/* Frosted Glass Composer Box */
+main .gsc-comment-box {
+  border-radius: 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.46) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px -14px rgba(14, 165, 233, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  overflow: hidden;
+}
+
+main .gsc-comment-box-tabs {
+  background: linear-gradient(
+    90deg,
+    rgba(224, 242, 254, 0.48),
+    rgba(252, 231, 243, 0.26)
+  ) !important;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.34) !important;
+  padding: 8px 12px 0 !important;
+}
+
+main .gsc-comment-box-tabs button {
+  border-radius: 12px 12px 0 0 !important;
+  font-weight: 600 !important;
+  border-color: transparent !important;
+}
+
+main .gsc-comment-box-tabs button[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: #0284c7 !important;
+  border-color: rgba(125, 211, 252, 0.45) !important;
+}
+
+main .gsc-comment-box-main {
+  padding: 12px !important;
+}
+
+main .gsc-comment-box-textarea,
+main .gsc-comment-box-preview {
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  border: 1px solid rgba(125, 211, 252, 0.42) !important;
+  color: #0f2447 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+main .gsc-comment-box-textarea:focus {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24) !important;
+}
+
+main .gsc-comment-box-textarea-extras {
+  border-radius: 0 0 16px 16px !important;
+  background: rgba(224, 242, 254, 0.28) !important;
+  border-color: rgba(125, 211, 252, 0.32) !important;
+}
+
+main .gsc-comment-box-bottom {
+  padding: 6px 12px 12px !important;
+}
+
+/* Primary Dreamy Gradient Buttons (登录 / 发表评论) */
+main .btn-primary,
+main .gsc-comment-box-buttons .btn-primary {
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #38bdf8 0%, #22d3ee 52%, #6366f1 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  padding: 6px 16px !important;
+  box-shadow: 0 8px 22px -6px rgba(14, 165, 233, 0.55) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+main .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 12px 26px -6px rgba(14, 165, 233, 0.68) !important;
+}
+
+/* Comment Cards */
+main .gsc-comment > div {
+  border-radius: 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.76) !important;
+  background: rgba(255, 255, 255, 0.48) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px -12px rgba(14, 165, 233, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+}
+
+main .gsc-comment > div:hover {
+  border-color: rgba(56, 189, 248, 0.62) !important;
+  box-shadow: 0 14px 32px -12px rgba(14, 165, 233, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+main .gsc-comment-header {
+  padding-top: 14px !important;
+}
+
+main .gsc-comment-author-avatar img {
+  border-radius: 9999px !important;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.28);
+}
+
+/* Author / Owner Badge (所有者) */
+main .gsc-comment-author .Label,
+main .gsc-comment-author span.border {
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.18)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.38) !important;
+  color: #0369a1 !important;
+  font-weight: 700 !important;
+  padding: 1px 9px !important;
+}
+
+/* Replies Section inside Comment Card */
+main .gsc-replies {
+  background: rgba(224, 242, 254, 0.28) !important;
+  border-top: 1px solid rgba(125, 211, 252, 0.3) !important;
+}
+
+main .gsc-reply-box {
+  background: rgba(255, 255, 255, 0.42) !important;
+  border-top: 1px solid rgba(125, 211, 252, 0.28) !important;
+}
+
+/* Reaction & Upvote Chips */
+main .gsc-direct-reaction-button,
+main .gsc-social-reaction-summary-item,
+main .gsc-upvote-button {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.56) !important;
+  border: 1px solid rgba(125, 211, 252, 0.46) !important;
+  transition: all 0.2s ease !important;
+}
+
+main .gsc-direct-reaction-button:hover,
+main .gsc-social-reaction-summary-item:hover,
+main .gsc-upvote-button:hover {
+  background: rgba(224, 242, 254, 0.85) !important;
+  border-color: rgba(56, 189, 248, 0.72) !important;
+  transform: translateY(-1px);
+}
+
+main .gsc-reactions-popover {
+  border-radius: 18px !important;
+  border: 1px solid rgba(125, 211, 252, 0.48) !important;
+  background: rgba(244, 250, 255, 0.94) !important;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 16px 36px -10px rgba(14, 165, 233, 0.3) !important;
+}
+
+/* Loading spinner */
+main .gsc-loading-image {
+  filter: hue-rotate(15deg) saturate(1.2);
+}

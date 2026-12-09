@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/giscus-ice-:theme.css",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Content-Type", value: "text/css; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
