@@ -703,7 +703,7 @@ img[data-zoomable="true"]:hover {
 }
 
 /* =========================================================
-   Interactive 3D Rotating Welcome + Frost-Thaw Crystal Title
+   3D Auto-Rotating Welcome + Always-On Outlined Crystal Title
    ========================================================= */
 @keyframes welcomeCharRotate3D {
   0%,
@@ -730,23 +730,6 @@ img[data-zoomable="true"]:hover {
   will-change: transform;
 }
 
-@keyframes welcomeCharSpinBoost {
-  0% {
-    transform: rotateY(0deg) scale(1);
-  }
-  50% {
-    transform: rotateY(180deg) scale(1.14) translateY(-4px);
-    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85));
-  }
-  100% {
-    transform: rotateY(360deg) scale(1);
-  }
-}
-
-.welcome-char-spin-boost {
-  animation: welcomeCharSpinBoost 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 @keyframes frostGlacierSweep {
   0% {
     background-position: 0% 50%;
@@ -759,105 +742,58 @@ img[data-zoomable="true"]:hover {
   }
 }
 
-/* Frozen frosted-glass crystal state (misty translucent winter glaze) */
-.frost-wipe-char-frozen {
+/* Crisp Anime Logo Outside Stroke Underlay */
+.hero-brand-stroke {
+  color: transparent;
+  -webkit-text-stroke: 5px rgba(255, 255, 255, 0.94);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 14px rgba(14, 165, 233, 0.36))
+    drop-shadow(0 0 18px rgba(244, 114, 182, 0.24));
+}
+
+.dark .hero-brand-stroke {
+  -webkit-text-stroke: 5px rgba(15, 23, 42, 0.88);
+  filter: drop-shadow(0 0 12px rgba(125, 211, 252, 0.65))
+    drop-shadow(0 0 22px rgba(244, 114, 182, 0.38));
+}
+
+/* Always-On Vivid Holographic Crystal Gradient Fill */
+.hero-brand-fill {
   background-image: linear-gradient(
-    115deg,
-    rgba(14, 116, 144, 0.62) 0%,
-    rgba(125, 211, 252, 0.78) 32%,
-    rgba(224, 242, 254, 0.92) 50%,
-    rgba(56, 189, 248, 0.72) 68%,
-    rgba(59, 130, 246, 0.64) 100%
+    118deg,
+    #0284c7 0%,
+    #06b6d4 28%,
+    #ec4899 56%,
+    #38bdf8 80%,
+    #6366f1 100%
   );
   background-size: 240% 240%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: blur(0.55px) drop-shadow(0 1px 6px rgba(186, 230, 253, 0.65));
-  animation: frostGlacierSweep 7.2s ease-in-out infinite;
+  animation: frostGlacierSweep 6.2s ease-in-out infinite;
 }
 
-.dark .frost-wipe-char-frozen {
+.dark .hero-brand-fill {
   background-image: linear-gradient(
-    115deg,
-    rgba(186, 230, 253, 0.56) 0%,
-    rgba(224, 242, 254, 0.82) 38%,
-    rgba(255, 255, 255, 0.92) 52%,
-    rgba(125, 211, 252, 0.7) 75%,
-    rgba(165, 180, 252, 0.58) 100%
-  );
-  filter: blur(0.6px) drop-shadow(0 0 8px rgba(125, 211, 252, 0.42));
-}
-
-/* Thawed crystal-clear holographic state when brushed by kitty paw cursor! */
-.frost-wipe-char-thawed {
-  background-image: linear-gradient(
-    120deg,
-    #0284c7 0%,
-    #06b6d4 30%,
-    #ec4899 58%,
-    #38bdf8 82%,
-    #6366f1 100%
-  );
-  background-size: 220% 220%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: blur(0px) drop-shadow(0 4px 14px rgba(56, 189, 248, 0.55))
-    drop-shadow(0 0 18px rgba(244, 114, 182, 0.45));
-  animation: frostGlacierSweep 3.2s ease-in-out infinite;
-}
-
-.dark .frost-wipe-char-thawed {
-  background-image: linear-gradient(
-    120deg,
+    118deg,
     #e0f7ff 0%,
-    #38bdf8 30%,
-    #f9a8d4 58%,
-    #67e8f9 82%,
+    #38bdf8 28%,
+    #f9a8d4 56%,
+    #67e8f9 80%,
     #a5b4fc 100%
   );
-  filter: blur(0px) drop-shadow(0 0 16px rgba(125, 211, 252, 0.82))
-    drop-shadow(0 0 22px rgba(249, 168, 212, 0.52));
 }
 
-@keyframes kittyBubblePop {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 6px) scale(0.8);
-  }
-  18% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1.04);
-  }
-  30% {
-    transform: translate(-50%, 0) scale(1);
-  }
-  85% {
-    opacity: 1;
-    transform: translate(-50%, -2px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -8px) scale(0.94);
-  }
-}
-
-.kitty-bubble-pop {
-  animation: kittyBubblePop 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes kittyBurstParticle {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(0.7);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--burst-dx, 0px)), var(--burst-dy, -44px)) scale(1.15);
-  }
-}
-
-.kitty-burst-particle {
-  animation: kittyBurstParticle 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.hero-brand-underline {
+  background-image: linear-gradient(
+    90deg,
+    #38bdf8 0%,
+    #67e8f9 30%,
+    #f472b6 60%,
+    #38bdf8 100%
+  );
+  background-size: 220% 100%;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
+  animation: frostGlacierSweep 4.8s ease-in-out infinite;
 }
