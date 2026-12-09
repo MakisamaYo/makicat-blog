@@ -104,7 +104,7 @@ export const BLOB_KEYS = {
   moments: "moments-v1",
   acg: "acg-v1",
   friends: "friends-v1",
-  bgm: "bgm-v1",
+  bgm: "bgm-v2",
   gallery: "gallery-v1",
 } as const;
 
