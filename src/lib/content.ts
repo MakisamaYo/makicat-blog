@@ -71,6 +71,8 @@ export interface BgmTrackItem {
   artist: string;
   cover: string;
   audioUrl?: string;
+  neteaseId?: string;
+  neteaseType?: "song" | "playlist" | "album";
   duration?: string;
   bpm?: number;
   scale?: number[];
