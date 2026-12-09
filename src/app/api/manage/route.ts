@@ -151,8 +151,6 @@ interface UpsertBgmPayload {
     artist: string;
     cover: string;
     audioUrl: string;
-    neteaseId?: string;
-    neteaseType?: "song" | "playlist" | "album";
     duration?: string;
   };
 }
@@ -358,12 +356,6 @@ export async function POST(request: Request) {
       const existing = await getAllBgmTracksAsync();
       const id = input.id?.trim() || `bgm-${Date.now()}`;
       const prevTrack = existing.find((b) => b.id === id);
-      const cleanNeteaseId = (input.neteaseId || "").replace(/[^0-9]/g, "");
-      const cleanNeteaseType: "song" | "playlist" | "album" =
-        input.neteaseType === "playlist" || input.neteaseType === "album"
-          ? input.neteaseType
-          : "song";
-
       const normalized: BgmTrackItem = {
         ...(prevTrack || {}),
         id,
@@ -371,12 +363,8 @@ export async function POST(request: Request) {
         artist: input.artist?.trim() || "Maki Cat Playlist",
         cover: input.cover?.trim() || "/images/cover-acg-crystal.svg",
         audioUrl: input.audioUrl?.trim() || "",
-        ...(cleanNeteaseId
-          ? { neteaseId: cleanNeteaseId, neteaseType: cleanNeteaseType }
-          : { neteaseId: undefined, neteaseType: undefined }),
         duration:
-          input.duration?.trim() ||
-          (cleanNeteaseId ? "网易云" : input.audioUrl?.trim() ? "" : "Synth"),
+          input.duration?.trim() || (input.audioUrl?.trim() ? "" : "Synth"),
       };
 
       const idx = existing.findIndex((b) => b.id === id);

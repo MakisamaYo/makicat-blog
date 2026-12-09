@@ -182,10 +182,6 @@ export function AdminConsole() {
   const [bgmDuration, setBgmDuration] = useState("");
   const [bgmCover, setBgmCover] = useState("/images/cover-acg-crystal.svg");
   const [bgmAudioUrl, setBgmAudioUrl] = useState("");
-  const [bgmNeteaseInput, setBgmNeteaseInput] = useState("");
-  const [bgmNeteaseType, setBgmNeteaseType] = useState<
-    "song" | "playlist" | "album"
-  >("song");
 
   // 6) Gallery Photo Editor State
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
@@ -656,29 +652,12 @@ export function AdminConsole() {
     setBgmDuration("");
     setBgmCover("/images/cover-acg-crystal.svg");
     setBgmAudioUrl("");
-    setBgmNeteaseInput("");
-    setBgmNeteaseType("song");
-  };
-
-  const parseNeteaseInput = (
-    raw: string,
-    fallbackType: "song" | "playlist" | "album"
-  ): { id: string; type: "song" | "playlist" | "album" } => {
-    const trimmed = raw.trim();
-    if (!trimmed) return { id: "", type: fallbackType };
-    let detectedType = fallbackType;
-    if (/playlist/i.test(trimmed)) detectedType = "playlist";
-    else if (/album/i.test(trimmed)) detectedType = "album";
-    else if (/song/i.test(trimmed)) detectedType = "song";
-    const idMatch = trimmed.match(/[?&]id=(\d+)/) || trimmed.match(/(\d{4,})/);
-    return { id: idMatch ? idMatch[1] : "", type: detectedType };
   };
 
   const handleSaveBgm = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const parsedNe = parseNeteaseInput(bgmNeteaseInput, bgmNeteaseType);
       const res = await fetch("/api/manage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -691,8 +670,6 @@ export function AdminConsole() {
             duration: bgmDuration,
             cover: bgmCover,
             audioUrl: bgmAudioUrl,
-            neteaseId: parsedNe.id || undefined,
-            neteaseType: parsedNe.type,
           },
         }),
       });
@@ -2575,40 +2552,11 @@ export function AdminConsole() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <input
-                  value={bgmNeteaseInput}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setBgmNeteaseInput(val);
-                    if (/playlist/i.test(val)) setBgmNeteaseType("playlist");
-                    else if (/album/i.test(val)) setBgmNeteaseType("album");
-                    else if (/song/i.test(val)) setBgmNeteaseType("song");
-                  }}
-                  placeholder="☁️ 网易云官方分享链接或 ID（如 music.163.com/#/song?id=22707008）"
-                  className={`${INPUT_CLASS} sm:col-span-9`}
-                />
-                <select
-                  value={bgmNeteaseType}
-                  onChange={(e) =>
-                    setBgmNeteaseType(
-                      e.target.value as "song" | "playlist" | "album"
-                    )
-                  }
-                  aria-label="网易云类型"
-                  className={`${INPUT_CLASS} sm:col-span-3`}
-                >
-                  <option value="song">单曲</option>
-                  <option value="playlist">整张歌单</option>
-                  <option value="album">专辑</option>
-                </select>
-              </div>
-
               <div className="flex gap-2">
                 <input
                   value={bgmAudioUrl}
                   onChange={(e) => setBgmAudioUrl(e.target.value)}
-                  placeholder="或上传 MP3/FLAC/OGG 音频直链（与网易云 ID 二选一，均留空则用冰晶八音盒）"
+                  placeholder="音频链接 (MP3/FLAC/OGG/M4A，留空则用内置冰晶合成器)"
                   className={INPUT_CLASS}
                 />
                 <label className="ice-btn-primary flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold">
@@ -2668,12 +2616,7 @@ export function AdminConsole() {
                         {b.title}
                       </p>
                       <p className="truncate text-[10px] text-[var(--fg-muted)]">
-                        {b.artist} ·{" "}
-                        {b.neteaseId
-                          ? `☁️ 网易云 ${b.neteaseType === "playlist" ? "歌单" : b.neteaseType === "album" ? "专辑" : "单曲"} #${b.neteaseId}`
-                          : b.audioUrl
-                            ? "真实音频"
-                            : "冰晶合成器"}
+                        {b.artist} · {b.audioUrl ? "真实音频" : "冰晶合成器"}
                       </p>
                     </div>
                   </div>
@@ -2687,8 +2630,6 @@ export function AdminConsole() {
                         setBgmDuration(b.duration || "");
                         setBgmCover(b.cover);
                         setBgmAudioUrl(b.audioUrl || "");
-                        setBgmNeteaseInput(b.neteaseId || "");
-                        setBgmNeteaseType(b.neteaseType || "song");
                       }}
                       className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
                     >

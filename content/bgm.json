@@ -1,71 +1,5 @@
 [
   {
-    "id": "ne-owari-no-sekai",
-    "title": "終わりの世界から",
-    "artist": "やなぎなぎ / 麻枝准",
-    "duration": "05:57",
-    "cover": "/uploads/anime-frieren.jpg",
-    "audioUrl": "",
-    "neteaseId": "676508",
-    "neteaseType": "song",
-    "bpm": 76
-  },
-  {
-    "id": "ne-shionari",
-    "title": "潮鳴り",
-    "artist": "折戸伸治 · CLANNAD OST",
-    "duration": "02:37",
-    "cover": "/images/ice-water-day.jpg",
-    "audioUrl": "",
-    "neteaseId": "22707008",
-    "neteaseType": "song",
-    "bpm": 72
-  },
-  {
-    "id": "ne-tooi-sora-e",
-    "title": "ヨスガノソラ メインテーマ -遠い空へ-",
-    "artist": "市川淳 · 缘之空 OST",
-    "duration": "03:28",
-    "cover": "/uploads/anime-violet.jpg",
-    "audioUrl": "",
-    "neteaseId": "477913",
-    "neteaseType": "song",
-    "bpm": 68
-  },
-  {
-    "id": "ne-sabishii-yoru",
-    "title": "寂しい夜",
-    "artist": "三輪学 · 缘之空 OST",
-    "duration": "04:19",
-    "cover": "/uploads/game-wuwa-v2.jpg",
-    "audioUrl": "",
-    "neteaseId": "478127",
-    "neteaseType": "song",
-    "bpm": 64
-  },
-  {
-    "id": "ne-dango-daikazoku",
-    "title": "だんご大家族",
-    "artist": "麻枝准 / 茶太 · CLANNAD",
-    "duration": "04:32",
-    "cover": "/images/entrance-bg.jpg",
-    "audioUrl": "",
-    "neteaseId": "760533",
-    "neteaseType": "song",
-    "bpm": 80
-  },
-  {
-    "id": "ne-natsukage",
-    "title": "夏影",
-    "artist": "麻枝准 · AIR OST",
-    "duration": "02:58",
-    "cover": "/uploads/game-genshin-custom.jpg",
-    "audioUrl": "",
-    "neteaseId": "28151024",
-    "neteaseType": "song",
-    "bpm": 70
-  },
-  {
     "id": "crystal-snowfall",
     "title": "雪之华 · Crystal Music Box",
     "artist": "Maki Ambient Synth",
@@ -79,38 +13,6 @@
       [220.0, 261.63, 329.63, 392.0],
       [174.61, 220.0, 261.63, 329.63],
       [196.0, 246.94, 293.66, 392.0]
-    ]
-  },
-  {
-    "id": "aurora-lullaby",
-    "title": "极光夜曲 · Glacier Nocturne",
-    "artist": "Snowfield Lo-Fi",
-    "duration": "04:08",
-    "cover": "/images/cover-snow-street.svg",
-    "audioUrl": "",
-    "bpm": 66,
-    "scale": [440.0, 493.88, 523.25, 659.25, 783.99, 880.0, 987.77],
-    "chords": [
-      [220.0, 261.63, 329.63, 440.0],
-      [174.61, 220.0, 261.63, 349.23],
-      [261.63, 329.63, 392.0, 523.25],
-      [196.0, 246.94, 293.66, 392.0]
-    ]
-  },
-  {
-    "id": "winter-window",
-    "title": "窗边的热可可 · Blue Hour",
-    "artist": "KyoAni Café Mood",
-    "duration": "02:56",
-    "cover": "/images/cover-winter-desk.svg",
-    "audioUrl": "",
-    "bpm": 82,
-    "scale": [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66],
-    "chords": [
-      [293.66, 369.99, 440.0, 554.37],
-      [246.94, 293.66, 369.99, 440.0],
-      [196.0, 246.94, 293.66, 369.99],
-      [220.0, 277.18, 329.63, 440.0]
     ]
   },
   {
@@ -130,6 +32,22 @@
     ]
   },
   {
+    "id": "aurora-lullaby",
+    "title": "极光夜曲 · Glacier Nocturne",
+    "artist": "Snowfield Lo-Fi",
+    "duration": "04:08",
+    "cover": "/images/cover-snow-street.svg",
+    "audioUrl": "",
+    "bpm": 66,
+    "scale": [440.0, 493.88, 523.25, 659.25, 783.99, 880.0, 987.77],
+    "chords": [
+      [220.0, 261.63, 329.63, 440.0],
+      [174.61, 220.0, 261.63, 349.23],
+      [261.63, 329.63, 392.0, 523.25],
+      [196.0, 246.94, 293.66, 392.0]
+    ]
+  },
+  {
     "id": "astral-snow-express",
     "title": "星穹初雪列车 · Starlight Bell",
     "artist": "Astral Crystal Box",
@@ -143,6 +61,22 @@
       [196.0, 246.94, 293.66, 392.0],
       [220.0, 261.63, 329.63, 440.0],
       [174.61, 220.0, 261.63, 349.23]
+    ]
+  },
+  {
+    "id": "winter-window",
+    "title": "窗边的热可可 · Blue Hour",
+    "artist": "KyoAni Café Mood",
+    "duration": "02:56",
+    "cover": "/uploads/game-wuwa-v2.jpg",
+    "audioUrl": "",
+    "bpm": 82,
+    "scale": [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66],
+    "chords": [
+      [293.66, 369.99, 440.0, 554.37],
+      [246.94, 293.66, 369.99, 440.0],
+      [196.0, 246.94, 293.66, 369.99],
+      [220.0, 277.18, 329.63, 440.0]
     ]
   }
 ]

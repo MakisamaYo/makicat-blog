@@ -71,8 +71,6 @@ export interface BgmTrackItem {
   artist: string;
   cover: string;
   audioUrl?: string;
-  neteaseId?: string;
-  neteaseType?: "song" | "playlist" | "album";
   duration?: string;
   bpm?: number;
   scale?: number[];
@@ -104,7 +102,7 @@ export const BLOB_KEYS = {
   moments: "moments-v1",
   acg: "acg-v1",
   friends: "friends-v1",
-  bgm: "bgm-v2",
+  bgm: "bgm-v3",
   gallery: "gallery-v1",
 } as const;
 
