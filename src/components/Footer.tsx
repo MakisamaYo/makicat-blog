@@ -1,7 +1,5 @@
-"use client";
-
 import Link from "next/link";
-import { Film, Github, HeartHandshake, Lock, Rss, Snowflake, Timer } from "lucide-react";
+import { Github, HeartHandshake, Lock, Rss, Snowflake, Timer } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { SiteUptime } from "./SiteUptime";
 
@@ -33,16 +31,6 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-[var(--fg-secondary)]">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("yukilog:open-ed-credits"))}
-            title="播放剧场版片尾演职员表"
-            aria-label="播放剧场版片尾演职员表"
-            className="inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/8 px-3 py-1.5 font-medium text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/15 hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
-          >
-            <Film className="h-3.5 w-3.5" />
-            <span>ED 片尾</span>
-          </button>
           <Link
             href="/focus"
             className="inline-flex items-center gap-1 rounded-full border border-sky-300/35 px-3 py-1.5 transition hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-300"

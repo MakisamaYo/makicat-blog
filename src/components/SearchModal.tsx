@@ -7,7 +7,6 @@ import {
   Camera,
   CornerDownLeft,
   Dices,
-  Film,
   Gamepad2,
   Heart,
   Moon,
@@ -37,7 +36,7 @@ interface PaletteEntry {
   subtitle: string;
   badge?: string;
   keywords?: string;
-  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg" | "ticket" | "ed";
+  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg" | "ticket";
   action: () => void;
 }
 
@@ -208,19 +207,6 @@ export function SearchModal({
         keywords: "车票 纪念票 站台 友链 导出 ticket boarding pass friends",
         icon: "ticket",
         action: () => go("/friends"),
-      },
-      {
-        id: "cmd-ed",
-        group: "command",
-        title: "播放剧场版片尾 ED 演职员表",
-        subtitle: "2.35:1 电影黑边缓缓滚动致谢片尾与技术栈清单",
-        badge: "ED",
-        keywords: "片尾 演职员表 剧场版 致谢 ed credits movie anime",
-        icon: "ed",
-        action: () => {
-          onClose();
-          window.dispatchEvent(new Event("yukilog:open-ed-credits"));
-        },
       },
       {
         id: "cmd-random",
@@ -395,8 +381,6 @@ export function SearchModal({
         return <Tv className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />;
       case "ticket":
         return <Ticket className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
-      case "ed":
-        return <Film className="h-4 w-4 text-pink-500 dark:text-pink-300" />;
     }
   };
 

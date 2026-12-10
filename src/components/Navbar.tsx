@@ -10,7 +10,6 @@ import {
   Camera,
   ChevronDown,
   Compass,
-  Film,
   HeartHandshake,
   Home,
   Menu,
@@ -37,13 +36,14 @@ const PRIMARY_ITEMS = [
   { key: "gallery", href: "/gallery", label: "相册", code: "04", icon: Camera },
   { key: "music", href: "/music", label: "音乐", code: "05", icon: Music2 },
   { key: "acg", href: "/acg", label: "二次元", code: "06", icon: Tv },
+  { key: "about", href: "/about", label: "关于我", code: "07", icon: User },
 ] as const;
 
 const EXPLORE_ITEMS = [
   {
     href: "/friends",
     label: "友链站台",
-    code: "07",
+    code: "08",
     desc: "邻居名单 · 定制雪境纪念车票 PNG",
     icon: HeartHandshake,
     accent: "from-sky-400/20 to-cyan-300/20 text-sky-600 dark:text-sky-300",
@@ -51,7 +51,7 @@ const EXPLORE_ITEMS = [
   {
     href: "/archive",
     label: "时光归档",
-    code: "08",
+    code: "09",
     desc: "全站检索 · 编年时间线足迹",
     icon: CalendarClock,
     accent: "from-indigo-400/20 to-sky-300/20 text-indigo-600 dark:text-indigo-300",
@@ -59,18 +59,10 @@ const EXPLORE_ITEMS = [
   {
     href: "/focus",
     label: "雪境自习室",
-    code: "09",
+    code: "10",
     desc: "番茄钟专注 · 全屏时钟屏保 · LRC",
     icon: Timer,
     accent: "from-cyan-400/20 to-teal-300/20 text-cyan-600 dark:text-cyan-300",
-  },
-  {
-    href: "/about",
-    label: "关于 Maki",
-    code: "10",
-    desc: "角色档案 · 二次元玩家 UID 名片",
-    icon: User,
-    accent: "from-pink-400/20 to-sky-300/20 text-pink-600 dark:text-pink-300",
   },
 ] as const;
 
@@ -96,10 +88,10 @@ function getRouteTelemetry(pathname: string): { code: string; label: string } {
   if (pathname.startsWith("/gallery")) return { code: "CH.04", label: "视觉画廊" };
   if (pathname.startsWith("/music")) return { code: "CH.05", label: "黑胶音屋" };
   if (pathname.startsWith("/acg")) return { code: "CH.06", label: "二次元阁" };
-  if (pathname.startsWith("/friends")) return { code: "CH.07", label: "雪境站台" };
-  if (pathname.startsWith("/archive")) return { code: "CH.08", label: "时光归档" };
-  if (pathname.startsWith("/focus")) return { code: "CH.09", label: "自习工具" };
-  if (pathname.startsWith("/about")) return { code: "CH.10", label: "角色档案" };
+  if (pathname.startsWith("/about")) return { code: "CH.07", label: "关于我" };
+  if (pathname.startsWith("/friends")) return { code: "CH.08", label: "雪境站台" };
+  if (pathname.startsWith("/archive")) return { code: "CH.09", label: "时光归档" };
+  if (pathname.startsWith("/focus")) return { code: "CH.10", label: "自习工具" };
   if (pathname.startsWith("/admin")) return { code: "SYS", label: "站长后台" };
   return { code: "404", label: "暴风雪区" };
 }
@@ -421,7 +413,7 @@ export function Navbar() {
                       style={{ animationDelay: "360ms" }}
                     />
                   </span>
-                  <span className="max-w-[96px] truncate">
+                  <span className="max-w-[78px] truncate 2xl:max-w-[104px]">
                     {bgmState.trackTitle || "冬日旋律"}
                   </span>
                   <Pause className="h-3 w-3 shrink-0 opacity-65 transition group-hover:opacity-100" />
@@ -430,7 +422,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                  title="当前场景频道（点击回到顶部）"
+                  title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
                   className="hidden items-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2.5 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex"
                 >
                   <span className="relative flex h-1.5 w-1.5">
@@ -440,7 +432,7 @@ export function Navbar() {
                   <span className="font-mono text-[10px] font-bold tracking-wider text-sky-600 dark:text-cyan-300">
                     {telemetry.code}
                   </span>
-                  <span className="text-[11px] font-medium text-[var(--fg-secondary)]">
+                  <span className="hidden text-[11px] font-medium text-[var(--fg-secondary)] 2xl:inline">
                     {telemetry.label}
                   </span>
                 </button>
@@ -483,7 +475,7 @@ export function Navbar() {
                       setExploreOpen(false);
                       setHoveredKey(item.key);
                     }}
-                    className={`relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:px-3 ${
+                    className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:gap-1.5 xl:px-2.5 ${
                       isHighlighted
                         ? "text-sky-800 dark:text-sky-100"
                         : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -555,18 +547,18 @@ export function Navbar() {
                     role="menu"
                     onMouseEnter={openExploreMenu}
                     onMouseLeave={scheduleCloseExploreMenu}
-                    className="nav-pop-in ice-glass-strong absolute right-0 top-[calc(100%+12px)] z-50 w-[372px] rounded-3xl border border-white/75 p-3.5 shadow-[0_24px_64px_-14px_rgba(14,165,233,0.42)] dark:border-sky-300/25 dark:shadow-[0_24px_64px_-12px_rgba(2,132,199,0.5)]"
+                    className="nav-pop-in ice-glass-strong absolute right-0 top-[calc(100%+12px)] z-50 w-[308px] rounded-3xl border border-white/75 p-3 shadow-[0_24px_64px_-14px_rgba(14,165,233,0.42)] dark:border-sky-300/25 dark:shadow-[0_24px_64px_-12px_rgba(2,132,199,0.5)]"
                   >
-                    <div className="mb-2.5 flex items-center justify-between px-1">
+                    <div className="mb-2 flex items-center justify-between px-1">
                       <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-sky-600/85 dark:text-cyan-300/85">
-                        SNOWFIELD INDEX // 全站索引
+                        SNOWFIELD INDEX // 更多空间
                       </span>
                       <span className="text-[10px] text-[var(--fg-muted)]">
-                        07 — 10
+                        08 — 10
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
                       {EXPLORE_ITEMS.map((item) => {
                         const Icon = item.icon;
                         const active = pathname.startsWith(item.href);
@@ -576,56 +568,48 @@ export function Navbar() {
                             href={item.href}
                             role="menuitem"
                             onClick={() => setExploreOpen(false)}
-                            className={`group flex flex-col gap-1.5 rounded-2xl border p-2.5 transition ${
+                            className={`group flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition ${
                               active
                                 ? "border-sky-400/55 bg-sky-500/14 shadow-sm"
                                 : "border-white/50 bg-white/45 hover:-translate-y-0.5 hover:border-sky-400/45 hover:bg-white/75 dark:border-sky-200/12 dark:bg-slate-900/45 dark:hover:bg-slate-900/75"
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <span
-                                className={`flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent}`}
-                              >
-                                <Icon className="h-3.5 w-3.5" />
-                              </span>
-                              <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)] opacity-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-500 group-hover:opacity-100" />
-                            </div>
-                            <div>
-                              <p className="text-[13px] font-bold text-[var(--fg-primary)]">
-                                {item.label}
-                              </p>
-                              <p className="mt-0.5 line-clamp-1 text-[10px] text-[var(--fg-muted)]">
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${item.accent}`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-[13px] font-bold text-[var(--fg-primary)]">
+                                  {item.label}
+                                </p>
+                                <span className="font-mono text-[9px] text-[var(--fg-muted)]">
+                                  {item.code}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 truncate text-[11px] text-[var(--fg-muted)]">
                                 {item.desc}
                               </p>
                             </div>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--fg-muted)] opacity-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-500 group-hover:opacity-100" />
                           </Link>
                         );
                       })}
                     </div>
 
-                    {/* Studio Theatrical Quick Actions */}
-                    <div className="mt-2.5 flex items-center gap-2 border-t border-sky-300/25 pt-2.5">
+                    {/* Studio Theatrical Quick Action */}
+                    <div className="mt-2.5 border-t border-sky-300/25 pt-2.5">
                       <button
                         type="button"
                         onClick={() => {
                           setExploreOpen(false);
                           window.dispatchEvent(new Event("yukilog:replay-entrance"));
                         }}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/45 dark:text-sky-200"
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 px-3 py-2 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/45 dark:text-sky-200"
                       >
                         <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-                        <span>重播 3D 开场 PV</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setExploreOpen(false);
-                          window.dispatchEvent(new Event("yukilog:open-ed-credits"));
-                        }}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-pink-300/35 bg-white/50 px-2.5 py-1.5 text-[11px] font-semibold text-pink-600 transition hover:border-pink-400 hover:bg-pink-500/10 dark:bg-slate-900/45 dark:text-pink-300"
-                      >
-                        <Film className="h-3.5 w-3.5" />
-                        <span>剧场版 ED 片尾</span>
+                        <span>重播 3D 开场 PV 动画</span>
                       </button>
                     </div>
                   </div>
@@ -767,28 +751,17 @@ export function Navbar() {
                 })}
               </div>
 
-              <div className="mt-2.5 flex gap-2 border-t border-sky-300/25 pt-2.5">
+              <div className="mt-2.5 border-t border-sky-300/25 pt-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
                     window.dispatchEvent(new Event("yukilog:replay-entrance"));
                   }}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 py-2 text-xs font-semibold text-sky-700 dark:bg-slate-900/45 dark:text-sky-200"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 py-2 text-xs font-semibold text-sky-700 dark:bg-slate-900/45 dark:text-sky-200"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>重播开场 PV</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    window.dispatchEvent(new Event("yukilog:open-ed-credits"));
-                  }}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-pink-300/35 bg-white/50 py-2 text-xs font-semibold text-pink-600 dark:bg-slate-900/45 dark:text-pink-300"
-                >
-                  <Film className="h-3.5 w-3.5" />
-                  <span>剧场版 ED</span>
+                  <span>重播 3D 开场 PV</span>
                 </button>
               </div>
             </div>
