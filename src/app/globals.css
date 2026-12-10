@@ -746,3 +746,17 @@ img[data-zoomable="true"]:hover {
 .pv-mask-rise {
   animation: pvMaskRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes edCreditsRoll {
+  0% {
+    transform: translateY(42vh);
+  }
+  100% {
+    transform: translateY(-105%);
+  }
+}
+
+.ed-credits-roll {
+  animation: edCreditsRoll 28s linear infinite;
+  will-change: transform;
+}

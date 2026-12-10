@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarClock,
   Camera,
+  Droplets,
   HeartHandshake,
   Home,
   Menu,
@@ -133,6 +134,18 @@ export function Navbar() {
               className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-cyan-600 transition hover:border-sky-400 hover:bg-sky-500/15 dark:bg-slate-900/40 dark:text-cyan-300"
             >
               <Sparkles className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("yukilog:toggle-frost-window"))
+              }
+              title="开启冬日哈气画窗（在起雾玻璃上涂鸦并保存明信片）"
+              aria-label="开启冬日哈气画窗"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-sky-600 transition hover:border-sky-400 hover:bg-sky-500/15 dark:bg-slate-900/40 dark:text-sky-300"
+            >
+              <Droplets className="h-4 w-4" />
             </button>
 
             <button

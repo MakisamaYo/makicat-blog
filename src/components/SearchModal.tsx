@@ -7,6 +7,8 @@ import {
   Camera,
   CornerDownLeft,
   Dices,
+  Droplets,
+  Film,
   Gamepad2,
   Heart,
   Moon,
@@ -16,6 +18,7 @@ import {
   Snowflake,
   Sparkles,
   Sun,
+  Ticket,
   Tv,
   X,
 } from "lucide-react";
@@ -35,7 +38,7 @@ interface PaletteEntry {
   subtitle: string;
   badge?: string;
   keywords?: string;
-  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg";
+  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg" | "frost" | "ticket" | "ed";
   action: () => void;
 }
 
@@ -196,6 +199,42 @@ export function SearchModal({
         keywords: "uid 游戏 名片 原神 星穹铁道 绝区零 鸣潮 好友",
         icon: "uid",
         action: () => go("/about#uid-cards"),
+      },
+      {
+        id: "cmd-frost",
+        group: "command",
+        title: "开启冬日哈气画窗（涂鸦保存明信片）",
+        subtitle: "给屏幕结一层半透明冰雾，手指擦出画作并导出 PNG 明信片",
+        badge: "彩蛋",
+        keywords: "哈气 画窗 冰雾 玻璃 涂鸦 画画 明信片 frost window draw",
+        icon: "frost",
+        action: () => {
+          onClose();
+          window.dispatchEvent(new Event("yukilog:toggle-frost-window"));
+        },
+      },
+      {
+        id: "cmd-ticket",
+        group: "command",
+        title: "制作雪境站台纪念车票 PNG",
+        subtitle: "前往友链站台定制你的访客昵称与目的地，导出高清火车票",
+        badge: "车票",
+        keywords: "车票 纪念票 站台 友链 导出 ticket boarding pass friends",
+        icon: "ticket",
+        action: () => go("/friends"),
+      },
+      {
+        id: "cmd-ed",
+        group: "command",
+        title: "播放剧场版片尾 ED 演职员表",
+        subtitle: "2.35:1 电影黑边缓缓滚动致谢片尾与技术栈清单",
+        badge: "ED",
+        keywords: "片尾 演职员表 剧场版 致谢 ed credits movie anime",
+        icon: "ed",
+        action: () => {
+          onClose();
+          window.dispatchEvent(new Event("yukilog:open-ed-credits"));
+        },
       },
       {
         id: "cmd-random",
@@ -368,6 +407,12 @@ export function SearchModal({
         return <Heart className="h-4 w-4 text-pink-400" />;
       case "acg":
         return <Tv className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />;
+      case "frost":
+        return <Droplets className="h-4 w-4 text-cyan-500 dark:text-cyan-300" />;
+      case "ticket":
+        return <Ticket className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
+      case "ed":
+        return <Film className="h-4 w-4 text-pink-500 dark:text-pink-300" />;
     }
   };
 

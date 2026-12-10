@@ -8,6 +8,8 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { BgmPlayer } from "@/components/BgmPlayer";
 import { GlobalLyricsBar } from "@/components/GlobalLyricsBar";
+import { FrostWindowCanvas } from "@/components/FrostWindowCanvas";
+import { AnimeEdCredits } from "@/components/AnimeEdCredits";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { EntranceSplash } from "@/components/EntranceSplash";
 import { ImageZoomProvider } from "@/components/ImageZoomProvider";
@@ -74,6 +76,8 @@ export default function RootLayout({
             <MakiMascot />
             <BackToTopButton />
             <GlobalLyricsBar />
+            <FrostWindowCanvas />
+            <AnimeEdCredits />
             <BgmPlayer />
           </ImageZoomProvider>
         </ThemeProvider>

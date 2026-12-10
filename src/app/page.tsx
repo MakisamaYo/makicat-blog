@@ -25,6 +25,7 @@ import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
 import { HomeClockCard } from "@/components/HomeClockCard";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
+import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 
 export const dynamic = "force-dynamic";
 
@@ -91,8 +92,13 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12">
+      <HomeCinemaRail />
+
       {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
-      <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+      <section
+        id="scene-hero"
+        className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
+      >
         <HolographicCard maxTilt={3.2} className="h-full rounded-[2rem] lg:col-span-7">
           <div className="ice-glass relative flex h-full flex-col justify-center overflow-hidden rounded-[2rem] p-7 sm:p-10">
             <div className="ice-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
@@ -205,7 +211,7 @@ export default async function HomePage() {
 
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
-        <section className="space-y-4">
+        <section id="scene-featured" className="scroll-mt-28 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
               <Snowflake className="h-4 w-4 text-sky-500" />
@@ -225,13 +231,20 @@ export default async function HomePage() {
       )}
 
       {/* Winter Polaroid Memory Strip */}
-      <PolaroidStrip photos={polaroids} />
+      <div id="scene-polaroid" className="scroll-mt-28">
+        <PolaroidStrip photos={polaroids} />
+      </div>
 
       {/* Sound & Gallery Exhibition Showcase (Live Vinyl + Curated Art Bento) */}
-      <HomeMediaBento tracks={allBgm} photos={allGallery} />
+      <div id="scene-exhibition" className="scroll-mt-28">
+        <HomeMediaBento tracks={allBgm} photos={allGallery} />
+      </div>
 
       {/* Main Content + Bento Sidebar */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <section
+        id="scene-journal"
+        className="grid scroll-mt-28 grid-cols-1 gap-8 lg:grid-cols-12"
+      >
         {/* Latest Articles + Activity Heatmap */}
         <div className="space-y-6 lg:col-span-8">
           <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
