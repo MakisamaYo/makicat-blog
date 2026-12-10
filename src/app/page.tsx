@@ -26,7 +26,6 @@ import { HomeClockCard } from "@/components/HomeClockCard";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
-import { CinemaScopeMode, CinemaScopeTrigger } from "@/components/CinemaScopeMode";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
 import { CinemaReveal } from "@/components/CinemaReveal";
 
@@ -95,7 +94,15 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-11">
-      <CinemaScopeMode />
+      {/* Static Zero-Lag 35mm Optical Lens Vignette & Micro Film Grain */}
+      <div
+        aria-hidden="true"
+        className="cinema-optical-vignette pointer-events-none fixed inset-0 z-[5]"
+      />
+      <div
+        aria-hidden="true"
+        className="cinema-film-grain pointer-events-none fixed inset-0 z-[6]"
+      />
       <HomeCinemaRail />
 
       {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
@@ -141,8 +148,6 @@ export default async function HomePage() {
                 <Tv className="h-4 w-4" />
                 <span>二次元角落</span>
               </Link>
-
-              <CinemaScopeTrigger />
             </div>
           </div>
         </HolographicCard>

@@ -806,25 +806,3 @@ img[data-zoomable="true"]:hover {
   background-repeat: repeat;
   background-size: 120px 120px;
 }
-
-@keyframes cinemaSubFade {
-  0% {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.cinema-sub-fade {
-  animation: cinemaSubFade 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Smoothly tuck Navbar out of frame when 2.39:1 Cinema Scope Mode is active */
-html[data-cinema-scope="on"] > body header {
-  transform: translate3d(0, -120%, 0);
-  opacity: 0;
-  pointer-events: none;
-}
