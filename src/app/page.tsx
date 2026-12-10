@@ -26,6 +26,9 @@ import { HomeClockCard } from "@/components/HomeClockCard";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
+import { CinemaScopeMode, CinemaScopeTrigger } from "@/components/CinemaScopeMode";
+import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
+import { CinemaReveal } from "@/components/CinemaReveal";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +94,8 @@ export default async function HomePage() {
     }));
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-11">
+      <CinemaScopeMode />
       <HomeCinemaRail />
 
       {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
@@ -137,6 +141,8 @@ export default async function HomePage() {
                 <Tv className="h-4 w-4" />
                 <span>二次元角落</span>
               </Link>
+
+              <CinemaScopeTrigger />
             </div>
           </div>
         </HolographicCard>
@@ -211,40 +217,65 @@ export default async function HomePage() {
 
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
-        <section id="scene-featured" className="scroll-mt-28 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
-              <Snowflake className="h-4 w-4 text-sky-500" />
-              <span>雪境精选</span>
-            </h2>
-            <Link
-              href="/posts"
-              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
-            >
-              全部文章 <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <HolographicCard maxTilt={2.6} className="rounded-3xl">
-            <PostCard post={featuredPost} featured />
-          </HolographicCard>
-        </section>
+        <CinemaReveal>
+          <section id="scene-featured" className="scroll-mt-28 space-y-4">
+            <CinemaSceneDivider
+              cut="CUT 02"
+              title="FEATURED REEL"
+              meta="50MM F/1.4 · 00:00:24:00"
+            />
+            <div className="flex items-center justify-between">
+              <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+                <Snowflake className="h-4 w-4 text-sky-500" />
+                <span>雪境精选</span>
+              </h2>
+              <Link
+                href="/posts"
+                className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
+              >
+                全部文章 <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <HolographicCard maxTilt={2.6} className="rounded-3xl">
+              <PostCard post={featuredPost} featured />
+            </HolographicCard>
+          </section>
+        </CinemaReveal>
       )}
 
       {/* Winter Polaroid Memory Strip */}
-      <div id="scene-polaroid" className="scroll-mt-28">
-        <PolaroidStrip photos={polaroids} />
-      </div>
+      <CinemaReveal>
+        <div id="scene-polaroid" className="scroll-mt-28 space-y-4">
+          <CinemaSceneDivider
+            cut="CUT 03"
+            title="POLAROID MEMORIES"
+            meta="35MM FILM · 00:00:52:12"
+          />
+          <PolaroidStrip photos={polaroids} />
+        </div>
+      </CinemaReveal>
 
       {/* Sound & Gallery Exhibition Showcase (Live Vinyl + Curated Art Bento) */}
-      <div id="scene-exhibition" className="scroll-mt-28">
-        <HomeMediaBento tracks={allBgm} photos={allGallery} />
-      </div>
+      <CinemaReveal>
+        <div id="scene-exhibition" className="scroll-mt-28 space-y-4">
+          <CinemaSceneDivider
+            cut="CUT 04"
+            title="ACOUSTIC & GALLERY"
+            meta="ANAMORPHIC · 00:01:28:06"
+          />
+          <HomeMediaBento tracks={allBgm} photos={allGallery} />
+        </div>
+      </CinemaReveal>
 
       {/* Main Content + Bento Sidebar */}
-      <section
-        id="scene-journal"
-        className="grid scroll-mt-28 grid-cols-1 gap-8 lg:grid-cols-12"
-      >
+      <CinemaReveal>
+        <div id="scene-journal" className="scroll-mt-28 space-y-4">
+          <CinemaSceneDivider
+            cut="CUT 05"
+            title="WINTER CHRONICLE"
+            meta="24FPS · 00:02:04:18"
+          />
+          <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Latest Articles + Activity Heatmap */}
         <div className="space-y-6 lg:col-span-8">
           <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
@@ -373,6 +404,8 @@ export default async function HomePage() {
           </div>
         </aside>
       </section>
+        </div>
+      </CinemaReveal>
     </div>
   );
 }
