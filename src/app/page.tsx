@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import {
   getAllAcgItemsAsync,
+  getAllBgmTracksAsync,
+  getAllGalleryPhotosAsync,
   getAllMomentsAsync,
   getAllPostsAsync,
 } from "@/lib/content";
@@ -22,16 +24,20 @@ import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
 import { HomeClockCard } from "@/components/HomeClockCard";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
+import { HomeMediaBento } from "@/components/HomeMediaBento";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [posts, allMoments, allAcg, settings] = await Promise.all([
-    getAllPostsAsync(),
-    getAllMomentsAsync(),
-    getAllAcgItemsAsync(),
-    getSiteSettingsAsync(),
-  ]);
+  const [posts, allMoments, allAcg, allBgm, allGallery, settings] =
+    await Promise.all([
+      getAllPostsAsync(),
+      getAllMomentsAsync(),
+      getAllAcgItemsAsync(),
+      getAllBgmTracksAsync(),
+      getAllGalleryPhotosAsync(),
+      getSiteSettingsAsync(),
+    ]);
 
   const moments = allMoments.slice(0, 3);
   const acg = allAcg.slice(0, 3);
@@ -220,6 +226,9 @@ export default async function HomePage() {
 
       {/* Winter Polaroid Memory Strip */}
       <PolaroidStrip photos={polaroids} />
+
+      {/* Sound & Gallery Exhibition Showcase (Live Vinyl + Curated Art Bento) */}
+      <HomeMediaBento tracks={allBgm} photos={allGallery} />
 
       {/* Main Content + Bento Sidebar */}
       <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">

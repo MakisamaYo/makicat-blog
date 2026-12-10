@@ -17,6 +17,24 @@ interface Flake {
   swayAmp: number;
 }
 
+interface PowderPuff {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  life: number;
+  maxLife: number;
+  tint: "white" | "ice" | "pink";
+}
+
+interface SnowPawTrack {
+  x: number;
+  y: number;
+  angle: number;
+  alpha: number;
+}
+
 export function SnowfallCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { snowLevel, theme } = useYukiTheme();
@@ -35,16 +53,45 @@ export function SnowfallCanvas() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-    const count = snowLevel === "blizzard" ? 115 : 52;
+    const BINS = 110;
+    const snowHeight = new Float32Array(BINS);
+    const backDrift = new Float32Array(BINS);
+
+    const seedDrift = () => {
+      for (let i = 0; i < BINS; i++) {
+        const u = i / (BINS - 1);
+        // Gentle organic scalloped winter horizon (higher softly near edges, low in center)
+        const edgeLift = Math.pow(Math.abs(u - 0.5) * 2, 1.8) * 7;
+        const undulation =
+          Math.sin(u * Math.PI * 5.5) * 2.6 + Math.cos(u * Math.PI * 11) * 1.4;
+        snowHeight[i] = Math.max(4, 7.5 + edgeLift + undulation);
+        backDrift[i] = Math.max(6, 11 + edgeLift * 1.2 + Math.cos(u * Math.PI * 4.2) * 3.2);
+      }
+    };
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    seedDrift();
+    resize();
+
+    const count = snowLevel === "blizzard" ? 115 : 56;
     const flakes: Flake[] = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
       r: i % 5 === 0 ? 3.2 + Math.random() * 4.5 : 1.4 + Math.random() * 2.8,
       speedY:
-        (snowLevel === "blizzard" ? 1.1 : 0.48) + Math.random() * 1.15,
+        (snowLevel === "blizzard" ? 1.15 : 0.52) + Math.random() * 1.15,
       speedX: (Math.random() - 0.5) * 0.4,
       opacity: 0.35 + Math.random() * 0.55,
       crystal: i % 5 === 0,
@@ -54,17 +101,69 @@ export function SnowfallCanvas() {
       swayAmp: 0.25 + Math.random() * 0.55,
     }));
 
-    const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    const puffs: PowderPuff[] = [];
+    const pawTracks: SnowPawTrack[] = [];
+    let lastPawX = -999;
+
+    const spawnPuff = (
+      x: number,
+      y: number,
+      n: number,
+      speedScale = 1
+    ) => {
+      const tints: Array<"white" | "ice" | "pink"> = ["white", "ice", "pink"];
+      for (let k = 0; k < n; k++) {
+        if (puffs.length > 90) puffs.shift();
+        const ang = -Math.PI * (0.12 + Math.random() * 0.76);
+        const spd = (0.7 + Math.random() * 2.2) * speedScale;
+        puffs.push({
+          x: x + (Math.random() - 0.5) * 8,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.35,
+          r: 1.2 + Math.random() * 2.2,
+          life: 0,
+          maxLife: 24 + Math.random() * 20,
+          tint: tints[k % tints.length],
+        });
+      }
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      const normalized = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 1.4;
+      const normalized = (e.clientX / Math.max(width, 1) - 0.5) * 1.4;
       pointerWindRef.current = normalized;
+
+      // Interactive Snow-Brush & Kitty Paw Stamps near bottom snowdrift!
+      if (e.clientY > height - 74) {
+        const bin = Math.max(
+          0,
+          Math.min(BINS - 1, Math.floor((e.clientX / Math.max(width, 1)) * BINS))
+        );
+        // Brush snow aside gently around pointer
+        for (let offset = -3; offset <= 3; offset++) {
+          const b = bin + offset;
+          if (b < 0 || b >= BINS) continue;
+          const falloff = 1 - Math.abs(offset) / 4;
+          snowHeight[b] = Math.max(2.5, snowHeight[b] - 2.2 * falloff);
+        }
+        // Kick up sparkling powder snow!
+        spawnPuff(e.clientX, height - snowHeight[bin] - 2, 4, 1.35);
+
+        // Stamp delicate fading snow-kitty paw print along the snowbank
+        if (Math.abs(e.clientX - lastPawX) > 64) {
+          lastPawX = e.clientX;
+          if (pawTracks.length > 10) pawTracks.shift();
+          pawTracks.push({
+            x: e.clientX,
+            y: height - Math.max(5, snowHeight[bin] * 0.55),
+            angle: (Math.random() - 0.5) * 0.45,
+            alpha: 0.78,
+          });
+        }
+      }
     };
 
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
 
     let animId = 0;
@@ -83,7 +182,6 @@ export function SnowfallCanvas() {
         ctx.moveTo(-arm, 0);
         ctx.lineTo(arm, 0);
         ctx.stroke();
-        // tiny branch ticks
         const branch = arm * 0.32;
         ctx.beginPath();
         ctx.moveTo(arm * 0.55, 0);
@@ -99,10 +197,82 @@ export function SnowfallCanvas() {
       ctx.restore();
     };
 
+    const drawMiniPaw = (x: number, y: number, angle: number, alpha: number, isDark: boolean) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = isDark
+        ? `rgba(125, 211, 252, ${(alpha * 0.7).toFixed(3)})`
+        : `rgba(56, 189, 248, ${(alpha * 0.68).toFixed(3)})`;
+      // Main pad
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5, 3.2, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 3 tiny toe beans
+      const toes = [
+        [-3.2, -2.0],
+        [0, -3.2],
+        [3.2, -2.0],
+      ];
+      for (const [tx, ty] of toes) {
+        ctx.beginPath();
+        ctx.arc(tx, ty, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    const drawSnowCurve = (
+      heights: Float32Array,
+      fillStyle: CanvasGradient | string,
+      strokeStyle: string
+    ) => {
+      const stepX = width / (BINS - 1);
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      ctx.lineTo(0, height - heights[0]);
+
+      for (let i = 0; i < BINS - 1; i++) {
+        const x0 = i * stepX;
+        const y0 = height - heights[i];
+        const x1 = (i + 1) * stepX;
+        const y1 = height - heights[i + 1];
+        const mx = (x0 + x1) / 2;
+        const my = (y0 + y1) / 2;
+        ctx.quadraticCurveTo(x0, y0, mx, my);
+      }
+
+      ctx.lineTo(width, height - heights[BINS - 1]);
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      // Luminous top frost rim
+      ctx.beginPath();
+      ctx.moveTo(0, height - heights[0]);
+      for (let i = 0; i < BINS - 1; i++) {
+        const x0 = i * stepX;
+        const y0 = height - heights[i];
+        const x1 = (i + 1) * stepX;
+        const y1 = height - heights[i + 1];
+        ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    };
+
     const render = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(render);
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
       const isDark = theme === "dark";
 
+      // 1) Update & draw falling snowflakes + real landing deposition on bottom snowdrift
       for (const f of flakes) {
         f.swayPhase += 0.014;
         f.y += f.speedY;
@@ -112,12 +282,31 @@ export function SnowfallCanvas() {
           pointerWindRef.current * (f.r * 0.14);
         f.angle += f.spin;
 
-        if (f.y > height + 16) {
-          f.y = -16;
-          f.x = Math.random() * width;
-        }
         if (f.x > width + 16) f.x = -16;
         if (f.x < -16) f.x = width + 16;
+
+        const bin = Math.max(
+          0,
+          Math.min(BINS - 1, Math.floor((f.x / Math.max(width, 1)) * BINS))
+        );
+        const groundY = height - snowHeight[bin];
+
+        // Snowflake physically lands on the bottom snowdrift!
+        if (f.y >= groundY) {
+          const deposit = f.crystal ? 0.85 : 0.32;
+          snowHeight[bin] = Math.min(24, snowHeight[bin] + deposit);
+          if (bin > 0) snowHeight[bin - 1] = Math.min(24, snowHeight[bin - 1] + deposit * 0.45);
+          if (bin < BINS - 1) snowHeight[bin + 1] = Math.min(24, snowHeight[bin + 1] + deposit * 0.45);
+
+          // Crystal snowflakes trigger a tiny delicate powder-sparkle puff on landing
+          if (f.crystal) {
+            spawnPuff(f.x, groundY, 2, 0.75);
+          }
+
+          f.y = -14;
+          f.x = Math.random() * width;
+          continue;
+        }
 
         const baseRgb = isDark ? "224, 247, 255" : "255, 255, 255";
         const crystalRgb = isDark ? "186, 230, 253" : "56, 189, 248";
@@ -134,13 +323,85 @@ export function SnowfallCanvas() {
           ctx.fill();
         }
       }
+
+      // 2) Smooth snowdrift diffusion + gentle equilibrium melt (keeps ridge soft & graceful)
+      for (let i = 1; i < BINS - 1; i++) {
+        const avg = (snowHeight[i - 1] + snowHeight[i] * 6 + snowHeight[i + 1]) / 8;
+        snowHeight[i] = Math.max(4.5, avg - 0.0045);
+      }
+
+      // 3) Render Dual-Layer Translucent Winter Snowdrift Horizon at Bottom Edge
+      const rearGrad = ctx.createLinearGradient(0, height - 28, 0, height);
+      if (isDark) {
+        rearGrad.addColorStop(0, "rgba(125, 211, 252, 0.22)");
+        rearGrad.addColorStop(1, "rgba(15, 23, 42, 0.38)");
+      } else {
+        rearGrad.addColorStop(0, "rgba(186, 230, 253, 0.42)");
+        rearGrad.addColorStop(1, "rgba(224, 242, 254, 0.65)");
+      }
+      drawSnowCurve(
+        backDrift,
+        rearGrad,
+        isDark ? "rgba(186, 230, 253, 0.24)" : "rgba(255, 255, 255, 0.55)"
+      );
+
+      const frontGrad = ctx.createLinearGradient(0, height - 24, 0, height);
+      if (isDark) {
+        frontGrad.addColorStop(0, "rgba(224, 242, 254, 0.34)");
+        frontGrad.addColorStop(1, "rgba(56, 189, 248, 0.16)");
+      } else {
+        frontGrad.addColorStop(0, "rgba(255, 255, 255, 0.86)");
+        frontGrad.addColorStop(1, "rgba(240, 249, 255, 0.94)");
+      }
+      drawSnowCurve(
+        snowHeight,
+        frontGrad,
+        isDark ? "rgba(224, 247, 255, 0.62)" : "rgba(255, 255, 255, 0.98)"
+      );
+
+      // 4) Draw Fading Snow-Kitty Paw Tracks along the snowbank
+      for (let i = pawTracks.length - 1; i >= 0; i--) {
+        const pt = pawTracks[i];
+        pt.alpha -= 0.0045;
+        if (pt.alpha <= 0.02) {
+          pawTracks.splice(i, 1);
+          continue;
+        }
+        drawMiniPaw(pt.x, pt.y, pt.angle, pt.alpha, isDark);
+      }
+
+      // 5) Draw Sparkling Powder-Snow Puffs (landing & mouse snow-brush!)
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.life += 1;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.065; // soft snow gravity
+        p.vx *= 0.97;
+        const remain = 1 - p.life / p.maxLife;
+        if (remain <= 0) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        const rgb =
+          p.tint === "pink"
+            ? "249, 168, 212"
+            : p.tint === "ice"
+              ? "125, 211, 252"
+              : "255, 255, 255";
+        ctx.fillStyle = `rgba(${rgb}, ${(remain * 0.9).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * remain, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       animId = requestAnimationFrame(render);
     };
 
     animId = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
     };
   }, [snowLevel, theme]);
