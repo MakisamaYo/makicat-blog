@@ -3,66 +3,111 @@
 import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/lib/site-config";
 
-interface WarpShard {
-  x: number;
-  y: number;
-  z: number;
-  pz: number;
-  speed: number;
-  size: number;
-  tint: "ice" | "white" | "sakura";
-}
+type Vec3 = [number, number, number];
 
-interface BurstShard {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
+interface ShatterFacet {
+  verts: [Vec3, Vec3, Vec3];
+  center: Vec3;
+  vel: Vec3;
+  rotAxis: Vec3;
+  rotSpeed: number;
   angle: number;
-  spin: number;
-  life: number;
-  maxLife: number;
-  tint: "ice" | "white" | "sakura";
-}
-
-interface ShockRing {
-  r: number;
-  maxR: number;
   alpha: number;
-  width: number;
-  tint: "ice" | "sakura";
+  shade: number;
 }
 
 const SESSION_KEY = "yukilog-entrance-seen";
+const PHI = (1 + Math.sqrt(5)) / 2;
 
-function getPvPhaseMeta(progress: number) {
-  if (progress < 36) {
-    return {
-      act: "ACT.01",
-      en: "IGNITING SNOWFIELD ENGINE",
-      zh: "正在启动雪境三维空间",
-    };
-  }
-  if (progress < 74) {
-    return {
-      act: "ACT.02",
-      en: "SYNCING CRYSTAL GYROSCOPE",
-      zh: "正在校准冰晶星轨视界",
-    };
-  }
-  if (progress < 100) {
-    return {
-      act: "ACT.03",
-      en: "CRITICAL RESONANCE // READY",
-      zh: "临界蓄力 · 破冰入场",
-    };
-  }
-  return {
-    act: "BREAK",
-    en: "WELCOME TO MAKI CAT SNOWFIELD",
-    zh: "破冰降临 · 欢迎来到小破站",
-  };
+// True mathematical 12-vertex, 20-face regular 3D Icosahedron (normalized)
+const RAW_VERTS: Vec3[] = [
+  [-1, PHI, 0],
+  [1, PHI, 0],
+  [-1, -PHI, 0],
+  [1, -PHI, 0],
+  [0, -1, PHI],
+  [0, 1, PHI],
+  [0, -1, -PHI],
+  [0, 1, -PHI],
+  [PHI, 0, -1],
+  [PHI, 0, 1],
+  [-PHI, 0, -1],
+  [-PHI, 0, 1],
+].map(([x, y, z]) => {
+  const len = Math.hypot(x, y, z);
+  return [x / len, y / len, z / len] as Vec3;
+});
+
+const ICO_FACES: [number, number, number][] = [
+  [0, 11, 5],
+  [0, 5, 1],
+  [0, 1, 7],
+  [0, 7, 10],
+  [0, 10, 11],
+  [1, 5, 9],
+  [5, 11, 4],
+  [11, 10, 2],
+  [10, 7, 6],
+  [7, 1, 8],
+  [3, 9, 4],
+  [3, 4, 2],
+  [3, 2, 6],
+  [3, 6, 8],
+  [3, 8, 9],
+  [4, 9, 5],
+  [2, 4, 11],
+  [6, 2, 10],
+  [8, 6, 7],
+  [9, 8, 1],
+];
+
+// Nested inner 3D Octahedron core (6 vertices, 8 faces)
+const OCT_VERTS: Vec3[] = [
+  [0, 1, 0],
+  [0, -1, 0],
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+];
+
+const OCT_EDGES: [number, number][] = [
+  [0, 2],
+  [0, 3],
+  [0, 4],
+  [0, 5],
+  [1, 2],
+  [1, 3],
+  [1, 4],
+  [1, 5],
+  [2, 4],
+  [4, 3],
+  [3, 5],
+  [5, 2],
+];
+
+function rotatePoint(p: Vec3, ax: number, ay: number, az: number): Vec3 {
+  let [x, y, z] = p;
+  // Rotate X
+  const cy = Math.cos(ax);
+  const sy = Math.sin(ax);
+  const y1 = y * cy - z * sy;
+  const z1 = y * sy + z * cy;
+  y = y1;
+  z = z1;
+  // Rotate Y
+  const cx = Math.cos(ay);
+  const sx = Math.sin(ay);
+  const x2 = x * cx + z * sx;
+  const z2 = -x * sx + z * cx;
+  x = x2;
+  z = z2;
+  // Rotate Z
+  const cz = Math.cos(az);
+  const sz = Math.sin(az);
+  const x3 = x * cz - y * sz;
+  const y3 = x * sz + y * cz;
+  return [x3, y3, z];
 }
 
 function markSessionSeen() {
@@ -73,17 +118,39 @@ function markSessionSeen() {
   }
 }
 
+function getEditorialCut(progress: number) {
+  if (progress < 42) {
+    return {
+      scene: "CUT 01",
+      tag: "INITIALIZING 3D CRYSTAL GEOMETRY",
+      jp: "雪の降る、青い時間。",
+    };
+  }
+  if (progress < 84) {
+    return {
+      scene: "CUT 02",
+      tag: "OPENING BLUE HOUR APERTURE",
+      jp: "氷晶の記憶を、ここに。",
+    };
+  }
+  return {
+    scene: "CUT 03",
+    tag: "RESONANCE COMPLETE // ENTER",
+    jp: "さあ、小破站へ。",
+  };
+}
+
 export function EntranceSplash() {
   const [visible, setVisible] = useState(true);
-  const [stage, setStage] = useState<"loading" | "impact" | "split">("loading");
+  const [stage, setStage] = useState<"loading" | "impact" | "shutter">("loading");
   const [progress, setProgress] = useState(0);
   const [runId, setRunId] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const progressRef = useRef(0);
-  const stageRef = useRef<"loading" | "impact" | "split">("loading");
-  const burstsRef = useRef<BurstShard[]>([]);
-  const ringsRef = useRef<ShockRing[]>([]);
+  const stageRef = useRef<"loading" | "impact" | "shutter">("loading");
+  const shatterRef = useRef<ShatterFacet[]>([]);
+  const rotRef = useRef({ ax: 0.4, ay: 0.2, az: 0 });
 
   // Auto-play once per browser session on first visit
   useEffect(() => {
@@ -96,13 +163,12 @@ export function EntranceSplash() {
     }
   }, []);
 
-  // Replay anytime from Navbar sparkle button or Ctrl+K Command Palette
+  // Replay anytime from Navbar sparkle icon or Ctrl+K Command Palette
   useEffect(() => {
     const onReplay = () => {
       progressRef.current = 0;
       stageRef.current = "loading";
-      burstsRef.current = [];
-      ringsRef.current = [];
+      shatterRef.current = [];
       setProgress(0);
       setStage("loading");
       setVisible(true);
@@ -112,7 +178,7 @@ export function EntranceSplash() {
     return () => window.removeEventListener("yukilog:replay-entrance", onReplay);
   }, []);
 
-  // Lock page scroll while splash covers viewport
+  // Lock page scroll only while visible
   useEffect(() => {
     if (!visible) return;
     const prev = document.body.style.overflow;
@@ -124,77 +190,70 @@ export function EntranceSplash() {
 
   const handleSkip = () => {
     markSessionSeen();
-    stageRef.current = "split";
-    setStage("split");
-    window.setTimeout(() => setVisible(false), 480);
+    stageRef.current = "shutter";
+    setStage("shutter");
+    window.setTimeout(() => setVisible(false), 620);
   };
 
-  // Automatic 3-Stage Anime PV Timeline: 0->100% Warp -> Impact Slash & Burst -> 3D Diagonal Fracture Exit
+  // Automatic 3-Stage Japanese Concept PV Timeline:
+  // 0->100% 3D Crystal Acceleration + Cinema Aperture -> 140ms Monochrome Impact Frame + 20-Facet 3D Shatter -> 5-Column Architectural Shutter Reveal
   useEffect(() => {
     if (!visible) return;
 
     progressRef.current = 0;
     stageRef.current = "loading";
+    shatterRef.current = [];
     setStage("loading");
     setProgress(0);
 
     const startTime = performance.now();
-    const loadDurationMs = 1780;
+    const loadDurationMs = 1900;
     let rafId = 0;
-    let splitTimer = 0;
+    let shutterTimer = 0;
     let hideTimer = 0;
     let completed = false;
 
-    const triggerImpactExplosion = () => {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      const tints: Array<"ice" | "white" | "sakura"> = ["ice", "white", "sakura"];
-
-      // High-velocity angular crystal shards bursting radially in 3D feel
-      for (let i = 0; i < 64; i++) {
-        const angle = (Math.PI * 2 * i) / 64 + (Math.random() - 0.5) * 0.22;
-        const speed = 5.5 + Math.random() * 14.5;
-        burstsRef.current.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          size: 4 + Math.random() * 10,
-          angle: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 0.34,
-          life: 0,
-          maxLife: 34 + Math.random() * 20,
-          tint: tints[i % tints.length],
-        });
-      }
-
-      // Dual expanding shockwave rings
-      ringsRef.current.push(
-        {
-          r: 26,
-          maxR: Math.max(window.innerWidth, window.innerHeight) * 0.85,
-          alpha: 0.95,
-          width: 4.5,
-          tint: "ice",
-        },
-        {
-          r: 10,
-          maxR: Math.max(window.innerWidth, window.innerHeight) * 0.62,
-          alpha: 0.82,
-          width: 2.8,
-          tint: "sakura",
-        }
-      );
+    const trigger3DFacetShatter = () => {
+      const { ax, ay, az } = rotRef.current;
+      const facets: ShatterFacet[] = ICO_FACES.map(([i0, i1, i2]) => {
+        const v0 = rotatePoint(RAW_VERTS[i0], ax, ay, az);
+        const v1 = rotatePoint(RAW_VERTS[i1], ax, ay, az);
+        const v2 = rotatePoint(RAW_VERTS[i2], ax, ay, az);
+        const cx = (v0[0] + v1[0] + v2[0]) / 3;
+        const cy = (v0[1] + v1[1] + v2[1]) / 3;
+        const cz = (v0[2] + v1[2] + v2[2]) / 3;
+        const len = Math.hypot(cx, cy, cz) || 1;
+        const burstSpeed = 0.065 + Math.random() * 0.085;
+        return {
+          verts: [
+            [v0[0] - cx, v0[1] - cy, v0[2] - cz],
+            [v1[0] - cx, v1[1] - cy, v1[2] - cz],
+            [v2[0] - cx, v2[1] - cy, v2[2] - cz],
+          ],
+          center: [cx, cy, cz],
+          vel: [
+            (cx / len) * burstSpeed,
+            (cy / len) * burstSpeed,
+            (cz / len) * burstSpeed - 0.035,
+          ],
+          rotAxis: [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5],
+          rotSpeed: 0.08 + Math.random() * 0.14,
+          angle: 0,
+          alpha: 1,
+          shade: 0.45 + Math.random() * 0.55,
+        };
+      });
+      shatterRef.current = facets;
     };
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / loadDurationMs);
-      // Punchy Anime PV pacing curve: strong launch -> rhythmic cruise -> explosive surge to 100%
+      // Monumental ease-in-out acceleration into sharp 100% lock
       const eased =
-        t < 0.72
-          ? Math.pow(t / 0.72, 0.88) * 0.84
-          : 0.84 + Math.pow((t - 0.72) / 0.28, 1.55) * 0.16;
+        t < 0.5
+          ? 2 * t * t * 0.92
+          : 0.46 + (1 - Math.pow(1 - (t - 0.5) * 2, 2.4)) * 0.54;
       const pct = Math.min(100, Math.round(eased * 100));
       progressRef.current = pct;
       setProgress(pct);
@@ -206,13 +265,13 @@ export function EntranceSplash() {
         markSessionSeen();
         stageRef.current = "impact";
         setStage("impact");
-        triggerImpactExplosion();
+        trigger3DFacetShatter();
 
-        // Short crisp 240ms impact beat (slash + shake + flash), then 3D diagonal split open!
-        splitTimer = window.setTimeout(() => {
-          stageRef.current = "split";
-          setStage("split");
-        }, 240);
+        // Crisp 160ms Signature Anime PV Impact Freeze-Cut, then 5-column Architectural Shutter Lift!
+        shutterTimer = window.setTimeout(() => {
+          stageRef.current = "shutter";
+          setStage("shutter");
+        }, 160);
 
         hideTimer = window.setTimeout(() => {
           setVisible(false);
@@ -224,12 +283,12 @@ export function EntranceSplash() {
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.clearTimeout(splitTimer);
+      window.clearTimeout(shutterTimer);
       window.clearTimeout(hideTimer);
     };
   }, [visible, runId]);
 
-  // 60fps True 3D Z-Perspective Crystal Warp Tunnel + Impact Shatter Canvas
+  // 60fps True 3D Vector-Math Shaded Glass Icosahedron + 20-Facet 3D Shatter Renderer
   useEffect(() => {
     if (!visible) return;
     const canvas = canvasRef.current;
@@ -239,12 +298,12 @@ export function EntranceSplash() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -252,143 +311,236 @@ export function EntranceSplash() {
     resize();
     window.addEventListener("resize", resize);
 
-    const spread = 1200;
-    const maxDepth = 1100;
-    const tints: Array<"ice" | "white" | "sakura"> = ["ice", "white", "sakura"];
-
-    const shards: WarpShard[] = Array.from({ length: 115 }, (_, i) => {
-      const z = 120 + Math.random() * maxDepth;
+    const project = (v: Vec3, scalePx: number, camDist: number) => {
+      const z = v[2] + camDist;
+      const factor = scalePx / Math.max(0.35, z);
       return {
-        x: (Math.random() - 0.5) * spread * 2,
-        y: (Math.random() - 0.5) * spread * 1.4,
+        x: width / 2 + v[0] * factor,
+        y: height / 2 + v[1] * factor,
         z,
-        pz: z,
-        speed: 14 + Math.random() * 20,
-        size: 1.4 + Math.random() * 2.6,
-        tint: i % 5 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "white",
       };
-    });
+    };
 
     let rafId = 0;
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
-      const cx = width / 2;
-      const cy = height / 2;
-      const fov = Math.min(width, height) * 0.72;
-      const pNorm = progressRef.current / 100;
+      const isDark = document.documentElement.classList.contains("dark");
       const currentStage = stageRef.current;
+      const pNorm = progressRef.current / 100;
+      const isImpact = currentStage === "impact";
 
-      // Warp speed accelerates dramatically into critical impact!
-      const warpMul =
-        currentStage === "split"
-          ? 2.6
-          : currentStage === "impact"
-            ? 3.2
-            : 0.75 + Math.pow(pNorm, 1.8) * 2.1;
-      const globalFade = currentStage === "split" ? 0.42 : 1;
+      const baseScale = Math.min(width, height) * 0.62;
+      const camDist = 3.15 - pNorm * 0.42;
 
-      // 1) True 3D Z-Depth Star & Crystal-Shard Warp Speedlines
-      ctx.save();
-      ctx.globalCompositeOperation = "screen";
-      for (const s of shards) {
-        s.pz = s.z;
-        s.z -= s.speed * warpMul;
-        if (s.z <= 12) {
-          s.z = maxDepth;
-          s.pz = maxDepth;
-          s.x = (Math.random() - 0.5) * spread * 2;
-          s.y = (Math.random() - 0.5) * spread * 1.4;
-        }
+      // Torque accelerates smoothly as progress charges toward 100%
+      const torque = 0.011 + Math.pow(pNorm, 2.2) * 0.055;
+      rotRef.current.ax += torque * 0.68;
+      rotRef.current.ay += torque * 1.12;
+      rotRef.current.az += torque * 0.35;
 
-        const sx = cx + (s.x / s.z) * fov;
-        const sy = cy + (s.y / s.z) * fov;
-        const px = cx + (s.x / s.pz) * fov;
-        const py = cy + (s.y / s.pz) * fov;
+      const { ax, ay, az } = rotRef.current;
 
-        if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
-
-        const depthFactor = Math.max(0, Math.min(1, 1 - s.z / maxDepth));
-        const alpha = depthFactor * 0.92 * globalFade;
-        const lw = Math.max(0.8, s.size * depthFactor * 1.8);
-
-        const rgb =
-          s.tint === "sakura"
-            ? "244, 114, 182"
-            : s.tint === "ice"
-              ? "56, 189, 248"
-              : "240, 249, 255";
-
-        ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = lw;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(sx, sy);
-        ctx.stroke();
-
-        // Bright diamond tip on close shards
-        if (depthFactor > 0.62) {
-          ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(sx, sy, lw * 0.65, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 2) Shockwave Rings on 100% Critical Impact
-      for (let i = ringsRef.current.length - 1; i >= 0; i--) {
-        const ring = ringsRef.current[i];
-        ring.r += (ring.maxR - ring.r) * 0.14 + 14;
-        ring.alpha *= 0.89;
-        if (ring.alpha < 0.02) {
-          ringsRef.current.splice(i, 1);
-          continue;
-        }
-        const rgb = ring.tint === "sakura" ? "244, 114, 182" : "125, 211, 252";
-        ctx.strokeStyle = `rgba(${rgb}, ${ring.alpha.toFixed(3)})`;
-        ctx.lineWidth = ring.width * ring.alpha + 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, ring.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // 3) Angular Crystal Shards Bursting on Impact
-      for (let i = burstsRef.current.length - 1; i >= 0; i--) {
-        const b = burstsRef.current[i];
-        b.life += 1;
-        b.x += b.vx;
-        b.y += b.vy;
-        b.vx *= 0.94;
-        b.vy *= 0.94;
-        b.angle += b.spin;
-        const remain = 1 - b.life / b.maxLife;
-        if (remain <= 0) {
-          burstsRef.current.splice(i, 1);
-          continue;
-        }
-
-        const rgb =
-          b.tint === "sakura"
-            ? "249, 168, 212"
-            : b.tint === "ice"
-              ? "125, 211, 252"
-              : "255, 255, 255";
-
+      // Subtle architectural geometric orbit compass ring (razor-thin 1px drafting line, NO neon blur!)
+      if (currentStage === "loading") {
+        const ringR = Math.min(width, height) * (0.28 + pNorm * 0.04);
         ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.angle);
-        ctx.fillStyle = `rgba(${rgb}, ${(remain * 0.95).toFixed(3)})`;
+        ctx.strokeStyle = isDark
+          ? "rgba(226, 232, 240, 0.14)"
+          : "rgba(15, 23, 42, 0.1)";
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(0, -b.size);
-        ctx.lineTo(b.size * 0.48, 0);
-        ctx.lineTo(0, b.size);
-        ctx.lineTo(-b.size * 0.48, 0);
-        ctx.closePath();
-        ctx.fill();
+        ctx.arc(width / 2, height / 2, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp progress arc traced along the architectural compass
+        ctx.strokeStyle = isDark ? "#38bdf8" : "#0284c7";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(
+          width / 2,
+          height / 2,
+          ringR,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * pNorm
+        );
+        ctx.stroke();
+
+        // 4 drafting crosshair ticks
+        const tickLen = 10;
+        ctx.strokeStyle = isDark
+          ? "rgba(186, 230, 253, 0.35)"
+          : "rgba(15, 23, 42, 0.28)";
+        ctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(
+            width / 2 + Math.cos(ang) * (ringR - tickLen),
+            height / 2 + Math.sin(ang) * (ringR - tickLen)
+          );
+          ctx.lineTo(
+            width / 2 + Math.cos(ang) * (ringR + tickLen),
+            height / 2 + Math.sin(ang) * (ringR + tickLen)
+          );
+          ctx.stroke();
+        }
         ctx.restore();
       }
-      ctx.restore();
+
+      if (currentStage === "loading") {
+        // 1) Draw Nested Counter-Rotating Inner 3D Octahedron Wireframe Core
+        const innerVerts = OCT_VERTS.map((v) =>
+          rotatePoint([v[0] * 0.46, v[1] * 0.46, v[2] * 0.46], -ax * 1.4, -ay * 1.6, az)
+        );
+        const innerProj = innerVerts.map((v) => project(v, baseScale, camDist));
+        ctx.save();
+        ctx.strokeStyle = isDark
+          ? "rgba(56, 189, 248, 0.55)"
+          : "rgba(2, 132, 199, 0.55)";
+        ctx.lineWidth = 1.1;
+        for (const [a, b] of OCT_EDGES) {
+          ctx.beginPath();
+          ctx.moveTo(innerProj[a].x, innerProj[a].y);
+          ctx.lineTo(innerProj[b].x, innerProj[b].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2) Compute & Painter-Sort all 20 Real 3D Triangular Crystal Facets
+        const transformed = RAW_VERTS.map((v) => rotatePoint(v, ax, ay, az));
+        const lightDir: Vec3 = [0.45, -0.62, -0.64];
+
+        const faceList = ICO_FACES.map(([i0, i1, i2], idx) => {
+          const v0 = transformed[i0];
+          const v1 = transformed[i1];
+          const v2 = transformed[i2];
+          // Surface normal via cross product
+          const ux = v1[0] - v0[0];
+          const uy = v1[1] - v0[1];
+          const uz = v1[2] - v0[2];
+          const vx = v2[0] - v0[0];
+          const vy = v2[1] - v0[1];
+          const vz = v2[2] - v0[2];
+          const nx = uy * vz - uz * vy;
+          const ny = uz * vx - ux * vz;
+          const nz = ux * vy - uy * vx;
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          const dot =
+            (nx / nLen) * lightDir[0] +
+            (ny / nLen) * lightDir[1] +
+            (nz / nLen) * lightDir[2];
+          const avgZ = (v0[2] + v1[2] + v2[2]) / 3;
+          return { i0, i1, i2, avgZ, dot, front: nz < 0, idx };
+        }).sort((a, b) => b.avgZ - a.avgZ); // Back-to-front painter's algorithm
+
+        const projected = transformed.map((v) => project(v, baseScale, camDist));
+
+        for (const f of faceList) {
+          const p0 = projected[f.i0];
+          const p1 = projected[f.i1];
+          const p2 = projected[f.i2];
+          const lit = Math.max(0, Math.min(1, f.dot * 0.55 + 0.5));
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.closePath();
+
+          if (f.front) {
+            // Translucent faceted ice-crystal glass shading
+            if (isDark) {
+              const alpha = 0.08 + lit * 0.24;
+              ctx.fillStyle =
+                lit > 0.72
+                  ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
+                  : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(224, 242, 254, ${(0.35 + lit * 0.5).toFixed(3)})`;
+            } else {
+              const alpha = 0.08 + lit * 0.22;
+              ctx.fillStyle =
+                lit > 0.72
+                  ? `rgba(255, 255, 255, ${(alpha + 0.22).toFixed(3)})`
+                  : `rgba(14, 165, 233, ${alpha.toFixed(3)})`;
+              ctx.strokeStyle = `rgba(15, 23, 42, ${(0.22 + lit * 0.45).toFixed(3)})`;
+            }
+            ctx.lineWidth = 1.25;
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // Crisp architectural rear wireframe depth
+            ctx.strokeStyle = isDark
+              ? "rgba(125, 211, 252, 0.14)"
+              : "rgba(15, 23, 42, 0.08)";
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+          }
+        }
+
+        // Crisp 3D Vertex Registration Dots + Technical Index Tags on frontmost vertices
+        ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        for (let i = 0; i < projected.length; i++) {
+          const pt = projected[i];
+          if (transformed[i][2] < -0.15) {
+            ctx.fillStyle = isDark ? "#e0f2fe" : "#0f172a";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            if (i % 3 === 0) {
+              ctx.fillStyle = isDark
+                ? "rgba(186, 230, 253, 0.72)"
+                : "rgba(15, 23, 42, 0.55)";
+              ctx.fillText(`V.${String(i + 1).padStart(2, "0")}`, pt.x + 6, pt.y - 4);
+            }
+          }
+        }
+      } else {
+        // IMPACT & SHUTTER: Real 3D 20-Facet Crystal Shatter Explosion flying past the camera!
+        for (const f of shatterRef.current) {
+          f.center[0] += f.vel[0];
+          f.center[1] += f.vel[1];
+          f.center[2] += f.vel[2];
+          f.angle += f.rotSpeed;
+          f.alpha *= 0.935;
+          if (f.alpha < 0.02) continue;
+
+          const worldVerts = f.verts.map((lv) => {
+            const rv = rotatePoint(
+              lv,
+              f.angle * f.rotAxis[0],
+              f.angle * f.rotAxis[1],
+              f.angle * f.rotAxis[2]
+            );
+            return [
+              rv[0] + f.center[0],
+              rv[1] + f.center[1],
+              rv[2] + f.center[2],
+            ] as Vec3;
+          });
+
+          const pts = worldVerts.map((wv) => project(wv, baseScale, camDist));
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          ctx.lineTo(pts[1].x, pts[1].y);
+          ctx.lineTo(pts[2].x, pts[2].y);
+          ctx.closePath();
+
+          if (isImpact) {
+            // High-contrast Monochrome Anime Impact Frame styling!
+            ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.85).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(14, 165, 233, ${f.alpha.toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(186, 230, 253, ${(f.alpha * 0.45 * f.shade).toFixed(3)})`;
+            ctx.strokeStyle = isDark
+              ? `rgba(224, 242, 254, ${(f.alpha * 0.85).toFixed(3)})`
+              : `rgba(15, 23, 42, ${(f.alpha * 0.65).toFixed(3)})`;
+          }
+          ctx.lineWidth = 1.4;
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
 
       rafId = requestAnimationFrame(render);
     };
@@ -402,242 +554,216 @@ export function EntranceSplash() {
 
   if (!visible) return null;
 
-  const meta = getPvPhaseMeta(progress);
+  const cut = getEditorialCut(progress);
   const isImpact = stage === "impact";
-  const isSplit = stage === "split";
-  const paddedPct = String(progress).padStart(2, "0");
+  const isShutter = stage === "shutter";
+  const apertureOpen = progress >= 34;
+  const paddedPct = String(progress).padStart(3, "0");
 
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label={`正在进入 ${siteConfig.name}，当前进度 ${progress}%`}
-      style={{ perspective: "1200px" }}
       className={`fixed inset-0 z-[100] overflow-hidden select-none ${
-        isSplit ? "pointer-events-none" : ""
-      } ${isImpact ? "pv-impact-shake" : ""}`}
+        isShutter ? "pointer-events-none" : ""
+      }`}
     >
-      {/* ===== 3D DIAGONAL FRACTURE CURTAINS (Split cleanly along diagonal blade slash on exit!) ===== */}
-      {/* Upper-Left Diagonal Half Curtain */}
-      <div
-        aria-hidden="true"
-        style={{
-          clipPath: "polygon(0 0, 100% 0, 100% 34%, 0 66%)",
-        }}
-        className={`absolute inset-0 bg-gradient-to-br from-[#040c1f] via-[#091b3a] to-[#122a54] transition-all duration-[740ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform ${
-          isSplit
-            ? "-translate-x-[108%] -translate-y-[32%] scale-[1.06] opacity-0"
-            : "translate-x-0 translate-y-0 opacity-100"
-        }`}
-      >
-        {/* Tilted 3D Kinetic Background Typography inside Upper Curtain */}
-        <div className="pv-bg-strip-left absolute -left-24 top-[14%] whitespace-nowrap font-black uppercase tracking-[0.22em] text-sky-300/[0.06] text-[96px] sm:text-[148px]">
-          MAKI CAT // SNOWFIELD // PV.01 // MAKI CAT // SNOWFIELD
-        </div>
-        {/* Subtle luminous ice-blue radial core glow */}
-        <div className="absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-500/20 blur-[110px]" />
+      {/* ===== 5-COLUMN ARCHITECTURAL STUDIO SHUTTER BACKDROP (Porcelain Snow-White Day / Graphite Obsidian Dark) ===== */}
+      <div aria-hidden="true" className="absolute inset-0 grid grid-cols-5">
+        {[0, 1, 2, 3, 4].map((col) => (
+          <div
+            key={col}
+            style={{
+              transitionDelay: isShutter ? `${col * 58}ms` : "0ms",
+            }}
+            className={`relative h-full w-full border-r border-slate-900/[0.06] transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform last:border-r-0 dark:border-sky-100/[0.07] ${
+              isImpact
+                ? "bg-slate-950 dark:bg-white"
+                : "bg-[#f5f8fc] dark:bg-[#090d16]"
+            } ${isShutter ? "-translate-y-full" : "translate-y-0"}`}
+          />
+        ))}
       </div>
 
-      {/* Lower-Right Diagonal Half Curtain */}
+      {/* ===== EDITORIAL ARCHITECTURAL REGISTRATION GRID + FILM APERTURE SNEAK-PEEK ===== */}
       <div
-        aria-hidden="true"
-        style={{
-          clipPath: "polygon(0 66%, 100% 34%, 100% 100%, 0 100%)",
-        }}
-        className={`absolute inset-0 bg-gradient-to-tl from-[#050c20] via-[#0d1c3d] to-[#1a1840] transition-all duration-[740ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform ${
-          isSplit
-            ? "translate-x-[108%] translate-y-[32%] scale-[1.06] opacity-0"
-            : "translate-x-0 translate-y-0 opacity-100"
+        className={`relative z-10 flex h-full w-full flex-col justify-between p-6 transition-opacity duration-300 sm:p-10 ${
+          isShutter ? "opacity-0" : "opacity-100"
         }`}
       >
-        {/* Tilted 3D Kinetic Background Typography inside Lower Curtain */}
-        <div className="pv-bg-strip-right absolute -right-24 bottom-[12%] whitespace-nowrap font-black uppercase tracking-[0.22em] text-pink-300/[0.06] text-[96px] sm:text-[148px]">
-          BLUE HOUR // CRYSTAL ARCHIVE // 2026 // BLUE HOUR
+        {/* Top Architectural Drafting Header */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 font-mono text-[10px] font-bold tracking-[0.24em] text-slate-900/75 dark:text-sky-100/75">
+            <span
+              className={`inline-block h-2 w-2 rounded-full transition-colors ${
+                isImpact ? "bg-sky-400" : "bg-sky-500"
+              }`}
+            />
+            <span className={isImpact ? "text-white dark:text-slate-950" : ""}>
+              MAKI CAT // CONCEPT PV.02
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span
+              className={`hidden font-mono text-[10px] tracking-[0.2em] sm:inline ${
+                isImpact
+                  ? "text-sky-300 dark:text-slate-700"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              35°41&apos;N · SNOWFIELD ARCHIVE
+            </span>
+            <button
+              type="button"
+              onClick={handleSkip}
+              className={`pointer-events-auto rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.2em] transition ${
+                isImpact
+                  ? "border-white/30 text-white"
+                  : "border-slate-900/15 bg-white/70 text-slate-700 hover:border-slate-900/40 hover:bg-white dark:border-sky-200/20 dark:bg-slate-900/60 dark:text-sky-200"
+              }`}
+            >
+              SKIP ›
+            </button>
+          </div>
         </div>
-        {/* Subtle sakura-pink radial accent glow */}
-        <div className="absolute left-1/2 top-1/2 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-500/16 blur-[120px]" />
+
+        {/* Center Widescreen 2.4:1 Cinema Aperture Strip (Opens dynamically at 34% to preview artwork!) */}
+        <div className="pointer-events-none relative mx-auto flex w-full max-w-4xl flex-col items-center justify-center">
+          {/* Widescreen Film Slice revealing crisp anime artwork behind the 3D crystal */}
+          <div
+            className={`relative w-full overflow-hidden border-y transition-all duration-[720ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isImpact
+                ? "border-white/70 opacity-20"
+                : "border-slate-900/15 dark:border-sky-200/20"
+            } ${
+              apertureOpen
+                ? "h-[168px] opacity-100 sm:h-[228px]"
+                : "h-0 opacity-0"
+            }`}
+          >
+            <img
+              src="/images/ice-water-day.jpg"
+              alt=""
+              className={`h-full w-full object-cover object-[50%_26%] transition-transform duration-[1600ms] ease-out ${
+                apertureOpen ? "scale-100" : "scale-115"
+              }`}
+            />
+            {/* Crisp editorial film wash so foreground 3D crystal & black typography pop cleanly */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#f5f8fc]/72 via-sky-100/22 to-[#f5f8fc]/72 dark:from-[#090d16]/78 dark:via-slate-950/32 dark:to-[#090d16]/78" />
+          </div>
+
+          {/* Masked Kinetic Editorial Brand Lockup centered cleanly below/over aperture */}
+          <div className="mt-5 flex w-full items-end justify-between gap-4 px-1">
+            <div className="overflow-hidden">
+              <p
+                className={`font-mono text-[10px] font-bold tracking-[0.26em] ${
+                  isImpact
+                    ? "text-sky-300 dark:text-slate-700"
+                    : "text-sky-600 dark:text-sky-300"
+                }`}
+              >
+                {cut.scene} // {cut.tag}
+              </p>
+              <h2
+                className={`pv-mask-rise mt-1 text-2xl font-black tracking-[-0.03em] sm:text-4xl ${
+                  isImpact
+                    ? "text-white dark:text-slate-950"
+                    : "text-slate-900 dark:text-white"
+                }`}
+              >
+                Maki Cat{" "}
+                <span className="font-light text-sky-600 dark:text-sky-300">
+                  の小破站
+                </span>
+              </h2>
+            </div>
+
+            {/* Japanese Vertical/Editorial Poetic Subtitle */}
+            <p
+              className={`hidden text-xs font-medium tracking-[0.28em] sm:block ${
+                isImpact
+                  ? "text-white/80 dark:text-slate-800"
+                  : "text-slate-600 dark:text-sky-200/75"
+              }`}
+            >
+              {cut.jp}
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom Architectural Index Bar + Monumental Sharp Counter */}
+        <div className="flex items-end justify-between gap-6">
+          <div className="w-full max-w-xs space-y-2">
+            <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-slate-500 dark:text-slate-400">
+              <span>POLYHEDRON // 20 FACETS</span>
+              <span>60 FPS</span>
+            </div>
+            {/* Ultra-thin 2px precision hairline rail */}
+            <div className="h-[2px] w-full overflow-hidden bg-slate-900/12 dark:bg-sky-200/15">
+              <div
+                style={{ width: `${progress}%` }}
+                className={`h-full transition-[width] duration-75 ${
+                  isImpact
+                    ? "bg-white dark:bg-slate-950"
+                    : "bg-slate-900 dark:bg-sky-300"
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* Monumental Editorial Numeral Counter (000 -> 100) */}
+          <div className="flex items-baseline font-mono leading-none">
+            <span
+              className={`text-5xl font-black tracking-[-0.06em] sm:text-7xl ${
+                isImpact
+                  ? "text-white dark:text-slate-950"
+                  : "text-slate-900 dark:text-white"
+              }`}
+            >
+              {paddedPct}
+            </span>
+            <span
+              className={`ml-1 text-sm font-bold sm:text-base ${
+                isImpact
+                  ? "text-sky-300 dark:text-slate-700"
+                  : "text-sky-600 dark:text-sky-300"
+              }`}
+            >
+              %
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* ===== 60FPS TRUE 3D WARP-SPEED CRYSTAL TUNNEL & IMPACT SHATTER CANVAS ===== */}
+      {/* ===== TRUE 3D MATH SHADED GLASS ICOSAHEDRON CANVAS LAYER (Sits cleanly above film aperture) ===== */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-10 h-full w-full transition-opacity duration-500 ${
-          isSplit ? "opacity-0" : "opacity-100"
-        }`}
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
       />
 
-      {/* ===== 2.35:1 THEATRICAL ANIME PV LETTERBOX BARS (Retract smoothly on split!) ===== */}
+      {/* Crisp Corner Architectural Registration Marks (+) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex h-11 items-center justify-between border-b border-sky-300/15 bg-slate-950/92 px-5 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] sm:h-12 sm:px-8 ${
-          isSplit ? "-translate-y-full" : "translate-y-0"
+        className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-300 ${
+          isShutter ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="flex items-center gap-2.5 font-mono text-[10px] font-bold tracking-[0.26em] text-sky-300/85">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-pink-400 shadow-[0_0_10px_rgba(244,114,182,0.95)]" />
-          <span>PV.01 // SNOWFIELD OVERDRIVE</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="pointer-events-auto rounded-full border border-sky-300/25 bg-white/5 px-3 py-0.5 font-mono text-[10px] font-semibold tracking-[0.2em] text-sky-200/80 transition hover:border-sky-300/60 hover:bg-sky-400/15 hover:text-white"
-        >
-          SKIP ›
-        </button>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex h-11 items-center justify-between border-t border-sky-300/15 bg-slate-950/92 px-5 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] sm:h-12 sm:px-8 ${
-          isSplit ? "translate-y-full" : "translate-y-0"
-        }`}
-      >
-        <span className="font-mono text-[10px] tracking-[0.22em] text-sky-200/60">
-          {meta.act} — {meta.en}
+        <span className="absolute left-6 top-16 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
+          +
         </span>
-        <span className="hidden font-mono text-[10px] tracking-[0.22em] text-pink-200/65 sm:inline">
-          FPS 60 · 3D GYRO LOCK
+        <span className="absolute right-6 top-16 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
+          +
+        </span>
+        <span className="absolute bottom-16 left-6 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
+          +
+        </span>
+        <span className="absolute bottom-16 right-6 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
+          +
         </span>
       </div>
-
-      {/* ===== CENTER TRUE 3D GYROSCOPIC CRYSTAL STAGE (Dives through camera on split!) ===== */}
-      <div
-        style={{ transformStyle: "preserve-3d" }}
-        className={`relative z-20 flex h-full w-full flex-col items-center justify-center px-6 transition-all duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isSplit
-            ? "scale-[2.35] opacity-0 blur-[6px]"
-            : isImpact
-              ? "scale-[1.09] opacity-100"
-              : "scale-100 opacity-100"
-        }`}
-      >
-        {/* 3D Gyroscopic Multi-Axis Crystal Orbit Assembly */}
-        <div
-          className="relative flex h-60 w-60 items-center justify-center sm:h-72 sm:w-72"
-          style={{ perspective: "980px", transformStyle: "preserve-3d" }}
-        >
-          {/* Outer Tilted 3D Ice Orbit Ring 1 */}
-          <div
-            aria-hidden="true"
-            className="pv-gyro-ring-1 pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-sky-300/65 shadow-[0_0_28px_rgba(56,189,248,0.45),inset_0_0_24px_rgba(56,189,248,0.2)]"
-          >
-            <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-white shadow-[0_0_14px_#7dd3fc]" />
-            <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-pink-300 shadow-[0_0_12px_#f472b6]" />
-          </div>
-
-          {/* Middle Cross-Axis 3D Sakura Orbit Ring 2 */}
-          <div
-            aria-hidden="true"
-            className="pv-gyro-ring-2 pointer-events-none absolute inset-4 rounded-full border border-dashed border-pink-300/75 shadow-[0_0_24px_rgba(244,114,182,0.38)]"
-          >
-            <span className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-200 shadow-[0_0_14px_#67e8f9]" />
-          </div>
-
-          {/* Inner High-Speed 3D Geometric Diamond Frame 3 */}
-          <div
-            aria-hidden="true"
-            className="pv-gyro-ring-3 pointer-events-none absolute inset-9 rounded-[2rem] border border-cyan-200/55 shadow-[0_0_30px_rgba(103,232,249,0.35)]"
-          />
-
-          {/* Center Floating 3D Crystal Crest + Maki Cat Medallion */}
-          <div className="relative flex flex-col items-center justify-center">
-            <div className="relative h-24 w-24 overflow-hidden rounded-full border-2 border-white/80 p-1 shadow-[0_0_40px_rgba(56,189,248,0.65),0_0_65px_rgba(244,114,182,0.35)] sm:h-28 sm:w-28">
-              <img
-                src="/images/avatar-maki.jpg"
-                alt={siteConfig.author.name}
-                className="h-full w-full rounded-full object-cover"
-              />
-              {/* Crisp rotating gloss ring over medallion */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-sky-400/25 via-transparent to-pink-300/30"
-              />
-            </div>
-
-            {/* Tiny Floating Japanese PV Crest Badge */}
-            <span className="mt-3 rounded-full border border-sky-300/45 bg-slate-950/75 px-3 py-0.5 font-mono text-[10px] font-bold tracking-[0.26em] text-sky-200 backdrop-blur-md">
-              MAKI CAT // 2026
-            </span>
-          </div>
-        </div>
-
-        {/* High-Impact Anime PV Kinetic Title + Oversized Speed Counter */}
-        <div className="mt-5 flex flex-col items-center">
-          <div className="flex items-baseline gap-4">
-            <span className="font-mono text-5xl font-black italic tracking-tighter text-white drop-shadow-[0_0_24px_rgba(56,189,248,0.75)] sm:text-7xl">
-              {paddedPct}
-              <span className="ml-0.5 text-2xl font-bold text-sky-300 sm:text-3xl">
-                %
-              </span>
-            </span>
-
-            <div className="text-left">
-              <p className="font-mono text-[10px] font-bold tracking-[0.28em] text-pink-300">
-                {meta.act}
-              </p>
-              <p className="mt-0.5 text-sm font-bold tracking-[0.12em] text-sky-50 sm:text-base">
-                {meta.zh}
-              </p>
-            </div>
-          </div>
-
-          {/* Razor-Sharp Segmented PV Energy Charge Rail */}
-          <div className="mt-4 h-[3px] w-64 overflow-hidden rounded-full bg-white/12 sm:w-80">
-            <div
-              style={{ width: `${progress}%` }}
-              className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-200 to-pink-400 shadow-[0_0_16px_rgba(125,211,252,0.95)] transition-[width] duration-75"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* ===== CRITICAL IMPACT DIAGONAL PRISM BLADE SLASH + 1-FRAME FLASH ===== */}
-      {(isImpact || isSplit) && (
-        <>
-          {/* Exact Sub-Pixel Diagonal Blade Slash matching polygon(0 66% -> 100% 34%) at EVERY aspect ratio */}
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-40 h-full w-full overflow-visible"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="pvSlashGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
-                <stop offset="28%" stopColor="#e0f7ff" stopOpacity="1" />
-                <stop offset="52%" stopColor="#ffffff" stopOpacity="1" />
-                <stop offset="76%" stopColor="#f9a8d4" stopOpacity="1" />
-                <stop offset="100%" stopColor="#f472b6" stopOpacity="0.2" />
-              </linearGradient>
-              <filter id="pvSlashGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="6" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-            <line
-              x1="0%"
-              y1="66%"
-              x2="100%"
-              y2="34%"
-              pathLength="100"
-              stroke="url(#pvSlashGrad)"
-              strokeWidth="6"
-              strokeLinecap="round"
-              filter="url(#pvSlashGlow)"
-              className="pv-slash-line"
-            />
-          </svg>
-          {/* Crisp 1-beat Anime Impact Flash */}
-          <div
-            aria-hidden="true"
-            className="pv-impact-flash pointer-events-none absolute inset-0 z-40 bg-gradient-to-br from-sky-200/85 via-white/95 to-pink-200/85"
-          />
-        </>
-      )}
     </div>
   );
 }

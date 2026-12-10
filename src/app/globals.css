@@ -730,150 +730,19 @@ img[data-zoomable="true"]:hover {
 }
 
 /* =========================================================
-   3D Anime PV Kinetic Loading Sequence (EntranceSplash)
+   Concept Anime PV Splash (3D Icosahedron + Architectural Shutter)
    ========================================================= */
-@keyframes pvGyroRing1 {
+@keyframes pvMaskRise {
   0% {
-    transform: rotateX(66deg) rotateY(18deg) rotateZ(0deg);
+    transform: translateY(100%);
+    opacity: 0;
   }
   100% {
-    transform: rotateX(66deg) rotateY(18deg) rotateZ(360deg);
-  }
-}
-
-@keyframes pvGyroRing2 {
-  0% {
-    transform: rotateX(-58deg) rotateY(46deg) rotateZ(360deg);
-  }
-  100% {
-    transform: rotateX(-58deg) rotateY(46deg) rotateZ(0deg);
-  }
-}
-
-@keyframes pvGyroRing3 {
-  0% {
-    transform: rotateX(36deg) rotateY(-54deg) rotateZ(0deg) scale(0.96);
-  }
-  50% {
-    transform: rotateX(48deg) rotateY(-38deg) rotateZ(180deg) scale(1.04);
-  }
-  100% {
-    transform: rotateX(36deg) rotateY(-54deg) rotateZ(360deg) scale(0.96);
-  }
-}
-
-.pv-gyro-ring-1 {
-  animation: pvGyroRing1 2.2s linear infinite;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.pv-gyro-ring-2 {
-  animation: pvGyroRing2 1.75s linear infinite;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.pv-gyro-ring-3 {
-  animation: pvGyroRing3 2.8s linear infinite;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-@keyframes pvBgStripLeft {
-  0% {
-    transform: translate3d(0%, 0, 0) rotate(-6deg);
-  }
-  100% {
-    transform: translate3d(-18%, 0, 0) rotate(-6deg);
-  }
-}
-
-@keyframes pvBgStripRight {
-  0% {
-    transform: translate3d(0%, 0, 0) rotate(-6deg);
-  }
-  100% {
-    transform: translate3d(18%, 0, 0) rotate(-6deg);
-  }
-}
-
-.pv-bg-strip-left {
-  animation: pvBgStripLeft 4s linear infinite;
-  will-change: transform;
-}
-
-.pv-bg-strip-right {
-  animation: pvBgStripRight 4s linear infinite;
-  will-change: transform;
-}
-
-@keyframes pvImpactShake {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  20% {
-    transform: translate3d(-6px, 4px, 0);
-  }
-  45% {
-    transform: translate3d(6px, -5px, 0);
-  }
-  70% {
-    transform: translate3d(-4px, -3px, 0);
-  }
-  85% {
-    transform: translate3d(3px, 3px, 0);
-  }
-}
-
-.pv-impact-shake {
-  animation: pvImpactShake 0.24s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-@keyframes pvSlashDraw {
-  0% {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    stroke-width: 2;
-    opacity: 0.4;
-  }
-  28% {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 0;
-    stroke-width: 10;
+    transform: translateY(0%);
     opacity: 1;
   }
-  68% {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 0;
-    stroke-width: 4;
-    opacity: 0.9;
-  }
-  100% {
-    stroke-dasharray: 100;
-    stroke-dashoffset: -100;
-    stroke-width: 0;
-    opacity: 0;
-  }
 }
 
-.pv-slash-line {
-  animation: pvSlashDraw 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes pvImpactFlash {
-  0% {
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.pv-impact-flash {
-  animation: pvImpactFlash 0.42s ease-out forwards;
+.pv-mask-rise {
+  animation: pvMaskRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
