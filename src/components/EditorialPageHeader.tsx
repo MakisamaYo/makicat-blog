@@ -147,7 +147,7 @@ export function EditorialPageHeader({
           >
             <span
               style={{ writingMode: "vertical-rl" }}
-              className="block max-h-[84px] text-[11px] font-medium tracking-[0.26em] text-slate-600/80 dark:text-sky-200/70"
+              className="block whitespace-nowrap text-[11px] font-medium tracking-[0.22em] text-slate-600/80 dark:text-sky-200/70"
             >
               {jpVertical}
             </span>
