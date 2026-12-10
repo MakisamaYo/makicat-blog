@@ -112,15 +112,15 @@ export function Navbar() {
           </div>
 
           {/* Action Controls */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="全局搜索"
-              className="flex items-center gap-2 rounded-xl border border-sky-300/35 bg-white/45 px-2.5 py-1.5 text-xs text-[var(--fg-secondary)] transition hover:border-sky-400/70 hover:text-[var(--fg-primary)] dark:bg-slate-900/40"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/35 bg-white/45 px-2.5 py-1.5 text-xs text-[var(--fg-secondary)] transition hover:border-sky-400/70 hover:text-[var(--fg-primary)] dark:bg-slate-900/40"
             >
-              <Search className="h-3.5 w-3.5 text-sky-500" />
-              <span className="hidden xl:inline">搜索雪境...</span>
+              <Search className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+              <span className="hidden whitespace-nowrap xl:inline">搜索</span>
               <kbd className="hidden rounded bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:text-sky-300 sm:inline">
                 ⌘K
               </kbd>

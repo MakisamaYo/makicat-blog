@@ -44,9 +44,9 @@ export function HomeCinemaRail() {
   return (
     <aside
       aria-label="主页剧场版分镜导航标尺"
-      className="pointer-events-none fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 2xl:right-5 xl:flex"
+      className="pointer-events-none fixed right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex 2xl:right-5"
     >
-      <div className="pointer-events-auto flex flex-col items-end gap-2 rounded-2xl border border-white/45 bg-white/42 px-2.5 py-3 shadow-lg shadow-sky-900/8 backdrop-blur-md dark:border-sky-200/15 dark:bg-slate-950/42">
+      <div className="group/rail pointer-events-auto flex flex-col items-end gap-2 rounded-2xl border border-white/45 bg-white/42 px-2 py-2.5 shadow-lg shadow-sky-900/8 backdrop-blur-md transition-all duration-300 dark:border-sky-200/15 dark:bg-slate-950/42 2xl:px-2.5 2xl:py-3">
         {SCENES.map((scene) => {
           const active = activeId === scene.id;
           return (
@@ -55,22 +55,25 @@ export function HomeCinemaRail() {
               type="button"
               onClick={() => jumpTo(scene.id)}
               title={`跳转至 ${scene.code} · ${scene.label}`}
-              className="group flex items-center gap-2 py-0.5 text-right focus:outline-none"
+              className="group flex items-center gap-1.5 py-0.5 text-right focus:outline-none 2xl:gap-2"
             >
               <span
-                className={`font-mono text-[9px] font-bold tracking-[0.16em] transition-all duration-300 ${
+                className={`whitespace-nowrap font-mono text-[9px] font-bold tracking-[0.14em] transition-all duration-300 ${
                   active
                     ? "translate-x-0 text-slate-900 opacity-100 dark:text-sky-200"
-                    : "translate-x-1 text-[var(--fg-muted)] opacity-55 group-hover:translate-x-0 group-hover:opacity-100"
+                    : "translate-x-0.5 text-[var(--fg-muted)] opacity-55 group-hover:translate-x-0 group-hover:opacity-100"
                 }`}
               >
-                {scene.code}·{scene.label}
+                <span>{scene.code}</span>
+                <span className="hidden group-hover/rail:inline 2xl:inline">
+                  ·{scene.label}
+                </span>
               </span>
               <span
                 className={`block h-[2px] rounded-full transition-all duration-300 ${
                   active
-                    ? "w-5 bg-slate-900 shadow-[0_0_8px_rgba(56,189,248,0.7)] dark:bg-sky-300"
-                    : "w-2 bg-slate-900/25 group-hover:w-3.5 group-hover:bg-sky-500 dark:bg-sky-200/25"
+                    ? "w-3.5 bg-slate-900 shadow-[0_0_8px_rgba(56,189,248,0.7)] dark:bg-sky-300 2xl:w-5"
+                    : "w-1.5 bg-slate-900/25 group-hover:w-3 group-hover:bg-sky-500 dark:bg-sky-200/25 2xl:w-2"
                 }`}
               />
             </button>
