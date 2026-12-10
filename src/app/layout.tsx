@@ -7,6 +7,7 @@ import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { BgmPlayer } from "@/components/BgmPlayer";
+import { GlobalLyricsBar } from "@/components/GlobalLyricsBar";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { EntranceSplash } from "@/components/EntranceSplash";
 import { ImageZoomProvider } from "@/components/ImageZoomProvider";
@@ -72,6 +73,7 @@ export default function RootLayout({
             <Footer />
             <MakiMascot />
             <BackToTopButton />
+            <GlobalLyricsBar />
             <BgmPlayer />
           </ImageZoomProvider>
         </ThemeProvider>

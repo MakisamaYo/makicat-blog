@@ -283,6 +283,32 @@ export function BgmPlayer() {
       }
     };
     const onRequestState = () => emitPlaybackState();
+    const onSetPlaying = (e: Event) => {
+      const next = (e as CustomEvent<{ playing?: boolean }>).detail?.playing;
+      if (typeof next === "boolean") setPlaying(next);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setPlaying((p) => !p);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextTrack();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevTrack();
+      }
+    };
     const onReload = () => {
       fetch("/api/bgm", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
@@ -293,6 +319,7 @@ export function BgmPlayer() {
     };
 
     window.addEventListener("yukilog:bgm-toggle", onToggle);
+    window.addEventListener("yukilog:bgm-set-playing", onSetPlaying);
     window.addEventListener("yukilog:bgm-next", onNext);
     window.addEventListener("yukilog:bgm-prev", onPrev);
     window.addEventListener("yukilog:bgm-select", onSelect);
@@ -302,8 +329,10 @@ export function BgmPlayer() {
     window.addEventListener("yukilog:bgm-sleep", onSleep);
     window.addEventListener("yukilog:bgm-request-state", onRequestState);
     window.addEventListener("yukilog:bgm-reload", onReload);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("yukilog:bgm-toggle", onToggle);
+      window.removeEventListener("yukilog:bgm-set-playing", onSetPlaying);
       window.removeEventListener("yukilog:bgm-next", onNext);
       window.removeEventListener("yukilog:bgm-prev", onPrev);
       window.removeEventListener("yukilog:bgm-select", onSelect);
@@ -313,6 +342,7 @@ export function BgmPlayer() {
       window.removeEventListener("yukilog:bgm-sleep", onSleep);
       window.removeEventListener("yukilog:bgm-request-state", onRequestState);
       window.removeEventListener("yukilog:bgm-reload", onReload);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [nextTrack, prevTrack, tracks, trackIndex, emitPlaybackState]);
 
@@ -589,6 +619,17 @@ export function BgmPlayer() {
               <span>{isRealAudio ? "云端真歌单" : "雪境八音盒"}</span>
             </div>
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new Event("yukilog:toggle-desktop-lyrics"))
+                }
+                aria-label="开关全站桌面歌词条"
+                title="开关全站桌面歌词条（快捷键 Alt+P 播放/暂停）"
+                className="rounded-lg px-1.5 py-0.5 text-[11px] font-bold text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+              >
+                词
+              </button>
               <button
                 type="button"
                 onClick={() => setShowList((v) => !v)}

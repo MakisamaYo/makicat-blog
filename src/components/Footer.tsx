@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Github, HeartHandshake, Lock, Rss, Snowflake } from "lucide-react";
+import { Github, HeartHandshake, Lock, Rss, Snowflake, Timer } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { SiteUptime } from "./SiteUptime";
 
@@ -31,6 +31,13 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-[var(--fg-secondary)]">
+          <Link
+            href="/focus"
+            className="inline-flex items-center gap-1 rounded-full border border-sky-300/35 px-3 py-1.5 transition hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-300"
+          >
+            <Timer className="h-3.5 w-3.5" />
+            <span>雪境自习室</span>
+          </Link>
           <Link
             href="/friends"
             className="inline-flex items-center gap-1 rounded-full border border-sky-300/35 px-3 py-1.5 transition hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-300"

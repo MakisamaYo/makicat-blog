@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock3, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Clock3, Sparkles } from "lucide-react";
 
 const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
 
@@ -91,13 +92,22 @@ export function HomeClockCard() {
         </div>
       </div>
 
-      {/* Cute Day Progress Bar */}
+      {/* Cute Day Progress Bar + Focus Studio Quick Entry */}
       <div className="mt-3">
         <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[var(--fg-muted)]">
           <span>✨ 今日时光进度</span>
-          <span className="font-mono text-sky-600 dark:text-sky-300">
-            {snap ? `${snap.dayProgress.toFixed(1)}% ♡` : "--%"}
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-sky-600 dark:text-sky-300">
+              {snap ? `${snap.dayProgress.toFixed(1)}% ♡` : "--%"}
+            </span>
+            <Link
+              href="/focus"
+              className="inline-flex items-center gap-0.5 rounded-full border border-sky-300/45 bg-white/60 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/50 dark:text-sky-200"
+            >
+              <span>自习室</span>
+              <ArrowUpRight className="h-2.5 w-2.5" />
+            </Link>
+          </div>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-200/45 dark:bg-slate-800/80">
           <div

@@ -17,6 +17,8 @@ import { renderMdxContent } from "@/lib/mdx";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { TableOfContents } from "@/components/TableOfContents";
 import { CrystalLikeButton } from "@/components/CrystalLikeButton";
+import { PostViewBadge } from "@/components/PostViewBadge";
+import { FishTreatButton } from "@/components/FishTreatButton";
 import { GiscusComments } from "@/components/GiscusComments";
 import { CoverCarousel } from "@/components/CoverCarousel";
 
@@ -114,6 +116,7 @@ export default async function PostDetailPage({
                 <FileText className="h-3.5 w-3.5 text-indigo-500" />
                 约 {post.wordCount} 字
               </span>
+              <PostViewBadge slug={post.slug} />
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -140,7 +143,10 @@ export default async function PostDetailPage({
                   <Sparkles className="h-4 w-4 text-sky-500" />
                   <span>如果这篇冬日记录带给你一点共鸣，欢迎留下一片冰晶</span>
                 </div>
-                <CrystalLikeButton itemKey={`post:${post.slug}`} />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <FishTreatButton slug={post.slug} />
+                  <CrystalLikeButton itemKey={`post:${post.slug}`} />
+                </div>
               </div>
             </article>
 

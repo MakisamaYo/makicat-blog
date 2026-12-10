@@ -39,7 +39,7 @@ interface PaletteEntry {
   action: () => void;
 }
 
-const RANDOM_ROUTES = ["/", "/posts", "/moments", "/gallery", "/music", "/acg", "/friends", "/archive", "/about"];
+const RANDOM_ROUTES = ["/", "/posts", "/moments", "/gallery", "/music", "/acg", "/focus", "/friends", "/archive", "/about"];
 
 export function SearchModal({
   open,
@@ -163,6 +163,29 @@ export function SearchModal({
         keywords: "音乐 歌单 听歌 唱片 原声 ost music",
         icon: "music",
         action: () => go("/music"),
+      },
+      {
+        id: "cmd-focus",
+        group: "command",
+        title: "打开雪境自习室 & 实用工具台",
+        subtitle: "番茄钟专注台、全屏雪境时钟屏保、待办清单与 LRC 歌词校准",
+        badge: "工具",
+        keywords: "自习室 番茄钟 专注 时钟 屏保 待办 todo lrc 工具 focus pomodoro",
+        icon: "entrance",
+        action: () => go("/focus"),
+      },
+      {
+        id: "cmd-desktop-lyrics",
+        group: "command",
+        title: "开关全站透明桌面歌词条",
+        subtitle: "在首页/文章等任意页面同步悬浮显示当前双语歌词",
+        badge: "歌词",
+        keywords: "歌词 桌面歌词 lrc lyrics 音乐",
+        icon: "music",
+        action: () => {
+          window.dispatchEvent(new Event("yukilog:toggle-desktop-lyrics"));
+          onClose();
+        },
       },
       {
         id: "cmd-uid",
