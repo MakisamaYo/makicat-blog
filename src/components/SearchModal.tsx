@@ -7,7 +7,6 @@ import {
   Camera,
   CornerDownLeft,
   Dices,
-  Droplets,
   Film,
   Gamepad2,
   Heart,
@@ -38,7 +37,7 @@ interface PaletteEntry {
   subtitle: string;
   badge?: string;
   keywords?: string;
-  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg" | "frost" | "ticket" | "ed";
+  icon: "theme" | "snow" | "bgm" | "next" | "entrance" | "random" | "uid" | "gallery" | "music" | "post" | "moment" | "acg" | "ticket" | "ed";
   action: () => void;
 }
 
@@ -199,19 +198,6 @@ export function SearchModal({
         keywords: "uid 游戏 名片 原神 星穹铁道 绝区零 鸣潮 好友",
         icon: "uid",
         action: () => go("/about#uid-cards"),
-      },
-      {
-        id: "cmd-frost",
-        group: "command",
-        title: "开启冬日哈气画窗（涂鸦保存明信片）",
-        subtitle: "给屏幕结一层半透明冰雾，手指擦出画作并导出 PNG 明信片",
-        badge: "彩蛋",
-        keywords: "哈气 画窗 冰雾 玻璃 涂鸦 画画 明信片 frost window draw",
-        icon: "frost",
-        action: () => {
-          onClose();
-          window.dispatchEvent(new Event("yukilog:toggle-frost-window"));
-        },
       },
       {
         id: "cmd-ticket",
@@ -407,8 +393,6 @@ export function SearchModal({
         return <Heart className="h-4 w-4 text-pink-400" />;
       case "acg":
         return <Tv className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />;
-      case "frost":
-        return <Droplets className="h-4 w-4 text-cyan-500 dark:text-cyan-300" />;
       case "ticket":
         return <Ticket className="h-4 w-4 text-sky-500 dark:text-sky-300" />;
       case "ed":

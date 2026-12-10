@@ -197,6 +197,7 @@ export function BgmPlayer() {
         detail: {
           playing,
           trackId: active?.id || "",
+          trackTitle: active?.title || "",
           trackIndex,
           currentTime,
           duration,

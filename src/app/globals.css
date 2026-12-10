@@ -760,3 +760,36 @@ img[data-zoomable="true"]:hover {
   animation: edCreditsRoll 28s linear infinite;
   will-change: transform;
 }
+
+/* =========================================================
+   Crystal Cinema Magnetic Navbar Micro-Animations
+   ========================================================= */
+@keyframes navEqBar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes navPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nav-eq-bar {
+  transform-origin: bottom;
+  animation: navEqBar 0.85s ease-in-out infinite;
+}
+
+.nav-pop-in {
+  animation: navPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
