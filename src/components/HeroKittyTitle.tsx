@@ -30,6 +30,7 @@ const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·*";
 export function HeroKittyTitle() {
   const [reelIndex, setReelIndex] = useState(0);
   const [cipherText, setCipherText] = useState(REEL_SLIDES[0].cipher);
+  const wordmarkRef = useRef<HTMLSpanElement | null>(null);
   const turbRef = useRef<SVGFETurbulenceElement | null>(null);
   const dispRef = useRef<SVGFEDisplacementMapElement | null>(null);
 
@@ -73,6 +74,7 @@ export function HeroKittyTitle() {
   }, [reelIndex]);
 
   // Subtle Kyoto-Animation pool-water optical refraction pulse across "Maki Cat"
+  // Optimized: detaches SVG filter during sharp idle phases (0% CPU) and caps pulse updates to ~24fps
   useEffect(() => {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -80,21 +82,37 @@ export function HeroKittyTitle() {
     if (prefersReduced) return;
 
     let rafId = 0;
+    let lastTick = 0;
+    let filterActive = false;
+
     const animateWater = (now: number) => {
-      if (!document.hidden && turbRef.current && dispRef.current) {
-        const t = now * 0.001;
-        // Gentle periodic refraction ripple: razor-sharp 65% of the time, soft liquid shimmer 35% of the time
-        const cycle = (t % 5.5) / 5.5;
-        const rippleEnv =
-          cycle > 0.62 ? Math.sin(((cycle - 0.62) / 0.38) * Math.PI) : 0;
-        const scale = rippleEnv * 3.1;
-        const freqX = 0.012 + Math.sin(t * 1.1) * 0.004;
-        const freqY = 0.032 + Math.cos(t * 0.9) * 0.008;
-        turbRef.current.setAttribute(
-          "baseFrequency",
-          `${freqX.toFixed(4)} ${freqY.toFixed(4)}`
-        );
-        dispRef.current.setAttribute("scale", scale.toFixed(2));
+      if (now - lastTick >= 42) {
+        lastTick = now;
+        const wordmark = wordmarkRef.current;
+        if (!document.hidden && wordmark && turbRef.current && dispRef.current) {
+          const t = now * 0.001;
+          const cycle = (t % 6.0) / 6.0;
+          const rippleEnv =
+            cycle > 0.68 ? Math.sin(((cycle - 0.68) / 0.32) * Math.PI) : 0;
+
+          if (rippleEnv > 0.02) {
+            if (!filterActive) {
+              wordmark.style.filter = "url(#maki-water-refract)";
+              filterActive = true;
+            }
+            const scale = rippleEnv * 2.8;
+            const freqX = 0.012 + Math.sin(t * 1.1) * 0.004;
+            const freqY = 0.032 + Math.cos(t * 0.9) * 0.008;
+            turbRef.current.setAttribute(
+              "baseFrequency",
+              `${freqX.toFixed(4)} ${freqY.toFixed(4)}`
+            );
+            dispRef.current.setAttribute("scale", scale.toFixed(2));
+          } else if (filterActive) {
+            wordmark.style.filter = "none";
+            filterActive = false;
+          }
+        }
       }
       rafId = window.requestAnimationFrame(animateWater);
     };
@@ -124,7 +142,7 @@ export function HeroKittyTitle() {
               ref={turbRef}
               type="fractalNoise"
               baseFrequency="0.014 0.035"
-              numOctaves="2"
+              numOctaves="1"
               seed="7"
               result="noise"
             />
@@ -187,9 +205,9 @@ export function HeroKittyTitle() {
 
           {/* Row 2: Sculptural Editorial "Maki Cat" + 3D Spatial Cylinder Reel */}
           <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-3">
-            {/* Crisp High-Contrast Editorial Brand Wordmark with Water-Refraction Shader */}
+            {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
-              style={{ filter: "url(#maki-water-refract)" }}
+              ref={wordmarkRef}
               className="font-sans text-4xl font-black tracking-[-0.04em] text-slate-900 sm:text-[3.35rem] sm:leading-[1.06] dark:text-white"
             >
               Maki{" "}

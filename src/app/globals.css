@@ -24,9 +24,9 @@
   --fg-primary: #0c2340;
   --fg-secondary: #35587c;
   --fg-muted: #5a7fa3;
-  --glass-bg: rgba(255, 255, 255, 0.64);
-  --glass-bg-strong: rgba(255, 255, 255, 0.8);
-  --glass-bg-subtle: rgba(244, 250, 255, 0.54);
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-bg-subtle: rgba(244, 250, 255, 0.62);
   --glass-border: rgba(255, 255, 255, 0.82);
   --glass-border-accent: rgba(56, 189, 248, 0.38);
   --glass-shadow: 0 12px 40px -10px rgba(14, 116, 198, 0.16),
@@ -43,9 +43,9 @@
   --fg-primary: #ecf7ff;
   --fg-secondary: #b6d6f2;
   --fg-muted: #7da3c8;
-  --glass-bg: rgba(11, 25, 52, 0.54);
-  --glass-bg-strong: rgba(10, 22, 46, 0.78);
-  --glass-bg-subtle: rgba(15, 34, 68, 0.38);
+  --glass-bg: rgba(11, 25, 52, 0.62);
+  --glass-bg-strong: rgba(10, 22, 46, 0.82);
+  --glass-bg-subtle: rgba(15, 34, 68, 0.48);
   --glass-border: rgba(147, 215, 255, 0.2);
   --glass-border-accent: rgba(56, 189, 248, 0.48);
   --glass-shadow: 0 18px 48px -12px rgba(2, 8, 23, 0.65),
@@ -79,35 +79,37 @@ body {
 @layer components {
   .ice-glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
+    contain: layout style;
   }
 
   .ice-glass-strong {
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(28px) saturate(200%);
-    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    backdrop-filter: blur(16px) saturate(165%);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
   }
 
   .ice-glass-subtle {
     background: var(--glass-bg-subtle);
-    backdrop-filter: blur(16px) saturate(165%);
-    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    backdrop-filter: blur(8px) saturate(135%);
+    -webkit-backdrop-filter: blur(8px) saturate(135%);
     border: 1px solid var(--glass-border);
   }
 
   .ice-glass-interactive {
     background: var(--glass-bg);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
     position: relative;
     overflow: hidden;
+    contain: layout style;
     transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 0.32s ease,
       border-color 0.32s ease,
@@ -151,11 +153,10 @@ body {
   opacity: 1;
 }
 
-/* Crystal pill & gradient accents */
+/* Crystal pill & gradient accents (no nested backdrop-filter inside glass cards) */
 .ice-pill {
   background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.08));
   border: 1px solid rgba(56, 189, 248, 0.32);
-  backdrop-filter: blur(10px);
 }
 
 .dark .ice-pill {

@@ -55,16 +55,87 @@ export function SnowfallCanvas() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const isDark = theme === "dark";
 
-    const BINS = 110;
+    const BINS = 96;
     const snowHeight = new Float32Array(BINS);
     const backDrift = new Float32Array(BINS);
+
+    // Pre-render offscreen snowflake sprites ONCE (eliminates 6,000+ createRadialGradient allocations/sec!)
+    const orbSprite = document.createElement("canvas");
+    orbSprite.width = 24;
+    orbSprite.height = 24;
+    const octx = orbSprite.getContext("2d");
+    if (octx) {
+      const rgb = isDark ? "224, 247, 255" : "255, 255, 255";
+      const g = octx.createRadialGradient(12, 12, 0, 12, 12, 12);
+      g.addColorStop(0, `rgba(${rgb}, 1)`);
+      g.addColorStop(0.55, `rgba(${rgb}, 0.5)`);
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
+      octx.fillStyle = g;
+      octx.fillRect(0, 0, 24, 24);
+    }
+
+    const crystalSprite = document.createElement("canvas");
+    crystalSprite.width = 32;
+    crystalSprite.height = 32;
+    const cctx = crystalSprite.getContext("2d");
+    if (cctx) {
+      const crystalRgb = isDark ? "186, 230, 253" : "56, 189, 248";
+      cctx.translate(16, 16);
+      cctx.strokeStyle = `rgba(${crystalRgb}, 0.9)`;
+      cctx.lineWidth = 1.6;
+      cctx.lineCap = "round";
+      const arm = 12;
+      for (let k = 0; k < 3; k++) {
+        cctx.rotate(Math.PI / 3);
+        cctx.beginPath();
+        cctx.moveTo(-arm, 0);
+        cctx.lineTo(arm, 0);
+        cctx.stroke();
+        const br = arm * 0.34;
+        cctx.beginPath();
+        cctx.moveTo(arm * 0.55, 0);
+        cctx.lineTo(arm * 0.55 + br * 0.6, -br * 0.6);
+        cctx.moveTo(arm * 0.55, 0);
+        cctx.lineTo(arm * 0.55 + br * 0.6, br * 0.6);
+        cctx.moveTo(-arm * 0.55, 0);
+        cctx.lineTo(-arm * 0.55 - br * 0.6, -br * 0.6);
+        cctx.moveTo(-arm * 0.55, 0);
+        cctx.lineTo(-arm * 0.55 - br * 0.6, br * 0.6);
+        cctx.stroke();
+      }
+    }
+
+    let rearGrad: CanvasGradient | string = "rgba(186, 230, 253, 0.48)";
+    let frontGrad: CanvasGradient | string = "rgba(255, 255, 255, 0.88)";
+
+    const rebuildSnowGradients = () => {
+      const rg = ctx.createLinearGradient(0, height - 28, 0, height);
+      if (isDark) {
+        rg.addColorStop(0, "rgba(125, 211, 252, 0.22)");
+        rg.addColorStop(1, "rgba(15, 23, 42, 0.38)");
+      } else {
+        rg.addColorStop(0, "rgba(186, 230, 253, 0.42)");
+        rg.addColorStop(1, "rgba(224, 242, 254, 0.65)");
+      }
+      rearGrad = rg;
+
+      const fg = ctx.createLinearGradient(0, height - 24, 0, height);
+      if (isDark) {
+        fg.addColorStop(0, "rgba(224, 242, 254, 0.34)");
+        fg.addColorStop(1, "rgba(56, 189, 248, 0.16)");
+      } else {
+        fg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
+        fg.addColorStop(1, "rgba(240, 249, 255, 0.94)");
+      }
+      frontGrad = fg;
+    };
 
     const seedDrift = () => {
       for (let i = 0; i < BINS; i++) {
         const u = i / (BINS - 1);
-        // Gentle organic scalloped winter horizon (higher softly near edges, low in center)
         const edgeLift = Math.pow(Math.abs(u - 0.5) * 2, 1.8) * 7;
         const undulation =
           Math.sin(u * Math.PI * 5.5) * 2.6 + Math.cos(u * Math.PI * 11) * 1.4;
@@ -76,16 +147,17 @@ export function SnowfallCanvas() {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildSnowGradients();
     };
 
     seedDrift();
     resize();
 
-    const count = snowLevel === "blizzard" ? 115 : 56;
+    const count = snowLevel === "blizzard" ? 78 : 44;
     const flakes: Flake[] = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -167,41 +239,13 @@ export function SnowfallCanvas() {
     window.addEventListener("mousemove", onMouseMove, { passive: true });
 
     let animId = 0;
+    let lastFrameAt = 0;
 
-    const drawCrystal = (f: Flake, strokeColor: string) => {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.angle);
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 1.15;
-      ctx.lineCap = "round";
-      const arm = f.r * 1.35;
-      for (let k = 0; k < 3; k++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(-arm, 0);
-        ctx.lineTo(arm, 0);
-        ctx.stroke();
-        const branch = arm * 0.32;
-        ctx.beginPath();
-        ctx.moveTo(arm * 0.55, 0);
-        ctx.lineTo(arm * 0.55 + branch * 0.6, -branch * 0.6);
-        ctx.moveTo(arm * 0.55, 0);
-        ctx.lineTo(arm * 0.55 + branch * 0.6, branch * 0.6);
-        ctx.moveTo(-arm * 0.55, 0);
-        ctx.lineTo(-arm * 0.55 - branch * 0.6, -branch * 0.6);
-        ctx.moveTo(-arm * 0.55, 0);
-        ctx.lineTo(-arm * 0.55 - branch * 0.6, branch * 0.6);
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
-
-    const drawMiniPaw = (x: number, y: number, angle: number, alpha: number, isDark: boolean) => {
+    const drawMiniPaw = (x: number, y: number, angle: number, alpha: number, darkMode: boolean) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      ctx.fillStyle = isDark
+      ctx.fillStyle = darkMode
         ? `rgba(125, 211, 252, ${(alpha * 0.7).toFixed(3)})`
         : `rgba(56, 189, 248, ${(alpha * 0.68).toFixed(3)})`;
       // Main pad
@@ -263,24 +307,33 @@ export function SnowfallCanvas() {
       ctx.stroke();
     };
 
-    const render = () => {
+    const render = (now: number) => {
       if (document.hidden) {
         animId = requestAnimationFrame(render);
         return;
       }
 
-      ctx.clearRect(0, 0, width, height);
-      const isDark = theme === "dark";
+      // Smooth ~45fps pacing (cuts GPU fill-rate significantly with zero visual stutter)
+      const elapsed = now - lastFrameAt;
+      if (elapsed < 22) {
+        animId = requestAnimationFrame(render);
+        return;
+      }
+      const dt = Math.min(2.2, elapsed / 16.67);
+      lastFrameAt = now;
 
-      // 1) Update & draw falling snowflakes + real landing deposition on bottom snowdrift
+      ctx.clearRect(0, 0, width, height);
+
+      // 1) Update & draw falling snowflakes via pre-rendered offscreen sprites
       for (const f of flakes) {
-        f.swayPhase += 0.014;
-        f.y += f.speedY;
+        f.swayPhase += 0.014 * dt;
+        f.y += f.speedY * dt;
         f.x +=
-          f.speedX +
-          Math.sin(f.swayPhase) * f.swayAmp +
-          pointerWindRef.current * (f.r * 0.14);
-        f.angle += f.spin;
+          (f.speedX +
+            Math.sin(f.swayPhase) * f.swayAmp +
+            pointerWindRef.current * (f.r * 0.14)) *
+          dt;
+        f.angle += f.spin * dt;
 
         if (f.x > width + 16) f.x = -16;
         if (f.x < -16) f.x = width + 16;
@@ -298,7 +351,6 @@ export function SnowfallCanvas() {
           if (bin > 0) snowHeight[bin - 1] = Math.min(24, snowHeight[bin - 1] + deposit * 0.45);
           if (bin < BINS - 1) snowHeight[bin + 1] = Math.min(24, snowHeight[bin + 1] + deposit * 0.45);
 
-          // Crystal snowflakes trigger a tiny delicate powder-sparkle puff on landing
           if (f.crystal) {
             spawnPuff(f.x, groundY, 2, 0.75);
           }
@@ -308,51 +360,34 @@ export function SnowfallCanvas() {
           continue;
         }
 
-        const baseRgb = isDark ? "224, 247, 255" : "255, 255, 255";
-        const crystalRgb = isDark ? "186, 230, 253" : "56, 189, 248";
-
         if (f.crystal) {
-          drawCrystal(f, `rgba(${crystalRgb}, ${f.opacity * 0.85})`);
+          const sz = f.r * 3.1;
+          ctx.save();
+          ctx.globalAlpha = f.opacity * 0.88;
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.drawImage(crystalSprite, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
         } else {
-          ctx.beginPath();
-          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.4);
-          grad.addColorStop(0, `rgba(${baseRgb}, ${f.opacity})`);
-          grad.addColorStop(1, `rgba(${baseRgb}, 0)`);
-          ctx.fillStyle = grad;
-          ctx.arc(f.x, f.y, f.r * 1.4, 0, Math.PI * 2);
-          ctx.fill();
+          const d = f.r * 2.8;
+          ctx.globalAlpha = f.opacity;
+          ctx.drawImage(orbSprite, f.x - d * 0.5, f.y - d * 0.5, d, d);
         }
       }
+      ctx.globalAlpha = 1;
 
-      // 2) Smooth snowdrift diffusion + gentle equilibrium melt (keeps ridge soft & graceful)
+      // 2) Smooth snowdrift diffusion + gentle equilibrium melt
       for (let i = 1; i < BINS - 1; i++) {
         const avg = (snowHeight[i - 1] + snowHeight[i] * 6 + snowHeight[i + 1]) / 8;
-        snowHeight[i] = Math.max(4.5, avg - 0.0045);
+        snowHeight[i] = Math.max(4.5, avg - 0.0045 * dt);
       }
 
-      // 3) Render Dual-Layer Translucent Winter Snowdrift Horizon at Bottom Edge
-      const rearGrad = ctx.createLinearGradient(0, height - 28, 0, height);
-      if (isDark) {
-        rearGrad.addColorStop(0, "rgba(125, 211, 252, 0.22)");
-        rearGrad.addColorStop(1, "rgba(15, 23, 42, 0.38)");
-      } else {
-        rearGrad.addColorStop(0, "rgba(186, 230, 253, 0.42)");
-        rearGrad.addColorStop(1, "rgba(224, 242, 254, 0.65)");
-      }
+      // 3) Render Dual-Layer Translucent Winter Snowdrift Horizon using cached gradients
       drawSnowCurve(
         backDrift,
         rearGrad,
         isDark ? "rgba(186, 230, 253, 0.24)" : "rgba(255, 255, 255, 0.55)"
       );
-
-      const frontGrad = ctx.createLinearGradient(0, height - 24, 0, height);
-      if (isDark) {
-        frontGrad.addColorStop(0, "rgba(224, 242, 254, 0.34)");
-        frontGrad.addColorStop(1, "rgba(56, 189, 248, 0.16)");
-      } else {
-        frontGrad.addColorStop(0, "rgba(255, 255, 255, 0.86)");
-        frontGrad.addColorStop(1, "rgba(240, 249, 255, 0.94)");
-      }
       drawSnowCurve(
         snowHeight,
         frontGrad,

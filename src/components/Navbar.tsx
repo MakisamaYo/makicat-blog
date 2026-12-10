@@ -118,8 +118,9 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const progressTipRef = useRef<HTMLSpanElement | null>(null);
   const [pillStyle, setPillStyle] = useState<{
     left: number;
     width: number;
@@ -174,17 +175,23 @@ export function Navbar() {
     return () => ro.disconnect();
   }, [hoveredKey, syncPill]);
 
-  // Smooth scroll-morphing & 2px luminous crystal progress beam
+  // Smooth scroll-morphing & zero-rerender 2px luminous crystal progress beam
   useEffect(() => {
     let rafId = 0;
     const updateScroll = () => {
       rafId = 0;
       const y = window.scrollY;
-      setScrolled(y > 28);
+      const nextScrolled = y > 28;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       const ratio = maxScroll > 20 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
-      setScrollProgress(ratio);
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+      if (progressTipRef.current) {
+        progressTipRef.current.style.opacity = ratio > 0.01 ? "1" : "0";
+      }
     };
 
     const onScroll = () => {
@@ -345,15 +352,18 @@ export function Navbar() {
               <span className="absolute bottom-2 left-2 h-1.5 w-1.5 border-b border-l border-sky-500/30 dark:border-sky-300/25" />
               <span className="absolute bottom-2 right-2 h-1.5 w-1.5 border-b border-r border-sky-500/30 dark:border-sky-300/25" />
 
-              {/* 2px Luminous Ice-Prism Scroll Progress Beam */}
+              {/* 2px Luminous Ice-Prism Scroll Progress Beam (GPU transform, zero React rerenders) */}
               <div className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-500/8 dark:bg-sky-300/8">
                 <div
-                  className="relative h-full bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400 transition-[width] duration-150 ease-out"
-                  style={{ width: `${(scrollProgress * 100).toFixed(2)}%` }}
+                  ref={progressBarRef}
+                  className="relative h-full w-full origin-left bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400 will-change-transform"
+                  style={{ transform: "scaleX(0)" }}
                 >
-                  {scrollProgress > 0.01 && (
-                    <span className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_2px_rgba(56,189,248,0.95)]" />
-                  )}
+                  <span
+                    ref={progressTipRef}
+                    style={{ opacity: 0 }}
+                    className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_2px_rgba(56,189,248,0.95)] transition-opacity duration-200"
+                  />
                 </div>
               </div>
             </div>

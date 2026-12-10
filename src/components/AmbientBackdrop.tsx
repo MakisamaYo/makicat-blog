@@ -161,20 +161,41 @@ export function AmbientBackdrop() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 1x CSS pixel resolution for soft ambient backdrop canvas slashes GPU fill-rate by ~56%
+      canvas.width = Math.floor(width);
+      canvas.height = Math.floor(height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     resize();
 
+    // Pre-render 3 offscreen soft bokeh sprites ONCE (eliminates 26 createRadialGradient calls/frame!)
+    const makeBokehSprite = (rgb: string) => {
+      const c = document.createElement("canvas");
+      c.width = 48;
+      c.height = 48;
+      const gctx = c.getContext("2d");
+      if (gctx) {
+        const g = gctx.createRadialGradient(24, 24, 0, 24, 24, 24);
+        g.addColorStop(0, `rgba(${rgb}, 1)`);
+        g.addColorStop(0.45, `rgba(${rgb}, 0.42)`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 48, 48);
+      }
+      return c;
+    };
+    const bokehSprites: Record<"ice" | "sakura" | "pearl", HTMLCanvasElement> = {
+      ice: makeBokehSprite("125, 211, 252"),
+      sakura: makeBokehSprite("249, 168, 212"),
+      pearl: makeBokehSprite("240, 249, 255"),
+    };
+
     // Shared floating depth-of-field bokeh
-    const motes: BokehMote[] = Array.from({ length: 26 }, (_, i) => ({
+    const motes: BokehMote[] = Array.from({ length: 18 }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
       r: 4 + Math.random() * 15,
@@ -298,6 +319,7 @@ export function AmbientBackdrop() {
     let prevBass = 0;
     let playBlend = 0; // 0 = Static Art Mode, 1 = Live Music MV Stage
     let rafId = 0;
+    let lastFrameAt = 0;
 
     const drawFourPointStar = (
       x: number,
@@ -545,6 +567,22 @@ export function AmbientBackdrop() {
         rafId = window.requestAnimationFrame(render);
         return;
       }
+
+      // Adaptive frame pacing: silky ~32fps in serene ambient mode, ~50fps when music plays or ripples animate
+      const activeMotion =
+        bgmPlayingRef.current ||
+        playBlend > 0.03 ||
+        ripples.length > 0 ||
+        cursorSparks.length > 0 ||
+        meteor.active;
+      const targetInterval = activeMotion ? 20 : 32;
+      const elapsed = now - lastFrameAt;
+      if (elapsed < targetInterval) {
+        rafId = window.requestAnimationFrame(render);
+        return;
+      }
+      const dt = Math.min(2.5, elapsed / 16.67);
+      lastFrameAt = now;
 
       const t = now * 0.001;
       const dark = isDarkRef.current;
@@ -964,11 +1002,6 @@ export function AmbientBackdrop() {
 
           ctx.save();
           ctx.font = `700 ${(n.size * (0.95 + smoothEnergy * 0.25)).toFixed(1)}px system-ui, sans-serif`;
-          ctx.shadowColor =
-            n.tint === "sakura"
-              ? "rgba(244, 114, 182, 0.85)"
-              : "rgba(56, 189, 248, 0.85)";
-          ctx.shadowBlur = 14;
           ctx.fillStyle = color;
           ctx.fillText(n.glyph, n.x, n.y);
           ctx.restore();
@@ -1014,12 +1047,12 @@ export function AmbientBackdrop() {
         drawFourPointStar(sp.x, sp.y, sp.size, a, sp.tint);
       }
 
-      // ===== F. SHARED DEPTH-OF-FIELD BOKEH ORBS =====
+      // ===== F. SHARED DEPTH-OF-FIELD BOKEH ORBS (Zero per-frame gradient allocations) =====
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       for (const m of motes) {
-        m.x += m.vx + Math.sin(t * 0.6 + m.phase) * 0.18;
-        m.y += m.vy * (1 + smoothEnergy * 0.9 * playBlend);
+        m.x += (m.vx + Math.sin(t * 0.6 + m.phase) * 0.18) * dt;
+        m.y += m.vy * (1 + smoothEnergy * 0.9 * playBlend) * dt;
         if (m.y < -30) {
           m.y = height + 30;
           m.x = Math.random() * width;
@@ -1031,29 +1064,21 @@ export function AmbientBackdrop() {
         const py = m.y - currMy * 18 * m.depth;
         const pulse = 0.55 + 0.45 * Math.sin(t * 1.2 + m.phase);
         const radius = m.r * (0.95 + smoothEnergy * 0.45 * playBlend);
-        const baseAlpha =
-          (dark ? 0.3 : 0.36) * pulse + smoothEnergy * 0.22 * playBlend;
-
-        const rgb =
-          m.tint === "sakura"
-            ? "249, 168, 212"
-            : m.tint === "ice"
-              ? "125, 211, 252"
-              : "240, 249, 255";
-
-        const bg = ctx.createRadialGradient(px, py, 0, px, py, radius);
-        bg.addColorStop(0, `rgba(${rgb}, ${Math.min(0.75, baseAlpha).toFixed(3)})`);
-        bg.addColorStop(
-          0.45,
-          `rgba(${rgb}, ${(Math.min(0.75, baseAlpha) * 0.42).toFixed(3)})`
+        const baseAlpha = Math.min(
+          0.75,
+          (dark ? 0.3 : 0.36) * pulse + smoothEnergy * 0.22 * playBlend
         );
-        bg.addColorStop(1, `rgba(${rgb}, 0)`);
 
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = baseAlpha;
+        ctx.drawImage(
+          bokehSprites[m.tint],
+          px - radius,
+          py - radius,
+          radius * 2,
+          radius * 2
+        );
       }
+      ctx.globalAlpha = 1;
       ctx.restore();
 
       // ===== G. ANIME VIEWFINDER FRAME BRACKETS =====
@@ -1104,14 +1129,24 @@ export function AmbientBackdrop() {
       {/* Creative Living ACG Canvas: Static Astrolabe + Water Ripples -> Playing Soundwave Curtain + Notes + Beat Halos */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-      {/* Luminous Prismatic Orbs */}
+      {/* Luminous Prismatic Orbs (Pure GPU Radial Gradients — zero expensive CSS blur-[120px] filter!) */}
       <div
         ref={leftOrbRef}
-        className="absolute -left-24 -top-24 h-[34rem] w-[34rem] rounded-full bg-sky-300/28 blur-[110px] transition-colors duration-700 will-change-transform dark:bg-indigo-500/32"
+        className="absolute -left-32 -top-32 h-[42rem] w-[42rem] rounded-full will-change-transform"
+        style={{
+          background: isDark
+            ? "radial-gradient(circle, rgba(99, 102, 241, 0.34) 0%, rgba(56, 189, 248, 0.12) 44%, transparent 72%)"
+            : "radial-gradient(circle, rgba(125, 211, 252, 0.32) 0%, rgba(186, 230, 253, 0.12) 44%, transparent 72%)",
+        }}
       />
       <div
         ref={rightOrbRef}
-        className="absolute -right-20 top-1/4 h-[30rem] w-[30rem] rounded-full bg-pink-300/24 blur-[120px] transition-colors duration-700 will-change-transform dark:bg-sky-400/28"
+        className="absolute -right-28 top-[18%] h-[38rem] w-[38rem] rounded-full will-change-transform"
+        style={{
+          background: isDark
+            ? "radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(244, 114, 182, 0.1) 46%, transparent 72%)"
+            : "radial-gradient(circle, rgba(249, 168, 212, 0.26) 0%, rgba(125, 211, 252, 0.1) 46%, transparent 72%)",
+        }}
       />
 
       {/* Playing-Mode Exclusive MV Edge Aura Frame (fades in smoothly when music starts) */}
