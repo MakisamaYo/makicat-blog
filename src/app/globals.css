@@ -821,3 +821,10 @@ img[data-zoomable="true"]:hover {
 .cinema-sub-fade {
   animation: cinemaSubFade 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Smoothly tuck Navbar out of frame when 2.39:1 Cinema Scope Mode is active */
+html[data-cinema-scope="on"] > body header {
+  transform: translate3d(0, -120%, 0);
+  opacity: 0;
+  pointer-events: none;
+}

@@ -110,9 +110,13 @@ export function CinemaScopeMode() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.dataset.cinemaScope = active ? "on" : "off";
     window.dispatchEvent(
       new CustomEvent("yukilog:cinema-scope-state", { detail: { active } })
     );
+    return () => {
+      document.documentElement.dataset.cinemaScope = "off";
+    };
   }, [active]);
 
   // Track active homepage section for dynamic theatrical subtitles (only while Cinema Scope is ON!)
@@ -172,7 +176,7 @@ export function CinemaScopeMode() {
         >
           {/* Top 2.39:1 Theatrical Letterbox Matte */}
           <div
-            className="absolute inset-x-0 top-0 flex h-[48px] items-center justify-between border-b border-sky-300/20 bg-slate-950/92 px-4 text-sky-100/90 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-8"
+            className="absolute inset-x-0 top-0 flex h-[50px] items-center justify-between border-b border-sky-300/20 bg-[#050a16] px-4 text-sky-100/90 shadow-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-8"
             style={{
               transform: active ? "translate3d(0, 0, 0)" : "translate3d(0, -105%, 0)",
             }}
@@ -203,7 +207,7 @@ export function CinemaScopeMode() {
 
           {/* Bottom 2.39:1 Theatrical Letterbox Matte + Bilingual Subtitles */}
           <div
-            className="absolute inset-x-0 bottom-0 flex h-[78px] items-center justify-between border-t border-sky-300/20 bg-slate-950/94 px-4 text-center shadow-[0_-12px_36px_rgba(2,6,23,0.5)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-8"
+            className="absolute inset-x-0 bottom-0 flex h-[76px] items-center justify-between border-t border-sky-300/20 bg-[#050a16] px-4 text-center shadow-[0_-12px_36px_rgba(2,6,23,0.5)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-8"
             style={{
               transform: active ? "translate3d(0, 0, 0)" : "translate3d(0, 105%, 0)",
             }}
