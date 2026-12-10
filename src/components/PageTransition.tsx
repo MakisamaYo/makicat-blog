@@ -77,24 +77,24 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Ultra-slim Top Glacial Aurora Transition Bar */}
+      {/* Ultra-slim Top Architectural Precision Progress Hairline */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2.5px] transition-opacity duration-300 ${
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2px] transition-opacity duration-300 ${
           loadingBar ? "opacity-100" : "opacity-0"
         }`}
       >
         <div
-          className="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 shadow-[0_0_14px_rgba(56,189,248,0.9)] transition-[width] duration-300 ease-out"
+          className="h-full bg-slate-900 transition-[width] duration-300 ease-out dark:bg-sky-300"
           style={{ width: `${barPercent}%` }}
         />
       </div>
 
-      {/* Whisper-soft Frost Breeze Light Wash */}
+      {/* Crisp Architectural Scene-Cut Light Sweep (Non-blocking 320ms wipe) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[35] bg-[radial-gradient(ellipse_at_50%_18%,rgba(186,230,253,0.22),transparent_68%)] transition-opacity duration-400 ease-out dark:bg-[radial-gradient(ellipse_at_50%_18%,rgba(56,189,248,0.14),transparent_68%)] ${
-          mistPulse ? "opacity-100" : "opacity-0"
+        className={`pointer-events-none fixed inset-x-0 top-0 z-[65] h-[1px] bg-gradient-to-r from-transparent via-sky-500/80 to-transparent transition-all duration-300 ease-out ${
+          mistPulse ? "translate-y-[38vh] opacity-100" : "translate-y-0 opacity-0"
         }`}
       />
 

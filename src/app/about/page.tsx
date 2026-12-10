@@ -70,37 +70,98 @@ export default async function AboutPage() {
 
   return (
     <div className="space-y-10">
-      {/* Anime Character Sheet with Enlarged Avatar */}
+      {/* Japanese Anime Official Character Dossier Sheet */}
       <section className="ice-glass relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-sky-400/25 blur-3xl" />
-        <div className="flex flex-col items-center gap-7 text-center sm:flex-row sm:text-left">
+        {/* Corner Registration Marks + Hollow Wireframe Ghost Watermark */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-3 font-mono text-[10px] text-slate-900/20 dark:text-sky-200/20"
+        >
+          +
+        </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 top-3 font-mono text-[10px] text-slate-900/20 dark:text-sky-200/20"
+        >
+          +
+        </span>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -top-3 select-none opacity-[0.1] dark:opacity-[0.08]"
+        >
+          <span className="hero-ghost-wireframe block whitespace-nowrap font-black uppercase tracking-[0.16em] text-[74px] leading-none sm:text-[112px]">
+            PROFILE // 001
+          </span>
+        </div>
+
+        {/* Top Architectural Dossier Hairline Bar */}
+        <div className="relative z-10 mb-6 flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.22em] text-sky-700/90 dark:text-sky-300/90">
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.85)] dark:bg-sky-300" />
+            <span>CHARACTER DOSSIER // NO.001</span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="h-[1px] flex-1 bg-gradient-to-r from-slate-900/20 via-sky-400/25 to-transparent dark:from-sky-200/25"
+          />
+          <span className="hidden font-mono text-[10px] tracking-[0.18em] text-[var(--fg-muted)] sm:inline">
+            SNOWFIELD OBSERVER
+          </span>
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center gap-8 text-center sm:flex-row sm:items-start sm:text-left">
+          {/* Framed Editorial Character Portrait with Spec Footer */}
           <div className="relative shrink-0">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-2 rounded-[2.4rem] bg-gradient-to-tr from-sky-400/55 via-cyan-300/45 to-indigo-400/55 blur-md"
-            />
-            <img
-              src={siteConfig.author.avatar}
-              alt={settings.authorName}
-              data-zoomable="true"
-              className="animate-float-slow relative h-40 w-40 rounded-[2.2rem] border-[3px] border-white/90 object-cover shadow-2xl shadow-sky-400/40 sm:h-44 sm:w-44 dark:border-sky-300/65"
-            />
+            <div className="rounded-[1.75rem] border border-slate-900/12 bg-white/65 p-2 shadow-xl shadow-sky-900/10 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-900/65">
+              <img
+                src={siteConfig.author.avatar}
+                alt={settings.authorName}
+                data-zoomable="true"
+                className="h-40 w-40 rounded-[1.35rem] object-cover sm:h-44 sm:w-44"
+              />
+              <div className="mt-2 flex items-center justify-between px-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-slate-600 dark:text-sky-200/80">
+                <span>ID · {settings.authorHandle.replace(/^@/, "").toUpperCase()}</span>
+                <span className="text-sky-600 dark:text-sky-300">LIVE ●</span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex-1">
-            <div className="ice-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
-              <Snowflake className="h-3.5 w-3.5 text-sky-500" />
-              <span>CHARACTER PROFILE</span>
-            </div>
-            <h1 className="mt-3 text-3xl font-extrabold text-[var(--fg-primary)] sm:text-4xl">
-              你好，我是 <span className="ice-text-gradient">{settings.authorName}</span>
-            </h1>
-            <p className="mt-1.5 text-sm font-medium text-sky-600 dark:text-sky-300">
-              {settings.authorRole} · {settings.authorLocation}
+          {/* Center Character Specs + Bio */}
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-slate-500 dark:text-sky-200/70">
+              — ABOUT THE CREATOR
             </p>
+            <h1 className="pv-mask-rise mt-1.5 text-3xl font-black tracking-[-0.03em] text-slate-900 sm:text-4xl dark:text-white">
+              {settings.authorName}
+              <span className="ml-2.5 text-lg font-light text-sky-600 sm:text-xl dark:text-sky-300">
+                の小破站站长
+              </span>
+            </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-[15px]">
               {settings.authorBio}
             </p>
+
+            {/* Crisp Editorial Character Spec Matrix */}
+            <div className="mt-5 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
+              {[
+                { label: "CLASS / 职业", value: settings.authorRole },
+                { label: "LOC / 坐标", value: settings.authorLocation },
+                { label: "MOOD / 状态", value: settings.authorMood },
+              ].map((spec) => (
+                <div
+                  key={spec.label}
+                  className="rounded-xl border border-slate-900/10 bg-white/50 px-3 py-2 backdrop-blur-sm dark:border-sky-200/15 dark:bg-slate-900/40"
+                >
+                  <div className="font-mono text-[9px] font-bold tracking-[0.16em] text-[var(--fg-muted)]">
+                    {spec.label}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs font-bold text-[var(--fg-primary)]">
+                    {spec.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <div className="mt-5 flex flex-wrap justify-center gap-2.5 sm:justify-start">
               <a
                 href={settings.authorEmail}
@@ -111,19 +172,32 @@ export default async function AboutPage() {
               </a>
               <Link
                 href="/friends"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/45 bg-white/55 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:bg-slate-900/45"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/60 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:border-sky-200/20 dark:bg-slate-900/50"
               >
-                <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
+                <Sparkles className="h-3.5 w-3.5 text-sky-500" />
                 友链与留言板
               </Link>
               <Link
                 href="/rss.xml"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/45 bg-white/55 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:bg-slate-900/45"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/60 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:border-sky-200/20 dark:bg-slate-900/50"
               >
                 <Rss className="h-3.5 w-3.5 text-sky-500" />
                 订阅 RSS
               </Link>
             </div>
+          </div>
+
+          {/* Right Vertical Japanese Character Epigraph */}
+          <div
+            aria-hidden="true"
+            className="hidden shrink-0 border-l border-slate-900/12 pl-3.5 pt-1 lg:block dark:border-sky-200/20"
+          >
+            <span
+              style={{ writingMode: "vertical-rl" }}
+              className="text-[11px] font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
+            >
+              雪境の観測者、マキキャット。
+            </span>
           </div>
         </div>
       </section>
