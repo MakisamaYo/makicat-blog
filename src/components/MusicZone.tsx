@@ -76,7 +76,7 @@ export function MusicZone({
     "list"
   );
   const [likedIds, setLikedIds] = useState<string[]>([]);
-  const [sleepNow, setSleepNow] = useState(() => Date.now());
+  const [sleepNow, setSleepNow] = useState(0);
   const [synthElapsed, setSynthElapsed] = useState(0);
   const [sampleRateKhz, setSampleRateKhz] = useState("48.0");
   const [state, setState] = useState<SyncedPlaybackState>({
@@ -613,13 +613,13 @@ export function MusicZone({
                             : "text-xs font-medium text-[var(--fg-muted)] opacity-65 hover:opacity-100 sm:text-sm"
                         }`}
                       >
-                        <p className={active ? "ice-text-gradient" : ""}>
+                        <span className={`block ${active ? "ice-text-gradient" : ""}`}>
                           {line.text}
-                        </p>
+                        </span>
                         {line.sub && (
-                          <p className="mt-0.5 text-[11px] font-normal opacity-75">
+                          <span className="mt-0.5 block text-[11px] font-normal opacity-75">
                             {line.sub}
-                          </p>
+                          </span>
                         )}
                       </button>
                     );

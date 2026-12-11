@@ -76,6 +76,7 @@ export function BgmPlayer() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaSourceConnectedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activeOscsRef = useRef<Set<OscillatorNode>>(new Set());
   const stepRef = useRef(0);
 
   // Direct DOM refs for 60fps zero-rerender FFT spectrum bars (both mini & expanded)
@@ -370,12 +371,34 @@ export function BgmPlayer() {
     }
   }, [volume, muted]);
 
-  const stopSynth = () => {
+  const stopSynth = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-  };
+    const ctx = audioCtxRef.current;
+    const master = masterGainRef.current;
+    if (ctx && master) {
+      const now = ctx.currentTime;
+      try {
+        master.gain.cancelScheduledValues(now);
+        master.gain.setTargetAtTime(0.0001, now, 0.02);
+      } catch {
+        // ignore
+      }
+    }
+    if (activeOscsRef.current.size > 0) {
+      const stopAt = ctx ? ctx.currentTime + 0.05 : 0;
+      activeOscsRef.current.forEach((osc) => {
+        try {
+          osc.stop(stopAt);
+        } catch {
+          // already stopped
+        }
+      });
+      activeOscsRef.current.clear();
+    }
+  }, []);
 
   const playNote = (
     ctx: AudioContext,
@@ -397,6 +420,16 @@ export function BgmPlayer() {
 
     osc.connect(gain);
     gain.connect(dest);
+    activeOscsRef.current.add(osc);
+    osc.onended = () => {
+      activeOscsRef.current.delete(osc);
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore
+      }
+    };
     osc.start(now);
     osc.stop(now + dur + 0.05);
   };
@@ -459,6 +492,16 @@ export function BgmPlayer() {
     const graph = ensureAudioGraph();
     if (!graph) return;
     const { ctx, master } = graph;
+
+    // Restore master gain cleanly after any prior pause fade-out
+    const targetGain = (muted ? 0 : volume) * 0.75;
+    try {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(Math.max(0.0001, targetGain), now, 0.03);
+    } catch {
+      // ignore
+    }
 
     const scale = currentTrack.scale?.length ? currentTrack.scale : DEFAULT_SCALE;
     const chords = currentTrack.chords?.length ? currentTrack.chords : DEFAULT_CHORDS;
@@ -584,6 +627,7 @@ export function BgmPlayer() {
         preload="metadata"
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onError={() => setPlaying(false)}
         onEnded={nextTrack}
       />
 

@@ -400,14 +400,14 @@ export function Navbar() {
                 className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/40 to-transparent xl:block"
               />
 
-              {/* Live Dynamic Telemetry Pill (Fixed-footprint on xl so toggling BGM never shifts the center rail!) */}
+              {/* Live Dynamic Telemetry Pill (Strict fixed width so toggling Play/Pause causes 0.00px layout shift!) */}
               {bgmState.playing ? (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
                   title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
                   aria-label="暂停当前背景音乐"
-                  className="group hidden items-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
+                  className="group hidden w-[74px] items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex 2xl:w-[136px]"
                 >
                   <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                     <span
@@ -436,7 +436,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                   title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
-                  className="hidden items-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2.5 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex"
+                  className="hidden w-[74px] items-center justify-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex 2xl:w-[136px]"
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-65" />
