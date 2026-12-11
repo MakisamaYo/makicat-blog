@@ -14,9 +14,9 @@ import {
 import { useYukiTheme } from "./ThemeProvider";
 
 const PAT_LINES = [
-  "喵呜～再摸星晶猫耳的话，发梢要冒出彩虹光啦 (〃∀〃)",
-  "G-01 巡雪待命中！今天也要开开心心写代码哦 ❄️",
-  "哼、哼！才不是因为喜欢被摸头才摇蓝紫色尾巴的呢 🐾",
+  "喵呜～再摸雪白猫耳的话，发梢要冒出彩虹星光啦 (〃∀〃)",
+  "G-01 雪境看板娘待命中！今天也要开开心心写代码哦 ❄️",
+  "哼、哼！才不是因为喜欢被摸头才摇雪白大尾巴的呢 🐾",
   "异瞳星光充能 +1！送你一枚刚接住的六角冰晶 ✦",
   "听歌的时候我会跟着节奏摇摆哦～点旁边音符试试 🎧",
   "点一下「任意门」，让我带你去逛逛雪境的秘密角落吧 🧭",
@@ -239,9 +239,9 @@ export function MakiMascot() {
         >
           <span className="h-7 w-7 overflow-hidden rounded-full border border-white/80 bg-gradient-to-b from-sky-100 to-indigo-100 dark:border-sky-300/40 dark:from-slate-800 dark:to-indigo-950">
             <img
-              src="/images/maki-mascot-stand.png"
+              src="/images/maki-mascot-stand.png?v=chibi"
               alt="Maki"
-              className="h-full w-full scale-[2.2] object-cover object-top"
+              className="h-full w-full scale-[1.45] object-cover object-top"
             />
           </span>
           <span className="font-mono text-[10px] tracking-[0.16em]">
@@ -339,10 +339,10 @@ export function MakiMascot() {
           >
             <div className={patAnimating ? "mascot-pat-bounce" : ""}>
               <img
-                src="/images/maki-mascot-stand.png"
-                alt="Maki Cat 看板娘立绘"
+                src="/images/maki-mascot-stand.png?v=chibi"
+                alt="Maki Cat Q版看板娘立绘"
                 draggable={false}
-                className={`h-[176px] w-auto max-w-none object-contain drop-shadow-[0_8px_20px_rgba(30,58,138,0.22)] transition-[filter] duration-300 group-hover/mascot:drop-shadow-[0_10px_24px_rgba(56,189,248,0.42)] sm:h-[228px] dark:drop-shadow-[0_10px_24px_rgba(56,189,248,0.3)] ${
+                className={`h-[154px] w-auto max-w-none object-contain drop-shadow-[0_8px_18px_rgba(30,58,138,0.2)] transition-[filter] duration-300 group-hover/mascot:drop-shadow-[0_10px_24px_rgba(56,189,248,0.44)] sm:h-[192px] dark:drop-shadow-[0_10px_24px_rgba(56,189,248,0.34)] ${
                   bgmPlaying ? "mascot-music-sway" : "mascot-live-breathe"
                 }`}
               />
