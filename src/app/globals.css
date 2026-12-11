@@ -806,3 +806,83 @@ img[data-zoomable="true"]:hover {
   background-repeat: repeat;
   background-size: 120px 120px;
 }
+
+/* =========================================================
+   Live2D-Style Standing Mascot (Pure GPU Transform Motion)
+   ========================================================= */
+@keyframes mascotLiveBreathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.6deg) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) rotate(0.75deg) scaleX(0.994) scaleY(1.015);
+  }
+}
+
+@keyframes mascotMusicSway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.9deg) scaleY(0.992);
+  }
+  25% {
+    transform: translate3d(0, -4px, 0) rotate(0deg) scaleY(1.018);
+  }
+  50% {
+    transform: translate3d(0, 0, 0) rotate(1.9deg) scaleY(0.992);
+  }
+  75% {
+    transform: translate3d(0, -4px, 0) rotate(0deg) scaleY(1.018);
+  }
+}
+
+@keyframes mascotPatBounce {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(1.045, 0.945) translateY(3px);
+  }
+  62% {
+    transform: scale(0.975, 1.032) translateY(-4px);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes mascotStarFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.6);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sx, 10px), -44px, 0) scale(0.85);
+  }
+}
+
+.mascot-live-breathe {
+  transform-origin: 50% 96%;
+  animation: mascotLiveBreathe 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mascot-music-sway {
+  transform-origin: 50% 96%;
+  animation: mascotMusicSway 1.55s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mascot-pat-bounce {
+  transform-origin: 50% 96%;
+  animation: mascotPatBounce 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot-star-float {
+  animation: mascotStarFloat 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
