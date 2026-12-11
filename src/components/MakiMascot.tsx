@@ -253,13 +253,13 @@ export function MakiMascot() {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-0 left-1 z-30 select-none sm:left-3">
+    <div className="pointer-events-none fixed bottom-0 left-2 z-30 select-none sm:left-4">
       <div className="group/mascot relative flex items-end">
         {/* Contextual Galgame Speech Bubble (Auto-hides so cards stay unobstructed) */}
         {bubbleOpen && (
           <div
             role="status"
-            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%-6px)] left-3 z-40 w-[248px] rounded-2xl border border-sky-200/80 bg-white/94 px-3.5 py-2.5 shadow-xl shadow-sky-900/18 backdrop-blur-md sm:w-[272px] dark:border-sky-300/35 dark:bg-slate-900/94"
+            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%+6px)] left-2 z-40 w-[248px] rounded-2xl border border-sky-200/80 bg-white/94 px-3.5 py-2.5 shadow-xl shadow-sky-900/18 backdrop-blur-md sm:w-[268px] dark:border-sky-300/35 dark:bg-slate-900/94"
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.18em] text-sky-600 dark:text-cyan-300">
@@ -282,12 +282,12 @@ export function MakiMascot() {
             {/* Delicate speech pointer */}
             <span
               aria-hidden="true"
-              className="absolute -bottom-1.5 left-12 h-3 w-3 rotate-45 border-b border-r border-white/75 bg-white/85 dark:border-sky-300/30 dark:bg-slate-900/85"
+              className="absolute -bottom-1.5 left-12 h-3 w-3 rotate-45 border-b border-r border-sky-200/80 bg-white/95 dark:border-sky-300/35 dark:bg-slate-900/95"
             />
           </div>
         )}
 
-        {/* Standing Live2D-Inspired Character Figure (Pure Transparent Cutout) */}
+        {/* Bottom-Edge Peeking Snow-White Chibi Head & Waving Hand (Hugs bottom-left screen ledge!) */}
         <button
           type="button"
           onClick={handlePat}
@@ -308,7 +308,7 @@ export function MakiMascot() {
                   "--sx": s.sx,
                 } as React.CSSProperties
               }
-              className={`mascot-star-float pointer-events-none absolute top-4 z-20 text-sm font-extrabold drop-shadow-[0_2px_8px_rgba(56,189,248,0.65)] ${s.color}`}
+              className={`mascot-star-float pointer-events-none absolute top-1 z-20 text-sm font-extrabold drop-shadow-[0_2px_8px_rgba(56,189,248,0.65)] ${s.color}`}
             >
               {s.glyph}
             </span>
@@ -318,41 +318,45 @@ export function MakiMascot() {
           {bgmPlaying && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-3 z-20 animate-bounce font-serif text-sm font-bold text-pink-400 drop-shadow-[0_2px_8px_rgba(244,114,182,0.75)] dark:text-pink-300"
+              className="pointer-events-none absolute right-2 top-1 z-20 animate-bounce font-serif text-sm font-bold text-pink-400 drop-shadow-[0_2px_8px_rgba(244,114,182,0.75)] dark:text-pink-300"
             >
               ♪
             </span>
           )}
 
-          {/* Soft Ground Crystal Glow Halo under her boots */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-1/2 h-5 w-24 -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-400/25 via-indigo-400/30 to-pink-400/25 blur-md transition-opacity duration-300 group-hover/mascot:opacity-100"
-          />
-
-          {/* Interactive 3D Tilt Wrapper + Breathing / Music-Sway Live2D Layer */}
-          <div
-            style={{
-              transform: `translate3d(${tilt.x.toFixed(1)}px, ${tilt.y.toFixed(1)}px, 0)`,
-            }}
-            className="transition-transform duration-300 ease-out"
-          >
-            <div className={patAnimating ? "mascot-pat-bounce" : ""}>
-              <img
-                src="/images/maki-mascot-stand.png?v=chibi"
-                alt="Maki Cat Q版看板娘立绘"
-                draggable={false}
-                className={`h-[154px] w-auto max-w-none object-contain drop-shadow-[0_8px_18px_rgba(30,58,138,0.2)] transition-[filter] duration-300 group-hover/mascot:drop-shadow-[0_10px_24px_rgba(56,189,248,0.44)] sm:h-[192px] dark:drop-shadow-[0_10px_24px_rgba(56,189,248,0.34)] ${
-                  bgmPlaying ? "mascot-music-sway" : "mascot-live-breathe"
+          {/* Clipped Bottom-Edge Peeking Viewport: shows adorable head, snow-white cat ears & waving paw flush to bottom edge! */}
+          <div className="relative h-[112px] w-[148px] overflow-hidden sm:h-[132px] sm:w-[172px]">
+            <div
+              style={{
+                transform: `translate3d(${(tilt.x * 0.6).toFixed(1)}px, ${(tilt.y * 0.6).toFixed(1)}px, 0)`,
+              }}
+              className="h-full w-full transition-transform duration-300 ease-out"
+            >
+              <div
+                className={`h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  bubbleOpen
+                    ? "-translate-y-2"
+                    : "translate-y-2 group-hover/mascot:-translate-y-2"
                 }`}
-              />
+              >
+                <div className={patAnimating ? "mascot-pat-bounce" : ""}>
+                  <img
+                    src="/images/maki-mascot-stand.png?v=chibi"
+                    alt="Maki Cat 贴边探头 Q版看板娘"
+                    draggable={false}
+                    className={`mx-auto h-[206px] w-auto max-w-none object-contain object-top drop-shadow-[0_6px_16px_rgba(30,58,138,0.2)] transition-[filter] duration-300 group-hover/mascot:drop-shadow-[0_8px_22px_rgba(56,189,248,0.44)] sm:h-[244px] dark:drop-shadow-[0_8px_20px_rgba(56,189,248,0.34)] ${
+                      bgmPlaying ? "mascot-music-sway" : "mascot-live-breathe"
+                    }`}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </button>
 
-        {/* Hover-Revealed Ultra-Slim Action Micro-Dock (Zero visual clutter at rest) */}
+        {/* Hover-Revealed Compact Action Strip (Appears neatly beside her peeking head) */}
         <div
-          className={`pointer-events-auto mb-3 -ml-2 flex flex-col items-center gap-1.5 transition-all duration-300 ${
+          className={`pointer-events-auto mb-2.5 -ml-3 flex flex-col items-center gap-1 transition-all duration-300 ${
             bubbleOpen
               ? "translate-x-0 opacity-100"
               : "-translate-x-2 opacity-0 group-hover/mascot:translate-x-0 group-hover/mascot:opacity-100 focus-within:translate-x-0 focus-within:opacity-100"

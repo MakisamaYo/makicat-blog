@@ -165,7 +165,7 @@ export function Navbar() {
 
   useEffect(() => {
     syncPill(hoveredKey);
-  }, [hoveredKey, activeKey, pathname, syncPill]);
+  }, [hoveredKey, activeKey, pathname, bgmState.playing, syncPill]);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -400,14 +400,14 @@ export function Navbar() {
                 className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/40 to-transparent xl:block"
               />
 
-              {/* Live Dynamic Telemetry Pill (Morphs between Route Chapter Stamp & Active BGM Waveform) */}
+              {/* Live Dynamic Telemetry Pill (Fixed-footprint on xl so toggling BGM never shifts the center rail!) */}
               {bgmState.playing ? (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
                   title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
                   aria-label="暂停当前背景音乐"
-                  className="group hidden items-center gap-2 rounded-full border border-sky-400/45 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
+                  className="group hidden items-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
                 >
                   <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                     <span
@@ -423,10 +423,13 @@ export function Navbar() {
                       style={{ animationDelay: "360ms" }}
                     />
                   </span>
-                  <span className="max-w-[78px] truncate 2xl:max-w-[104px]">
+                  <span className="font-mono text-[10px] font-bold tracking-wider 2xl:hidden">
+                    BGM
+                  </span>
+                  <span className="hidden max-w-[96px] truncate 2xl:inline">
                     {bgmState.trackTitle || "冬日旋律"}
                   </span>
-                  <Pause className="h-3 w-3 shrink-0 opacity-65 transition group-hover:opacity-100" />
+                  <Pause className="hidden h-3 w-3 shrink-0 opacity-65 transition group-hover:opacity-100 2xl:inline" />
                 </button>
               ) : (
                 <button

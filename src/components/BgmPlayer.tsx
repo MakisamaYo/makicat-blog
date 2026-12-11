@@ -215,16 +215,20 @@ export function BgmPlayer() {
     emitPlaybackState();
   }, [emitPlaybackState]);
 
-  // Listen to Ctrl+K Command Palette & /music Zone sync events
+  // Listen to Ctrl+K Command Palette, Navbar & /music Zone sync events
   useEffect(() => {
     const onToggle = () => {
+      // Unlock Web Audio synchronously inside the user's click gesture stack
+      ensureAudioGraph();
       setPlaying((p) => !p);
     };
     const onNext = () => {
+      ensureAudioGraph();
       nextTrack();
       setPlaying(true);
     };
     const onPrev = () => {
+      ensureAudioGraph();
       prevTrack();
       setPlaying(true);
     };
@@ -233,6 +237,7 @@ export function BgmPlayer() {
         e as CustomEvent<{ id?: string; index?: number; autoPlay?: boolean }>
       ).detail;
       if (!detail) return;
+      ensureAudioGraph();
       let targetIdx = -1;
       if (detail.id) {
         targetIdx = tracks.findIndex((t) => t.id === detail.id);
@@ -286,7 +291,10 @@ export function BgmPlayer() {
     const onRequestState = () => emitPlaybackState();
     const onSetPlaying = (e: Event) => {
       const next = (e as CustomEvent<{ playing?: boolean }>).detail?.playing;
-      if (typeof next === "boolean") setPlaying(next);
+      if (typeof next === "boolean") {
+        if (next) ensureAudioGraph();
+        setPlaying(next);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -345,7 +353,7 @@ export function BgmPlayer() {
       window.removeEventListener("yukilog:bgm-reload", onReload);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [nextTrack, prevTrack, tracks, trackIndex, emitPlaybackState]);
+  }, [nextTrack, prevTrack, tracks, trackIndex, emitPlaybackState, ensureAudioGraph]);
 
   // Sync volume across both engines
   useEffect(() => {
@@ -430,9 +438,16 @@ export function BgmPlayer() {
       }
 
       audioEl.volume = muted ? 0 : volume;
-      audioEl.play().catch(() => {
-        setPlaying(false);
-      });
+      const startAudio = () => {
+        audioEl.play().catch(() => {
+          setPlaying(false);
+        });
+      };
+      if (audioCtxRef.current?.state === "suspended") {
+        void audioCtxRef.current.resume().then(startAudio).catch(startAudio);
+      } else {
+        startAudio();
+      }
       return;
     }
 
@@ -453,6 +468,10 @@ export function BgmPlayer() {
     const beatMs = Math.round((60 / bpm) * 1000 * 0.5);
 
     const tick = () => {
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+        return;
+      }
       const step = stepRef.current++;
       if (step % 8 === 0) {
         const chordIdx = Math.floor(step / 8) % chords.length;
