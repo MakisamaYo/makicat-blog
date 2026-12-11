@@ -92,7 +92,7 @@ export function MakiMascot() {
     try {
       const savedPats = Number(localStorage.getItem("yukilog-maki-pats") || "0");
       if (Number.isFinite(savedPats) && savedPats > 0) setPats(savedPats);
-      if (localStorage.getItem("yukilog-maki-collapsed") === "1") {
+      if (localStorage.getItem("yukilog-maki-stand-hidden") === "1") {
         setCollapsed(true);
       }
     } catch {
@@ -175,7 +175,7 @@ export function MakiMascot() {
     setCollapsed(next);
     setBubbleOpen(false);
     try {
-      localStorage.setItem("yukilog-maki-collapsed", next ? "1" : "0");
+      localStorage.setItem("yukilog-maki-stand-hidden", next ? "1" : "0");
     } catch {
       // ignore
     }
@@ -259,7 +259,7 @@ export function MakiMascot() {
         {bubbleOpen && (
           <div
             role="status"
-            className="nav-pop-in ice-glass-strong pointer-events-auto absolute bottom-[calc(100%-6px)] left-3 z-40 w-[248px] rounded-2xl border border-white/75 px-3.5 py-2.5 shadow-xl shadow-sky-900/15 sm:w-[272px] dark:border-sky-300/30"
+            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%-6px)] left-3 z-40 w-[248px] rounded-2xl border border-sky-200/80 bg-white/94 px-3.5 py-2.5 shadow-xl shadow-sky-900/18 backdrop-blur-md sm:w-[272px] dark:border-sky-300/35 dark:bg-slate-900/94"
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.18em] text-sky-600 dark:text-cyan-300">
