@@ -820,24 +820,57 @@ img[data-zoomable="true"]:hover {
   }
 }
 
-/* Winter Frost-Melt Reveal & Ice-Prism Caustic Refraction (ScrollTaglineReveal) */
-@keyframes frostVeilMelt {
-  0% {
-    opacity: 0.92;
-    clip-path: inset(0 0 0 0);
+/* Astral Snow-Magic Grimoire & Celestial Circle (ScrollTaglineReveal) */
+@keyframes magicCircleCw {
+  from {
+    transform: rotate(0deg);
   }
-  100% {
-    opacity: 0;
-    clip-path: inset(0 0 0 100%);
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@keyframes icicleGlintPass {
+@keyframes magicCircleCcw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes magicStarBreathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes magicVeilUnseal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0) skewX(-18deg);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(120%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes magicGlintPass {
   0% {
     opacity: 0;
     transform: translate3d(-110%, 0, 0) skewX(-24deg);
   }
-  28% {
+  30% {
     opacity: 0.9;
   }
   100% {
@@ -846,52 +879,57 @@ img[data-zoomable="true"]:hover {
   }
 }
 
-@keyframes crystalShardDrift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(0, -8px, 0) rotate(8deg);
-  }
-}
-
-@keyframes crystalClickRipple {
+@keyframes magicSpellBurst {
   0% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.28) rotate(0deg);
+  }
+  55% {
+    opacity: 0.75;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.8);
+    transform: translate(-50%, -50%) scale(1.55) rotate(68deg);
   }
 }
 
-.frost-veil-melt {
-  animation: frostVeilMelt 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: clip-path, opacity;
-}
-
-.icicle-glint-pass {
-  animation: icicleGlintPass 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
-  will-change: transform, opacity;
-}
-
-.crystal-shard-drift {
-  animation: crystalShardDrift 6.5s ease-in-out infinite;
+.magic-circle-cw {
+  animation: magicCircleCw 38s linear infinite;
   will-change: transform;
 }
 
-.crystal-click-ripple {
-  animation: crystalClickRipple 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.magic-circle-ccw {
+  animation: magicCircleCcw 24s linear infinite;
+  will-change: transform;
+}
+
+.magic-star-breathe {
+  animation: magicStarBreathe 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.magic-veil-unseal {
+  animation: magicVeilUnseal 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.magic-glint-pass {
+  animation: magicGlintPass 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  will-change: transform, opacity;
+}
+
+.magic-spell-burst {
+  animation: magicSpellBurst 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frost-veil-melt,
-  .icicle-glint-pass,
-  .crystal-shard-drift,
-  .crystal-click-ripple {
+  .magic-circle-cw,
+  .magic-circle-ccw,
+  .magic-star-breathe,
+  .magic-veil-unseal,
+  .magic-glint-pass,
+  .magic-spell-burst {
     animation: none;
   }
 }
