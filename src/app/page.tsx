@@ -121,7 +121,7 @@ export default async function HomePage() {
             <HeroKittyTitle />
 
             <p className="mt-4 max-w-[680px] text-pretty text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
-              {settings.tagline}。收纳日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着清透的雪花冰晶毛玻璃。
+              {settings.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
             </p>
 
             {/* Clear Primary CTA + Calm Secondary Links (A4 + B9 active press feedback) */}

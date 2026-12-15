@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "Maki Cat の小破站",
   englishName: "Maki Cat",
   launchedAt: "2026-12-08T14:35:00+08:00",
-  tagline: "在飘雪的蓝调时光里，收藏生活碎片、代码与二次元星光",
+  tagline: "在飘雪的蓝调时光里，收藏生活碎片、游戏与二次元星光",
   description:
     "一个融合二次元雪花冰蓝美学与极致毛玻璃质感的个人生活博客，基于 Next.js 15、React 19、Tailwind CSS 4 与 GitHub / 云存储构建。",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://makicat.cn",
