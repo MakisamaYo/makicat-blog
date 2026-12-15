@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,7 +13,6 @@ import {
   Compass,
   HeartHandshake,
   Home,
-  Menu,
   Moon,
   Music2,
   Pause,
@@ -116,6 +116,7 @@ export function Navbar() {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
@@ -242,6 +243,19 @@ export function Navbar() {
   }, []);
 
   // Close menus on route change or outside click
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
   useEffect(() => {
     setExploreOpen(false);
     setMobileOpen(false);
@@ -699,81 +713,125 @@ export function Navbar() {
                 onClick={toggleTheme}
                 title={theme === "light" ? "切换至极光雪夜" : "切换至冰晶水昼"}
                 aria-label="切换昼夜主题"
-                className="group relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-sky-300/40 bg-white/45 text-sky-600 transition hover:border-sky-400 hover:bg-sky-500/15 dark:bg-slate-900/40 dark:text-amber-300"
+                className="group relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-sky-300/40 bg-white/45 text-sky-600 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400 hover:bg-sky-500/15 active:scale-[0.96] dark:bg-slate-900/40 dark:text-amber-300"
               >
                 {theme === "light" ? (
-                  <Moon className="h-4 w-4 transition-transform duration-500 group-hover:-rotate-12" />
+                  <Moon className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-12" />
                 ) : (
-                  <Sun className="h-4 w-4 transition-transform duration-500 group-hover:rotate-90" />
+                  <Sun className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
                 )}
               </button>
 
-              {/* Mobile Menu Trigger */}
+              {/* Animated Morphing 2-Line Mobile Menu Toggle (B7) */}
               <button
                 type="button"
                 onClick={() => setMobileOpen((v) => !v)}
-                aria-label="展开导航菜单"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-[var(--fg-primary)] lg:hidden dark:bg-slate-900/40"
+                aria-label={mobileOpen ? "关闭导航菜单" : "展开导航菜单"}
+                aria-expanded={mobileOpen}
+                className="relative flex h-8 w-8 items-center justify-center rounded-xl border border-sky-300/40 bg-white/45 text-[var(--fg-primary)] transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] lg:hidden dark:bg-slate-900/40"
               >
-                {mobileOpen ? (
-                  <X className="h-4 w-4" />
-                ) : (
-                  <Menu className="h-4 w-4" />
-                )}
+                <span className="relative flex h-3.5 w-4 flex-col items-center justify-center">
+                  <span
+                    className={`absolute h-[1.75px] w-4 rounded-full bg-current transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      mobileOpen ? "translate-y-0 rotate-45" : "-translate-y-[3.5px]"
+                    }`}
+                  />
+                  <span
+                    className={`absolute h-[1.75px] w-4 rounded-full bg-current transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      mobileOpen ? "translate-y-0 -rotate-45" : "translate-y-[3.5px]"
+                    }`}
+                  />
+                </span>
               </button>
             </div>
           </nav>
+        </div>
+      </header>
 
-          {/* Mobile Crystal Bento Drawer */}
-          {mobileOpen && (
-            <div className="nav-pop-in ice-glass-strong mt-2 rounded-3xl border border-white/65 p-3.5 shadow-xl lg:hidden dark:border-sky-300/20">
-              <div className="grid grid-cols-2 gap-2">
-                {ALL_MOBILE_ITEMS.map((item) => {
+      {/* Full-Height Frosted Glass Mobile Panel with 60ms Staggered Link Entrance (B7) */}
+      {mounted &&
+        mobileOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="移动端全站导航"
+            className="fixed inset-0 z-50 flex flex-col bg-sky-50/92 backdrop-blur-2xl lg:hidden dark:bg-slate-950/94"
+          >
+            <div className="flex items-center justify-between border-b border-sky-300/25 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 text-white shadow-md shadow-sky-400/30">
+                  <Snowflake className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--fg-primary)]">
+                    Maki Cat の小破站
+                  </p>
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-sky-600/80 dark:text-cyan-300/80">
+                    SNOWFIELD DIRECTORY
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="关闭导航菜单"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-300/40 bg-white/70 text-[var(--fg-primary)] transition active:scale-[0.96] dark:bg-slate-900/70"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto px-5 py-6">
+              <div className="grid grid-cols-1 gap-2">
+                {ALL_MOBILE_ITEMS.map((item, idx) => {
                   const Icon = item.icon;
                   const active =
                     item.href === "/"
                       ? pathname === "/"
                       : pathname.startsWith(item.href);
+                  const staggerMs = Math.min(idx * 60, 360);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`flex items-center justify-between rounded-2xl px-3 py-2.5 text-sm font-semibold transition ${
+                      style={{ animationDelay: `${staggerMs}ms` }}
+                      className={`mobile-link-rise flex items-center justify-between rounded-2xl border px-4 py-3 text-base font-medium transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
                         active
-                          ? "bg-sky-500/18 text-sky-700 dark:text-sky-200"
-                          : "bg-white/35 text-[var(--fg-secondary)] hover:bg-white/60 dark:bg-slate-900/35 dark:hover:bg-sky-300/10"
+                          ? "border-sky-400/50 bg-sky-500/16 text-sky-700 dark:text-sky-200"
+                          : "border-white/60 bg-white/60 text-[var(--fg-primary)] hover:border-sky-400/40 hover:bg-white/85 dark:border-sky-200/12 dark:bg-slate-900/60"
                       }`}
                     >
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-3">
                         <Icon className="h-4 w-4 text-sky-500 dark:text-cyan-300" />
                         <span>{item.label}</span>
                       </span>
-                      <span className="font-mono text-[10px] opacity-45">
+                      <span className="font-mono text-xs text-[var(--fg-muted)]">
                         {item.code}
                       </span>
                     </Link>
                   );
                 })}
               </div>
+            </nav>
 
-              <div className="mt-2.5 border-t border-sky-300/25 pt-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    window.dispatchEvent(new Event("yukilog:replay-entrance"));
-                  }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 py-2 text-xs font-semibold text-sky-700 dark:bg-slate-900/45 dark:text-sky-200"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>重播 3D 开场 PV</span>
-                </button>
-              </div>
+            <div className="border-t border-sky-300/25 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  window.dispatchEvent(new Event("yukilog:replay-entrance"));
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/45 bg-white/75 py-2.5 text-sm font-semibold text-sky-700 transition active:scale-[0.98] dark:bg-slate-900/75 dark:text-sky-200"
+              >
+                <Sparkles className="h-4 w-4 text-cyan-500" />
+                <span>重播 3D 开场 PV 动画</span>
+              </button>
             </div>
-          )}
-        </div>
-      </header>
+          </div>,
+          document.body
+        )}
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

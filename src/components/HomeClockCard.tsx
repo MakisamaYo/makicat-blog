@@ -56,7 +56,7 @@ export function HomeClockCard() {
   }, []);
 
   return (
-    <div className="ice-glass relative overflow-hidden rounded-[1.85rem] px-5 py-4 sm:px-6 sm:py-4.5">
+    <div className="ice-glass relative overflow-hidden rounded-3xl px-5 py-4 sm:px-6 sm:py-5">
       {/* Pastel ice-to-sakura top ribbon */}
       <div
         aria-hidden="true"
@@ -79,7 +79,7 @@ export function HomeClockCard() {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="ice-text-gradient font-mono text-3xl font-extrabold tracking-wider sm:text-[32px]">
+        <div className="ice-text-gradient font-mono text-3xl font-bold tracking-wider">
           {snap ? snap.timeStr : "--:--:--"}
         </div>
         <div className="text-right">

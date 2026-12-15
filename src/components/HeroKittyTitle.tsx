@@ -204,19 +204,19 @@ export function HeroKittyTitle() {
           </span>
 
           {/* Row 2: Sculptural Editorial "Maki Cat" + 3D Spatial Cylinder Reel */}
-          <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-3">
+          <span className="mt-3 flex max-w-[680px] flex-wrap items-center gap-x-3 gap-y-2">
             {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
               ref={wordmarkRef}
-              className="font-sans text-4xl font-black tracking-[-0.04em] text-slate-900 sm:text-[3.35rem] sm:leading-[1.06] dark:text-white"
+              className="font-sans text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white"
             >
               Maki{" "}
               <span className="text-sky-600 dark:text-sky-300">Cat</span>
             </span>
 
-            {/* True 3D Cylindrical Spatial Flip Roller (No tacky gradients — pure frosted editorial precision!) */}
+            {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
             <span
-              className="relative inline-flex h-[44px] min-w-[162px] items-center overflow-hidden rounded-2xl border border-slate-900/12 bg-white/55 px-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md sm:h-[54px] sm:min-w-[218px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
+              className="relative inline-flex h-11 min-w-[164px] items-center overflow-hidden rounded-xl border border-slate-900/12 bg-white/55 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md sm:h-12 sm:min-w-[216px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
               style={{ perspective: "760px" }}
             >
               {REEL_SLIDES.map((slide, idx) => {
@@ -237,7 +237,7 @@ export function HeroKittyTitle() {
                       opacity: isCurrent ? 1 : 0,
                       transformOrigin: "50% 50%",
                     }}
-                    className="absolute inset-x-3.5 whitespace-nowrap text-xl font-extrabold tracking-tight text-slate-800 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inset-x-4 sm:text-[1.72rem] dark:text-sky-50"
+                    className="absolute inset-x-3 whitespace-nowrap text-xl font-semibold tracking-tight text-slate-800 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inset-x-4 sm:text-2xl dark:text-sky-50"
                   >
                     <span className="mr-0.5 font-normal text-sky-500 dark:text-sky-300">
                       の

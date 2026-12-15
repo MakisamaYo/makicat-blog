@@ -27,6 +27,13 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     type: "website",
     locale: "zh_CN",
+    url: siteConfig.url,
+    siteName: siteConfig.name,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteConfig.name,
+    description: siteConfig.description,
   },
   alternates: {
     types: {
@@ -60,6 +67,12 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased selection:bg-sky-400/35 selection:text-sky-950 dark:selection:text-sky-100">
+        <a
+          href="#main-content"
+          className="sr-only fixed left-4 top-4 z-[100] rounded-xl border border-sky-400 bg-white px-4 py-2 text-sm font-semibold text-sky-700 shadow-lg focus:not-sr-only dark:bg-slate-900 dark:text-sky-200"
+        >
+          跳转到正文
+        </a>
         <ThemeProvider>
           <ImageZoomProvider>
             <EntranceSplash />
@@ -67,7 +80,10 @@ export default function RootLayout({
             <SnowfallCanvas />
             <ClickSparkleLayer />
             <Navbar />
-            <main className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6">
+            <main
+              id="main-content"
+              className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
+            >
               <PageTransition>{children}</PageTransition>
             </main>
             <Footer />

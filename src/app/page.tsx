@@ -28,6 +28,7 @@ import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
 import { CinemaReveal } from "@/components/CinemaReveal";
+import { ScrollTaglineReveal } from "@/components/ScrollTaglineReveal";
 
 export const dynamic = "force-dynamic";
 
@@ -110,23 +111,24 @@ export default async function HomePage() {
         id="scene-hero"
         className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
       >
-        <HolographicCard maxTilt={3.2} className="h-full rounded-[2rem] lg:col-span-7">
-          <div className="ice-glass relative flex h-full flex-col justify-center overflow-hidden rounded-[2rem] p-7 sm:p-10">
-            <div className="ice-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
+        <HolographicCard maxTilt={3.2} className="h-full rounded-3xl lg:col-span-7">
+          <div className="ice-glass relative flex h-full flex-col justify-center overflow-hidden rounded-3xl p-6 sm:p-8">
+            <div className="ice-pill inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
               <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
               <span>{settings.authorMood}</span>
             </div>
 
             <HeroKittyTitle />
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
-              {settings.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶毛玻璃。
+            <p className="mt-4 max-w-[680px] text-pretty text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
+              {settings.tagline}。收纳日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着清透的雪花冰晶毛玻璃。
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            {/* Clear Primary CTA + Calm Secondary Links (A4 + B9 active press feedback) */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href="/posts"
-                className="ice-btn-primary inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold"
+                className="ice-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]"
               >
                 <BookOpen className="h-4 w-4" />
                 <span>探索文章馆</span>
@@ -135,7 +137,7 @@ export default async function HomePage() {
 
               <Link
                 href="/moments"
-                className="inline-flex items-center gap-2 rounded-2xl border border-sky-300/50 bg-white/55 px-5 py-2.5 text-sm font-semibold text-[var(--fg-primary)] backdrop-blur-md transition hover:border-sky-400 hover:bg-white/75 dark:bg-slate-900/45 dark:hover:bg-slate-900/70"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-900/12 bg-white/50 px-4 py-2.5 text-sm font-medium text-[var(--fg-primary)] transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/70 hover:bg-white/80 active:scale-[0.98] dark:border-sky-200/20 dark:bg-slate-900/40 dark:hover:bg-slate-900/70"
               >
                 <Sparkles className="h-4 w-4 text-sky-500" />
                 <span>生活碎碎念</span>
@@ -143,7 +145,7 @@ export default async function HomePage() {
 
               <Link
                 href="/acg"
-                className="inline-flex items-center gap-2 rounded-2xl border border-sky-300/35 bg-sky-500/10 px-4 py-2.5 text-sm font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-700 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-sky-500/12 active:scale-[0.98] dark:text-sky-200"
               >
                 <Tv className="h-4 w-4" />
                 <span>二次元角落</span>
@@ -154,19 +156,19 @@ export default async function HomePage() {
 
         {/* Right Hero Column: Anime Character Profile + Standalone Clock Card */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <HolographicCard maxTilt={4.5} className="rounded-[2rem]">
-            <div className="ice-glass relative rounded-[2rem] p-6 sm:p-7">
-              <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
+          <HolographicCard maxTilt={4.5} className="rounded-3xl">
+            <div className="ice-glass relative rounded-3xl p-6">
+              <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
                 <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/25 blur-2xl" />
               </div>
               <div className="flex items-center gap-4">
                 <InteractiveAvatar size="lg" />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-bold text-[var(--fg-primary)]">
+                    <h2 className="text-xl font-semibold text-[var(--fg-primary)]">
                       {settings.authorName}
                     </h2>
-                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-600 dark:text-sky-300">
+                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-300">
                       {settings.authorHandle}
                     </span>
                   </div>
@@ -180,11 +182,11 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-[var(--fg-secondary)] sm:text-sm">
+              <p className="mt-4 text-pretty text-sm leading-relaxed text-[var(--fg-secondary)]">
                 {settings.authorBio}
               </p>
 
-              {/* Stats Crystal Grid */}
+              {/* Stats Crystal Grid (Nested radius: rounded-3xl 24px outer -> rounded-xl 12px inner) */}
               <div className="mt-5 grid grid-cols-4 gap-2">
                 {[
                   { label: "文章", value: stats.postCount, href: "/posts" },
@@ -199,12 +201,12 @@ export default async function HomePage() {
                   <Link
                     key={s.label}
                     href={s.href}
-                    className="rounded-2xl border border-sky-300/30 bg-white/45 py-2.5 text-center transition hover:border-sky-400/60 hover:bg-sky-500/12 dark:bg-slate-900/40"
+                    className="rounded-xl border border-sky-300/30 bg-white/45 py-2.5 text-center transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/60 hover:bg-sky-500/12 active:scale-[0.98] dark:bg-slate-900/40"
                   >
-                    <div className="font-mono text-lg font-bold text-sky-600 dark:text-sky-300">
+                    <div className="font-mono text-lg font-semibold text-sky-600 dark:text-sky-300">
                       {s.value}
                     </div>
-                    <div className="text-[11px] text-[var(--fg-muted)]">
+                    <div className="text-xs text-[var(--fg-muted)]">
                       {s.label}
                     </div>
                   </Link>
@@ -214,7 +216,7 @@ export default async function HomePage() {
           </HolographicCard>
 
           {/* Standalone Cute Live Clock Card directly below Profile */}
-          <HolographicCard maxTilt={4} className="rounded-[1.85rem]">
+          <HolographicCard maxTilt={4} className="rounded-3xl">
             <HomeClockCard />
           </HolographicCard>
         </div>
@@ -271,6 +273,9 @@ export default async function HomePage() {
           <HomeMediaBento tracks={allBgm} photos={allGallery} />
         </div>
       </CinemaReveal>
+
+      {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
+      <ScrollTaglineReveal />
 
       {/* Main Content + Bento Sidebar */}
       <CinemaReveal>

@@ -1,9 +1,10 @@
 import { ImageResponse } from "next/og";
-import { siteConfig } from "@/lib/site-config";
 
-export const runtime = "nodejs";
-export const alt = siteConfig.name;
-export const size = { width: 1200, height: 630 };
+export const alt = "Maki Cat Snowfield Archive — makicat.cn";
+export const size = {
+  width: 1200,
+  height: 630,
+};
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
@@ -14,27 +15,33 @@ export default function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background:
-            "linear-gradient(135deg, #0b234d 0%, #1d4ed8 45%, #38bdf8 82%, #e0f7ff 100%)",
-          padding: "56px",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "64px 76px",
+          background: "#e7f5ff",
+          color: "#0c2340",
+          position: "relative",
           fontFamily: "sans-serif",
         }}
       >
+        {/* Subtle top ice-to-sakura registration hairline */}
         <div
           style={{
-            width: "100%",
-            height: "100%",
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "8px",
+            background: "#38bdf8",
+          }}
+        />
+
+        {/* Top telemetry row */}
+        <div
+          style={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: "center",
             justifyContent: "space-between",
-            borderRadius: "40px",
-            border: "2px solid rgba(255, 255, 255, 0.5)",
-            background: "rgba(15, 29, 64, 0.58)",
-            padding: "54px 64px",
-            color: "#ffffff",
-            boxShadow: "0 24px 80px rgba(2, 132, 199, 0.45)",
           }}
         >
           <div
@@ -42,57 +49,120 @@ export default function OpenGraphImage() {
               display: "flex",
               alignItems: "center",
               gap: "16px",
-              fontSize: "24px",
-              color: "#bae6fd",
-              letterSpacing: "0.12em",
             }}
           >
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <line x1="16" y1="3" x2="16" y2="29" stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="4.7" y1="9.5" x2="27.3" y2="22.5" stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="4.7" y1="22.5" x2="27.3" y2="9.5" stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" />
-              <circle cx="16" cy="16" r="4" fill="#e0f7ff" />
-            </svg>
-            <span>MAKI CAT WINTER SANCTUARY</span>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
             <div
               style={{
-                fontSize: "72px",
-                fontWeight: 800,
-                lineHeight: 1.15,
-                color: "#f0f9ff",
+                width: "44px",
+                height: "44px",
+                borderRadius: "12px",
+                background: "#0ea5e9",
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "24px",
+                fontWeight: 700,
               }}
             >
-              Maki Cat
+              *
             </div>
             <div
               style={{
-                fontSize: "28px",
-                color: "#bae6fd",
-                lineHeight: 1.45,
+                fontSize: "22px",
+                fontWeight: 600,
+                letterSpacing: "0.14em",
+                color: "#0284c7",
               }}
             >
-              Next.js 15 · React 19 · Tailwind CSS 4 · Ice-Crystal Glassmorphism
+              SNOWFIELD ARCHIVE // 2026
             </div>
           </div>
 
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              fontSize: "22px",
-              color: "#7dd3fc",
+              padding: "10px 22px",
+              borderRadius: "999px",
+              border: "1px solid rgba(14, 165, 233, 0.35)",
+              background: "rgba(255, 255, 255, 0.85)",
+              fontSize: "20px",
+              fontWeight: 600,
+              color: "#0369a1",
             }}
           >
-            <span>@maki_cat</span>
-            <span>Snowflakes · Life · Code · ACG</span>
+            makicat.cn
+          </div>
+        </div>
+
+        {/* Center editorial card */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+            padding: "48px 54px",
+            borderRadius: "28px",
+            border: "1px solid rgba(255, 255, 255, 0.95)",
+            background: "rgba(255, 255, 255, 0.78)",
+          }}
+        >
+          <div
+            style={{
+              fontSize: "68px",
+              fontWeight: 700,
+              letterSpacing: "-0.03em",
+              color: "#0c2340",
+              display: "flex",
+              alignItems: "center",
+              gap: "18px",
+            }}
+          >
+            <span>Maki</span>
+            <span style={{ color: "#0284c7" }}>Cat</span>
+            <span
+              style={{
+                fontSize: "34px",
+                fontWeight: 600,
+                color: "#35587c",
+                marginLeft: "8px",
+              }}
+            >
+              Snowfield Blog
+            </span>
+          </div>
+
+          <div
+            style={{
+              fontSize: "28px",
+              fontWeight: 500,
+              color: "#35587c",
+              lineHeight: 1.4,
+            }}
+          >
+            Blue Hour Journal, Engineering Notes, Anime Archive & Winter Vinyl Lounge
+          </div>
+        </div>
+
+        {/* Bottom metadata bar */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            fontSize: "20px",
+            color: "#5a7fa3",
+            letterSpacing: "0.08em",
+          }}
+        >
+          <div>POSTS · MOMENTS · GALLERY · MUSIC · ACG</div>
+          <div style={{ color: "#0284c7", fontWeight: 600 }}>
+            https://makicat.cn
           </div>
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+    }
   );
 }
