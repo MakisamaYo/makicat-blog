@@ -160,10 +160,10 @@ export function CrystalSnowDisc({
             className="h-full w-full scale-[1.03] rounded-full object-cover brightness-[1.04] saturate-[1.08]"
           />
 
-          {/* 2) Translucent Ice-Glass Mist Veil (Unifies any cover into luminous crystal CD glass) */}
+          {/* 2) Translucent Ice-Glass Rim Mist Veil (Keeps center cover crystal-clear, frosted crystal rim) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.42)_0%,rgba(186,230,253,0.22)_46%,rgba(147,197,253,0.28)_78%,rgba(255,255,255,0.55)_100%)]"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06)_0%,rgba(186,230,253,0.12)_52%,rgba(147,197,253,0.26)_80%,rgba(255,255,255,0.58)_100%)]"
           />
 
           {/* 3) Holographic Iridescent Rainbow-Ice CD Optical Beams */}
@@ -294,60 +294,6 @@ export function CrystalSnowDisc({
             }}
           />
         )}
-
-        {/* Frosted Translucent Polycarbonate CD Center Clamping Hub + Glowing Snowflake Core */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/85 bg-white/35 shadow-[0_0_18px_rgba(255,255,255,0.65),inset_0_0_12px_rgba(255,255,255,0.8)] backdrop-blur-md ${
-            isLarge ? "h-[82px] w-[82px]" : "h-[36px] w-[36px]"
-          }`}
-        >
-          {/* Inner Optical Clamping Ring */}
-          <div
-            className={`flex items-center justify-center rounded-full border border-white/80 bg-sky-100/35 ${
-              isLarge ? "h-[64px] w-[64px]" : "h-[28px] w-[28px]"
-            }`}
-          >
-            {/* Dark Translucent Crystal Center Spindle With Glowing Snowflake */}
-            <div
-              className={`flex items-center justify-center rounded-full border-2 border-white/95 bg-gradient-to-br from-slate-800/85 via-indigo-950/88 to-sky-950/90 shadow-inner ${
-                isLarge ? "h-[44px] w-[44px]" : "h-[18px] w-[18px]"
-              }`}
-            >
-              <svg
-                viewBox="0 0 32 32"
-                className={
-                  isLarge
-                    ? "h-6 w-6 text-white drop-shadow-[0_0_6px_rgba(186,230,253,0.95)]"
-                    : "h-3 w-3 text-white"
-                }
-              >
-                {[0, 60, 120, 180, 240, 300].map((deg) => (
-                  <g key={deg} transform={`translate(16 16) rotate(${deg})`}>
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="-11"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M-2.8 -5.2 L0 -8 L2.8 -5.2"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </g>
-                ))}
-                <circle cx="16" cy="16" r="1.5" fill="currentColor" />
-              </svg>
-            </div>
-          </div>
-        </div>
 
         {/* Hover Play/Pause Glass Overlay (Subtle on Large, Clear on Mini) */}
         <span
