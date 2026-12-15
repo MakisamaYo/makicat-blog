@@ -820,41 +820,96 @@ img[data-zoomable="true"]:hover {
   }
 }
 
-/* Kinetic prism-glint sweep when accent words illuminate in ScrollTaglineReveal */
-@keyframes manifestoGlint {
+/* Anime Katana Slash Cut-In & Split-Text Shear Snap (ScrollTaglineReveal) */
+@keyframes katanaBeamSlash {
   0% {
-    background-position: 180% 50%;
+    opacity: 0;
+    transform: translate3d(-60%, 0, 0) scaleX(0.15) scaleY(2.2);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0%, 0, 0) scaleX(1.08) scaleY(1.6);
+  }
+  45% {
+    opacity: 0.92;
+    transform: translate3d(10%, 0, 0) scaleX(1.15) scaleY(0.8);
   }
   100% {
-    background-position: -40% 50%;
+    opacity: 0;
+    transform: translate3d(55%, 0, 0) scaleX(0.4) scaleY(0.3);
   }
 }
 
-.manifesto-glint {
-  background-image: linear-gradient(
-    110deg,
-    #0284c7 0%,
-    #0ea5e9 34%,
-    #a5f3fc 48%,
-    #6366f1 62%,
-    #0284c7 100%
-  );
-  background-size: 240% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: manifestoGlint 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes katanaFlashVeil {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
-.dark .manifesto-glint {
-  background-image: linear-gradient(
-    110deg,
-    #7dd3fc 0%,
-    #38bdf8 34%,
-    #ffffff 48%,
-    #f9a8d4 62%,
-    #7dd3fc 100%
-  );
+@keyframes slashTopHalf {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  22% {
+    transform: translate3d(10px, -3.5px, 0);
+  }
+  58% {
+    transform: translate3d(6px, -2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slashBottomHalf {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  22% {
+    transform: translate3d(-10px, 3.5px, 0);
+  }
+  58% {
+    transform: translate3d(-6px, 2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.katana-beam-slash {
+  animation: katanaBeamSlash 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.katana-flash-veil {
+  animation: katanaFlashVeil 0.32s ease-out forwards;
+}
+
+.slash-top-half {
+  clip-path: inset(0 0 49% 0);
+  animation: slashTopHalf 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.slash-bottom-half {
+  clip-path: inset(51% 0 0 0);
+  animation: slashBottomHalf 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .katana-beam-slash,
+  .katana-flash-veil,
+  .slash-top-half,
+  .slash-bottom-half {
+    animation: none;
+  }
 }
 
 /* =========================================================
