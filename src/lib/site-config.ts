@@ -12,7 +12,7 @@ export const siteConfig = {
     role: "二次元全栈猫猫 · 冰雪蓝调收藏家",
     avatar: "/images/avatar-maki.jpg",
     location: "初雪窗边小屋 · Maki's Room",
-    bio: "偏爱零下两度的清冽空气、午后一杯热可可、京都动画的光影与窗边飘雪，把生活中的闪光碎片写成优雅的代码。",
+    bio: "偏爱游戏和动漫、午后一杯热咖啡、窗外下雨与窗边飘雪，把生活中的闪光碎片写成优雅的日常生活。",
     mood: "🐾 Maki Cat 正在听雪与写代码",
     github: "https://github.com/MakisamaYo",
     email: "mailto:hello@makicat.dev",

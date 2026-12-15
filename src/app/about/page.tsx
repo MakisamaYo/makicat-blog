@@ -36,7 +36,7 @@ const STACK_CARDS = [
   {
     icon: Sparkles,
     title: "Tailwind CSS 4 冰晶设计系统",
-    desc: "冰晶水昼 / 极光雪夜双主题、磁吸液态顶栏、逐词点亮宣言幕、35mm 光学质感与离屏精灵图飘雪。",
+    desc: "冰晶水昼 / 极光雪夜双主题、磁吸液态顶栏、星霜魔法阵星尘卡、35mm 光学质感与离屏精灵图飘雪。",
   },
   {
     icon: Database,
@@ -56,7 +56,7 @@ const STACK_CARDS = [
   {
     icon: Code2,
     title: "剧场版交互与二次元生态",
-    desc: "真 3D 数学建模 PV 开场、雪白发探头 Q 版看板娘、雪境自习室、纪念车票 PNG 生成与 Giscus 真实评论。",
+    desc: "真 3D 数学建模 PV 开场、四表情软萌雪龙娘看板娘、雪境自习室、纪念车票 PNG 生成与 Giscus 真实评论。",
   },
 ];
 
