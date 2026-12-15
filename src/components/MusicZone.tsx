@@ -344,7 +344,7 @@ export function MusicZone({
       {/* Unified Above-The-Fold Crystal Vinyl Music Sanctuary */}
       {currentTrack && (
         <section className="ice-glass-strong relative overflow-hidden rounded-[2.2rem] border border-white/65 shadow-[0_28px_85px_-22px_rgba(14,165,233,0.42)] dark:border-sky-300/25">
-          {/* Dynamic Blurred Album Cover Ambient Wash */}
+          {/* Dynamic Blurred Album Cover Ambient Wash (Visibly atmospheric while preserving crisp readability) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -352,9 +352,9 @@ export function MusicZone({
             <img
               src={currentTrack.cover}
               alt=""
-              className="h-full w-full scale-125 object-cover opacity-22 blur-3xl saturate-150 transition-all duration-1000 dark:opacity-28"
+              className="h-full w-full scale-125 object-cover opacity-38 blur-3xl saturate-150 transition-all duration-1000 dark:opacity-42"
             />
-            <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-sky-50/40 to-pink-50/38 dark:from-slate-950/78 dark:via-slate-900/68 dark:to-indigo-950/78" />
+            <div className="absolute inset-0 bg-white/44 dark:bg-slate-950/66" />
           </div>
 
           {/* Pastel Top Hairline */}
@@ -400,23 +400,23 @@ export function MusicZone({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden"
             >
-              {/* 1) Soft Frosted Horizon Aurora Veil Along Bottom Edge */}
+              {/* 1) Soft Frosted Horizon Aura Along Bottom Edge */}
               <div
-                className={`absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-sky-300/18 via-violet-200/10 to-transparent transition-opacity duration-700 dark:from-sky-400/16 dark:via-violet-400/10 ${
-                  state.playing ? "opacity-100" : "opacity-55"
+                className={`absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-sky-400/24 via-indigo-300/12 to-transparent transition-opacity duration-700 dark:from-sky-400/22 dark:via-violet-400/12 ${
+                  state.playing ? "opacity-100" : "opacity-70"
                 }`}
               />
 
-              {/* 2) Delicate Corner Registration Brackets */}
-              <span className="absolute left-4 top-4 h-5 w-5 rounded-tl-xl border-l border-t border-sky-400/35 dark:border-sky-300/30" />
-              <span className="absolute right-4 top-4 h-5 w-5 rounded-tr-xl border-r border-t border-violet-400/35 dark:border-violet-300/30" />
-              <span className="absolute bottom-4 left-4 h-5 w-5 rounded-bl-xl border-b border-l border-violet-400/30 dark:border-violet-300/25" />
-              <span className="absolute bottom-4 right-4 h-5 w-5 rounded-br-xl border-b border-r border-sky-400/35 dark:border-sky-300/30" />
+              {/* 2) Crisp Collector Frame Corner Brackets */}
+              <span className="absolute left-4 top-4 h-6 w-6 rounded-tl-xl border-l-2 border-t-2 border-sky-500/45 dark:border-sky-300/45" />
+              <span className="absolute right-4 top-4 h-6 w-6 rounded-tr-xl border-r-2 border-t-2 border-indigo-400/45 dark:border-violet-300/45" />
+              <span className="absolute bottom-4 left-4 h-6 w-6 rounded-bl-xl border-b-2 border-l-2 border-indigo-400/40 dark:border-violet-300/40" />
+              <span className="absolute bottom-4 right-4 h-6 w-6 rounded-br-xl border-b-2 border-r-2 border-sky-500/45 dark:border-sky-300/45" />
 
-              {/* 3) Frosted Window-Crystal Snowflake Corner Filigree (Top-Left & Bottom-Right) */}
+              {/* 3) Clearly Visible Frosted Window-Crystal Snowflake Corner Filigree */}
               <svg
                 viewBox="0 0 180 180"
-                className="absolute -left-8 -top-8 h-44 w-44 text-sky-400/22 dark:text-sky-200/16"
+                className="absolute -left-6 -top-6 h-48 w-48 text-sky-600/35 drop-shadow-[0_0_8px_rgba(255,255,255,0.85)] dark:text-sky-200/30"
               >
                 {[0, 60, 120, 180, 240, 300].map((deg) => (
                   <g key={deg} transform={`translate(76 76) rotate(${deg})`}>
@@ -424,16 +424,16 @@ export function MusicZone({
                       x1="0"
                       y1="0"
                       x2="0"
-                      y2="-58"
+                      y2="-60"
                       stroke="currentColor"
-                      strokeWidth="1"
+                      strokeWidth="1.25"
                       strokeLinecap="round"
                     />
                     <path
-                      d="M-10 -26 L0 -36 L10 -26 M-7 -42 L0 -50 L7 -42"
+                      d="M-11 -26 L0 -37 L11 -26 M-8 -44 L0 -52 L8 -44"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="0.9"
+                      strokeWidth="1.1"
                       strokeLinecap="round"
                     />
                   </g>
@@ -441,17 +441,17 @@ export function MusicZone({
                 <circle
                   cx="76"
                   cy="76"
-                  r="18"
+                  r="19"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="0.8"
+                  strokeWidth="1"
                   strokeDasharray="3 4"
                 />
               </svg>
 
               <svg
                 viewBox="0 0 160 160"
-                className="absolute -bottom-10 -right-8 h-44 w-44 text-violet-400/20 dark:text-sky-300/15"
+                className="absolute -bottom-8 -right-6 h-48 w-48 text-indigo-500/32 drop-shadow-[0_0_8px_rgba(255,255,255,0.85)] dark:text-sky-200/28"
               >
                 {[0, 60, 120, 180, 240, 300].map((deg) => (
                   <g key={deg} transform={`translate(88 88) rotate(${deg})`}>
@@ -459,16 +459,16 @@ export function MusicZone({
                       x1="0"
                       y1="0"
                       x2="0"
-                      y2="-52"
+                      y2="-54"
                       stroke="currentColor"
-                      strokeWidth="0.95"
+                      strokeWidth="1.2"
                       strokeLinecap="round"
                     />
                     <path
-                      d="M-9 -24 L0 -33 L9 -24"
+                      d="M-9 -24 L0 -34 L9 -24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="0.85"
+                      strokeWidth="1.05"
                       strokeLinecap="round"
                     />
                   </g>
@@ -479,35 +479,61 @@ export function MusicZone({
                   r="42"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="0.7"
-                  strokeDasharray="2 5"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 5"
                 />
               </svg>
 
-              {/* 4) Whisper-Thin Vertical Crystal Divider Between Disc & Lyrics (Desktop) */}
+              {/* 4) Subtle Floating Geometric Ice-Crystal Prisms in Background */}
+              <svg
+                viewBox="0 0 64 64"
+                className="absolute left-[36%] top-6 h-10 w-10 text-sky-500/32 dark:text-sky-300/28"
+              >
+                <polygon
+                  points="32,6 48,26 32,58 16,26"
+                  fill="currentColor"
+                  fillOpacity="0.22"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+              <svg
+                viewBox="0 0 48 48"
+                className="absolute bottom-7 left-[34%] h-8 w-8 text-pink-400/38 dark:text-pink-300/30"
+              >
+                <polygon
+                  points="24,4 38,24 24,44 10,24"
+                  fill="currentColor"
+                  fillOpacity="0.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+
+              {/* 5) Crisp Vertical Crystal Divider Between Disc & Lyrics (Desktop) */}
               <div className="hidden lg:flex lg:flex-col lg:items-center lg:justify-center lg:absolute lg:left-[41.666%] lg:inset-y-10">
-                <span className="h-full w-[1px] bg-gradient-to-b from-transparent via-sky-400/35 to-transparent dark:via-sky-300/25" />
-                <span className="absolute text-[10px] text-sky-400/60 dark:text-sky-300/50">
+                <span className="h-full w-[1px] bg-gradient-to-b from-transparent via-sky-500/45 to-transparent dark:via-sky-300/35" />
+                <span className="absolute text-xs text-sky-500/80 dark:text-sky-300/75">
                   ✦
                 </span>
               </div>
 
-              {/* 5) Far-Right Editorial Japanese Epigraph (Quiet Winter Atmosphere) */}
+              {/* 6) Far-Right Editorial Japanese Epigraph */}
               <div className="hidden xl:flex xl:flex-col xl:items-center xl:gap-2 xl:absolute xl:right-5 xl:top-1/2 xl:-translate-y-1/2">
-                <span className="h-8 w-[1px] bg-gradient-to-b from-transparent to-sky-400/40" />
+                <span className="h-9 w-[1px] bg-gradient-to-b from-transparent to-sky-500/55" />
                 <span
                   style={{ writingMode: "vertical-rl" }}
-                  className="text-[10px] font-medium tracking-[0.34em] text-slate-500/55 dark:text-sky-200/45"
+                  className="text-xs font-medium tracking-[0.3em] text-sky-900/60 dark:text-sky-200/65"
                 >
                   雪の夜、音の結晶。
                 </span>
-                <span className="h-8 w-[1px] bg-gradient-to-t from-transparent to-pink-400/35" />
+                <span className="h-9 w-[1px] bg-gradient-to-t from-transparent to-pink-400/50" />
               </div>
             </div>
 
-            {/* Left: Translucent Crystal-Glass Snowflake CD + Subtle Astrolabe Halo & Rising Notes */}
+            {/* Left: Upright-Cover Crystal-Glass Snowflake Disc + Visible Astrolabe Halo & Rising Notes */}
             <div className="relative flex flex-col items-center justify-center lg:col-span-5">
-              {/* Hairline Celestial Astrolabe Ring Anchoring the Crystal Disc */}
+              {/* Crisp Celestial Astrolabe Ring Anchoring the Crystal Disc */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 380 380"
@@ -516,15 +542,15 @@ export function MusicZone({
                 }}
                 className={`magic-circle-cw pointer-events-none absolute left-1/2 top-1/2 h-[356px] w-[356px] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 sm:h-[388px] sm:w-[388px] ${
                   state.playing
-                    ? "opacity-65 dark:opacity-55"
-                    : "opacity-35 dark:opacity-28"
+                    ? "opacity-85 dark:opacity-75"
+                    : "opacity-55 dark:opacity-45"
                 }`}
               >
                 <defs>
                   <linearGradient id="stageAstrolabe" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                    <stop offset="50%" stopColor="#a78bfa" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#f472b6" stopOpacity="0.45" />
+                    <stop offset="0%" stopColor="#0284c7" stopOpacity="0.72" />
+                    <stop offset="50%" stopColor="#6366f1" stopOpacity="0.62" />
+                    <stop offset="100%" stopColor="#ec4899" stopOpacity="0.58" />
                   </linearGradient>
                 </defs>
                 <circle
@@ -533,8 +559,8 @@ export function MusicZone({
                   r="176"
                   fill="none"
                   stroke="url(#stageAstrolabe)"
-                  strokeWidth="0.9"
-                  strokeDasharray="4 7"
+                  strokeWidth="1.15"
+                  strokeDasharray="5 7"
                 />
                 <circle
                   cx="190"
@@ -542,8 +568,8 @@ export function MusicZone({
                   r="164"
                   fill="none"
                   stroke="url(#stageAstrolabe)"
-                  strokeWidth="0.65"
-                  opacity="0.7"
+                  strokeWidth="0.9"
+                  opacity="0.82"
                 />
                 {/* 12 Subtle Celestial Degree Ticks (pure integer SVG transforms for 0 hydration drift) */}
                 {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(
@@ -553,10 +579,10 @@ export function MusicZone({
                       x1="190"
                       y1="26"
                       x2="190"
-                      y2={deg % 90 === 0 ? "14" : "19"}
+                      y2={deg % 90 === 0 ? "12" : "19"}
                       transform={`rotate(${deg} 190 190)`}
                       stroke="url(#stageAstrolabe)"
-                      strokeWidth={deg % 90 === 0 ? "1.3" : "0.8"}
+                      strokeWidth={deg % 90 === 0 ? "1.6" : "1"}
                       strokeLinecap="round"
                     />
                   )
@@ -571,19 +597,19 @@ export function MusicZone({
                 >
                   <span
                     style={{ "--nx": "-16px", animationDelay: "0s" } as React.CSSProperties}
-                    className="music-ambient-note absolute left-[14%] top-[34%] font-serif text-sm text-sky-500/70 dark:text-sky-300/70"
+                    className="music-ambient-note absolute left-[12%] top-[32%] font-serif text-base font-semibold text-sky-600/85 dark:text-sky-300/85"
                   >
                     ♪
                   </span>
                   <span
                     style={{ "--nx": "18px", animationDelay: "1.6s" } as React.CSSProperties}
-                    className="music-ambient-note absolute right-[12%] top-[28%] font-serif text-base text-pink-400/70 dark:text-pink-300/70"
+                    className="music-ambient-note absolute right-[10%] top-[26%] font-serif text-lg font-semibold text-pink-500/80 dark:text-pink-300/85"
                   >
                     ♫
                   </span>
                   <span
                     style={{ "--nx": "10px", animationDelay: "3.1s" } as React.CSSProperties}
-                    className="music-ambient-note absolute right-[18%] bottom-[22%] text-xs text-violet-400/75 dark:text-violet-300/75"
+                    className="music-ambient-note absolute right-[16%] bottom-[20%] text-sm text-indigo-500/85 dark:text-violet-300/85"
                   >
                     ✦
                   </span>
