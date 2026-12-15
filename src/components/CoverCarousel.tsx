@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { detectMediaKind } from "@/lib/media";
 
 interface CoverCarouselProps {
@@ -18,10 +18,75 @@ interface CoverCarouselProps {
 const REVEAL_MODES = ["bloom", "silk", "mist"] as const;
 type RevealMode = (typeof REVEAL_MODES)[number];
 
+// Shared across instances so once a cover image is decoded into memory,
+// looping or revisiting never waits or flashes half-loaded scans again.
+const decodedImageCache = new Set<string>();
+const inflightPreloads = new Map<string, Promise<void>>();
+
+function preloadAndDecodeImage(src: string): Promise<void> {
+  if (!src || decodedImageCache.has(src)) return Promise.resolve();
+  if (detectMediaKind(src) === "video") {
+    decodedImageCache.add(src);
+    return Promise.resolve();
+  }
+  const existing = inflightPreloads.get(src);
+  if (existing) return existing;
+
+  const promise = new Promise<void>((resolve) => {
+    if (typeof window === "undefined") {
+      resolve();
+      return;
+    }
+    const img = new window.Image();
+    img.decoding = "async";
+
+    let settled = false;
+    const finish = (markDecoded: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      if (markDecoded) decodedImageCache.add(src);
+      inflightPreloads.delete(src);
+      resolve();
+    };
+
+    // Safety cap so a broken external URL never stalls the carousel forever
+    const timeoutId = window.setTimeout(() => finish(false), 6500);
+
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        img
+          .decode()
+          .then(() => finish(true))
+          .catch(() => finish(true));
+      } else {
+        finish(true);
+      }
+    };
+    img.onerror = () => finish(false);
+    img.src = src;
+
+    if (img.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === "function") {
+        img
+          .decode()
+          .then(() => finish(true))
+          .catch(() => finish(true));
+      } else {
+        finish(true);
+      }
+    }
+  });
+
+  inflightPreloads.set(src, promise);
+  return promise;
+}
+
 /**
- * Signature Multi-Cover Slow-Reveal Carousel
+ * Signature Multi-Cover Slow-Reveal Carousel (Pre-Decoded & Ready-Gated)
  * - 1 cover: crisp static image (zero timers, zero overlays)
- * - 2+ covers: switches every 5s with a dreamy 1.85s slow frost-bloom / diagonal silk / mist-focus reveal
+ * - 2+ covers: background-preloads & decodes upcoming images first, and NEVER
+ *   starts melting the current cover until the next image is 100% decoded in memory.
  */
 export function CoverCarousel({
   covers,
@@ -33,49 +98,104 @@ export function CoverCarousel({
   indicatorPositionClass = "bottom-3 right-3.5",
   onActiveChange,
 }: CoverCarouselProps) {
+  const coversKey = (covers || [])
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .join("|");
+
   const list = useMemo(() => {
-    const cleaned = (covers || []).map((c) => c.trim()).filter(Boolean);
+    const cleaned = coversKey ? coversKey.split("|") : [];
     return cleaned.length > 0 ? cleaned : ["/images/cover-winter-desk.svg"];
-  }, [covers]);
+  }, [coversKey]);
 
   const [index, setIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  const [pendingIndex, setPendingIndex] = useState<number | null>(null);
   const [transitionSeq, setTransitionSeq] = useState(0);
   const [tickReset, setTickReset] = useState(0);
+
   const indexRef = useRef(0);
+  const reqTokenRef = useRef(0);
+  const mountedRef = useRef(true);
 
   const safeIndex = index % list.length;
   indexRef.current = safeIndex;
 
-  // Reset cleanly if cover array length changes
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // Reset cleanly if cover array changes
+  useEffect(() => {
+    reqTokenRef.current += 1;
     setIndex(0);
     setPrevIndex(null);
+    setPendingIndex(null);
     setTransitionSeq(0);
-  }, [list.length]);
+  }, [list]);
 
   useEffect(() => {
     onActiveChange?.(list[safeIndex], safeIndex);
   }, [list, safeIndex, onActiveChange]);
 
-  const goToSlide = (nextIdx: number) => {
-    const current = indexRef.current;
-    if (nextIdx === current || list.length < 2) return;
-    setPrevIndex(current);
-    setIndex(nextIdx);
-    setTransitionSeq((s) => s + 1);
-  };
-
-  // Auto-advance every 5 seconds when 2+ covers exist
+  // Background pre-decode: prioritize the immediate next slide first, then warm remaining slides
   useEffect(() => {
     if (list.length < 2) return;
-    const timer = window.setInterval(() => {
+    let cancelled = false;
+
+    const nextIdx = (safeIndex + 1) % list.length;
+    void preloadAndDecodeImage(list[nextIdx]).then(() => {
+      if (cancelled) return;
+      for (let offset = 2; offset < list.length; offset++) {
+        const src = list[(safeIndex + offset) % list.length];
+        void preloadAndDecodeImage(src);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [list, safeIndex]);
+
+  const goToSlide = useCallback(
+    async (nextIdx: number) => {
+      const current = indexRef.current;
+      if (nextIdx === current || list.length < 2) return;
+
+      const targetSrc = list[nextIdx];
+      const token = ++reqTokenRef.current;
+
+      // Fast path: already decoded in memory -> switch instantaneously with zero flicker
+      if (!decodedImageCache.has(targetSrc)) {
+        setPendingIndex(nextIdx);
+        await preloadAndDecodeImage(targetSrc);
+        if (!mountedRef.current || reqTokenRef.current !== token) return;
+        setPendingIndex(null);
+      }
+
+      if (!mountedRef.current || reqTokenRef.current !== token) return;
+      const latestCurrent = indexRef.current;
+      if (nextIdx === latestCurrent) return;
+
+      setPrevIndex(latestCurrent);
+      setIndex(nextIdx);
+      setTransitionSeq((s) => s + 1);
+    },
+    [list]
+  );
+
+  // Smart timeout chain: each slide gets its full display duration AFTER it finishes loading
+  useEffect(() => {
+    if (list.length < 2) return;
+    const timer = window.setTimeout(() => {
       const next = (indexRef.current + 1) % list.length;
-      goToSlide(next);
+      void goToSlide(next);
     }, intervalMs);
-    return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list.length, intervalMs, tickReset]);
+    return () => window.clearTimeout(timer);
+  }, [list.length, safeIndex, intervalMs, tickReset, goToSlide]);
 
   const renderSlideMedia = (
     src: string,
@@ -94,6 +214,7 @@ export function CoverCarousel({
           loop
           autoPlay
           playsInline
+          preload="metadata"
           aria-hidden={isDecorative || undefined}
           className={className}
         />
@@ -104,6 +225,8 @@ export function CoverCarousel({
         key={key}
         src={src}
         alt={isDecorative ? "" : slideAlt}
+        loading="eager"
+        decoding={decodedImageCache.has(src) ? "sync" : "async"}
         aria-hidden={isDecorative || undefined}
         data-zoomable={!isDecorative && zoomable ? "true" : undefined}
         className={className}
@@ -120,8 +243,10 @@ export function CoverCarousel({
     );
   }
 
-  const hasTransitioned = transitionSeq > 0 && prevIndex !== null && prevIndex < list.length;
-  const revealMode: RevealMode = REVEAL_MODES[(transitionSeq - 1) % REVEAL_MODES.length] || "bloom";
+  const hasTransitioned =
+    transitionSeq > 0 && prevIndex !== null && prevIndex < list.length;
+  const revealMode: RevealMode =
+    REVEAL_MODES[(transitionSeq - 1) % REVEAL_MODES.length] || "bloom";
   const revealClass =
     revealMode === "bloom"
       ? "cover-reveal-bloom"
@@ -141,7 +266,7 @@ export function CoverCarousel({
           true
         )}
 
-      {/* Active Cover Layer: slowly blooms / unveils into crystal clarity over 1.85s */}
+      {/* Active Cover Layer: already decoded before mounting -> zero half-loaded white bands */}
       {renderSlideMedia(
         list[safeIndex],
         `${alt} (${safeIndex + 1}/${list.length})`,
@@ -194,6 +319,7 @@ export function CoverCarousel({
         <div className="flex items-center gap-1">
           {list.map((_, i) => {
             const active = i === safeIndex;
+            const loadingTarget = i === pendingIndex;
             return (
               <button
                 key={i}
@@ -202,7 +328,7 @@ export function CoverCarousel({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  goToSlide(i);
+                  void goToSlide(i);
                   setTickReset((n) => n + 1);
                 }}
                 className={`rounded-full transition-all duration-500 ${
@@ -212,9 +338,13 @@ export function CoverCarousel({
                     ? compact
                       ? "w-3 bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 shadow-[0_0_6px_rgba(125,211,252,0.85)]"
                       : "w-4 bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 shadow-[0_0_8px_rgba(125,211,252,0.85)]"
-                    : compact
-                      ? "w-1 bg-white/55 hover:bg-white/90"
-                      : "w-1.5 bg-white/55 hover:bg-white/90"
+                    : loadingTarget
+                      ? compact
+                        ? "w-2 animate-pulse bg-sky-300/90"
+                        : "w-2.5 animate-pulse bg-sky-300/90"
+                      : compact
+                        ? "w-1 bg-white/55 hover:bg-white/90"
+                        : "w-1.5 bg-white/55 hover:bg-white/90"
                 }`}
               />
             );
