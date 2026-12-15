@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Camera, Disc3, Pause, Play } from "lucide-react";
 import type { BgmTrackItem, GalleryPhoto } from "@/lib/content";
+import { CrystalSnowDisc } from "./CrystalSnowDisc";
 
 interface HomeMediaBentoProps {
   tracks: BgmTrackItem[];
@@ -75,7 +76,7 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
                       : "bg-sky-500"
                   }`}
                 />
-                <span>{playing ? "NOW SPINNING" : "CRYSTAL VINYL"}</span>
+                <span>{playing ? "NOW SPINNING" : "CRYSTAL DISC"}</span>
               </span>
               <span className="text-[var(--fg-muted)]">
                 {String(tracks.length).padStart(2, "0")} TRACKS
@@ -83,36 +84,16 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
             </div>
 
             <div className="my-5 flex items-center gap-5">
-              {/* Mini Obsidian Black Vinyl Disc (spins smoothly when playing!) */}
-              <button
-                type="button"
-                onClick={() =>
+              {/* Translucent Crystal-Glass Snowflake CD (matches /music player!) */}
+              <CrystalSnowDisc
+                cover={currentTrack.cover}
+                title={currentTrack.title}
+                playing={playing}
+                size="sm"
+                onToggle={() =>
                   window.dispatchEvent(new Event("yukilog:bgm-toggle"))
                 }
-                aria-label={playing ? "暂停当前曲目" : "立即播放当前曲目"}
-                className="group relative h-24 w-24 shrink-0 cursor-pointer rounded-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 p-1.5 shadow-xl shadow-slate-950/35 ring-2 ring-white/50 transition hover:scale-105 sm:h-28 sm:w-28 dark:ring-sky-300/30"
-              >
-                <div
-                  style={{
-                    animationPlayState: playing ? "running" : "paused",
-                  }}
-                  className="animate-spin-slow relative flex h-full w-full items-center justify-center rounded-full border border-white/10"
-                >
-                  <img
-                    src={currentTrack.cover}
-                    alt={currentTrack.title}
-                    className="h-14 w-14 rounded-full border-2 border-white/80 object-cover sm:h-16 sm:w-16"
-                  />
-                  <span className="absolute h-3 w-3 rounded-full border-2 border-white bg-slate-900" />
-                </div>
-                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-950/25 opacity-0 transition group-hover:opacity-100">
-                  {playing ? (
-                    <Pause className="h-6 w-6 text-white" />
-                  ) : (
-                    <Play className="h-6 w-6 translate-x-0.5 text-white" />
-                  )}
-                </span>
-              </button>
+              />
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-black tracking-tight text-slate-900 dark:text-white">
@@ -134,13 +115,13 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
                     ) : (
                       <Play className="h-3.5 w-3.5" />
                     )}
-                    <span>{playing ? "暂停旋律" : "播放黑胶"}</span>
+                    <span>{playing ? "暂停旋律" : "播放冰晶碟"}</span>
                   </button>
                   <Link
                     href="/music"
                     className="inline-flex items-center gap-1 rounded-xl border border-slate-900/12 bg-white/60 px-3 py-1.5 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:border-sky-200/20 dark:bg-slate-900/50"
                   >
-                    <span>歌词 &amp; EQ</span>
+                    <span>歌词 &amp; 歌单</span>
                     <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
@@ -148,7 +129,7 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
             </div>
 
             <div className="flex items-center justify-between border-t border-slate-900/10 pt-3 font-mono text-[10px] text-[var(--fg-muted)] dark:border-sky-200/15">
-              <span>LRC BILINGUAL SYNC · DSP EQ</span>
+              <span>LRC BILINGUAL SYNC · CRYSTAL HI-FI</span>
               <span className="text-sky-600 dark:text-sky-300">
                 ALT+P 快捷键
               </span>

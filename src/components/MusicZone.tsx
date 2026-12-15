@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { AcgItem, BgmTrackItem } from "@/lib/content";
 import { getLyricsForTrack } from "@/lib/lyrics";
+import { CrystalSnowDisc } from "./CrystalSnowDisc";
 
 interface SyncedPlaybackState {
   playing: boolean;
@@ -80,7 +81,6 @@ export function MusicZone({
     isRealAudio: Boolean(tracks[0]?.audioUrl?.trim()),
   });
 
-  const caseRef = useRef<HTMLDivElement | null>(null);
   const miniSpecCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lyricItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
@@ -335,33 +335,6 @@ export function MusicZone({
     );
   };
 
-  const handleCaseMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = caseRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const nx = x / Math.max(rect.width, 1) - 0.5;
-    const ny = y / Math.max(rect.height, 1) - 0.5;
-    el.style.transform = `perspective(900px) rotateY(${(nx * 14).toFixed(1)}deg) rotateX(${(-ny * 12).toFixed(1)}deg) translate3d(0, -3px, 0)`;
-    el.style.setProperty("--hx", `${((x / Math.max(rect.width, 1)) * 100).toFixed(1)}%`);
-    el.style.setProperty("--hy", `${((y / Math.max(rect.height, 1)) * 100).toFixed(1)}%`);
-    el.style.setProperty("--sheen", "1");
-  };
-
-  const handleCaseMouseLeave = () => {
-    const el = caseRef.current;
-    if (!el) return;
-    el.style.transform = "perspective(900px) rotateY(0deg) rotateX(0deg) translate3d(0, 0, 0)";
-    el.style.setProperty("--sheen", "0");
-  };
-
-  const currentTrackIndex = Math.max(
-    0,
-    tracks.findIndex((t) => t.id === currentTrack?.id)
-  );
-  const trackNoLabel = String(currentTrackIndex + 1).padStart(2, "0");
-
   const audioCount = tracks.filter((t) => Boolean(t.audioUrl?.trim())).length;
   const synthCount = tracks.length - audioCount;
   const isLiked = currentTrack ? likedIds.includes(currentTrack.id) : false;
@@ -422,168 +395,15 @@ export function MusicZone({
 
           {/* Main Dual-Column Vinyl + Centered Auto-Scrolling Lyrics Stage */}
           <div className="relative grid grid-cols-1 items-center gap-8 px-6 py-7 sm:px-10 sm:py-9 lg:grid-cols-12">
-            {/* Left: Unique Square Crystal Acrylic Jewel-Case (冰晶亚克力立体唱片砖) */}
+            {/* Left: Translucent Crystal-Glass Snowflake CD (冰晶琉璃雪花光碟 · 保留歌曲原封面) */}
             <div className="flex flex-col items-center justify-center lg:col-span-5">
-              <div className="relative flex flex-col items-center py-3">
-                {/* Soft Breathing Ambient Aura Behind Square Acrylic Case */}
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute left-1/2 top-1/2 h-[264px] w-[264px] -translate-x-1/2 -translate-y-1/2 rounded-[36px] bg-gradient-to-br from-sky-400/28 via-violet-300/22 to-pink-400/28 blur-2xl transition-all duration-700 ${
-                    state.playing
-                      ? "scale-105 opacity-95"
-                      : "scale-95 opacity-45"
-                  }`}
-                />
-
-                {/* 2.5D Interactive Square Acrylic Collector Case + Translucent Gliding Prism Edge */}
-                <div
-                  ref={caseRef}
-                  onMouseMove={handleCaseMouseMove}
-                  onMouseLeave={handleCaseMouseLeave}
-                  onClick={togglePlay}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      togglePlay();
-                    }
-                  }}
-                  aria-label={state.playing ? "点击暂停播放" : "点击开始播放"}
-                  title="点击冰晶方盒可切换播放/暂停，移动鼠标可观赏 2.5D 全息折光"
-                  className="group/case relative cursor-pointer transition-transform duration-300 ease-out focus:outline-none"
-                >
-                  {/* Translucent Iridescent Crystal CD Edge Peeking Smoothly From Right Side While Playing */}
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute right-0 top-1/2 -z-10 h-[206px] w-[206px] -translate-y-1/2 rounded-full border border-white/80 bg-[conic-gradient(from_0deg,rgba(186,230,253,0.75),rgba(233,213,255,0.65),rgba(251,207,232,0.72),rgba(255,255,255,0.85),rgba(125,211,252,0.78),rgba(186,230,253,0.75))] shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[222px] sm:w-[222px] dark:border-sky-200/45 ${
-                      state.playing
-                        ? "translate-x-9 opacity-95 sm:translate-x-11"
-                        : "translate-x-2 opacity-40"
-                    }`}
-                  >
-                    <div
-                      style={{
-                        animationPlayState: state.playing ? "running" : "paused",
-                      }}
-                      className="animate-spin-slow relative flex h-full w-full items-center justify-center rounded-full"
-                    >
-                      <span className="absolute inset-3 rounded-full border border-white/55" />
-                      <span className="absolute inset-7 rounded-full border border-sky-400/25" />
-                      <span className="h-14 w-14 rounded-full border-2 border-white/90 bg-white/55 shadow-inner backdrop-blur-md dark:bg-slate-900/55" />
-                      <span className="absolute h-5 w-5 rounded-full border border-sky-400/50 bg-slate-900/20" />
-                    </div>
-                  </div>
-
-                  {/* Thick Beveled Square Frosted Acrylic Jewel-Case */}
-                  <div className="relative h-[238px] w-[238px] overflow-hidden rounded-[26px] border-2 border-white/85 bg-gradient-to-br from-white/75 via-sky-50/45 to-white/55 p-3 shadow-[0_24px_54px_-16px_rgba(14,165,233,0.42),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl sm:h-[256px] sm:w-[256px] dark:border-sky-200/35 dark:from-slate-900/75 dark:via-slate-800/55 dark:to-indigo-950/65">
-                    {/* 4 Corner Crystalline Acrylic Screw-Pins */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-sky-300/75 shadow-sm"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-pink-300/75 shadow-sm"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-2 left-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-violet-300/75 shadow-sm"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-2 right-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-cyan-300/75 shadow-sm"
-                    />
-
-                    {/* Inner Square Album Stage + Japanese OBI Spine */}
-                    <div className="relative flex h-full w-full overflow-hidden rounded-[18px] border border-white/75 bg-slate-900/10 shadow-inner dark:border-sky-200/25">
-                      {/* Left Translucent Japanese OBI Spine Band */}
-                      <div
-                        aria-hidden="true"
-                        className="relative z-10 flex w-7 shrink-0 flex-col items-center justify-between border-r border-white/60 bg-white/75 py-2.5 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-950/75"
-                      >
-                        <span className="font-mono text-[8px] font-black tracking-widest text-sky-600 dark:text-sky-300">
-                          {trackNoLabel}
-                        </span>
-                        <span
-                          style={{ writingMode: "vertical-rl" }}
-                          className="font-mono text-[8px] font-bold tracking-[0.26em] text-slate-600/85 dark:text-sky-200/80"
-                        >
-                          SNOWFIELD // HI-FI
-                        </span>
-                        <span
-                          className={`h-2 w-2 rounded-full transition-colors ${
-                            state.playing
-                              ? "bg-gradient-to-tr from-sky-400 to-pink-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
-                              : "bg-slate-300 dark:bg-slate-600"
-                          }`}
-                        />
-                      </div>
-
-                      {/* Crisp Full-Bleed Square Cover Artwork */}
-                      <div className="relative flex-1 overflow-hidden">
-                        <img
-                          src={currentTrack.cover}
-                          alt={currentTrack.title}
-                          className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            state.playing
-                              ? "scale-[1.04]"
-                              : "scale-100 group-hover/case:scale-[1.03]"
-                          }`}
-                        />
-
-                        {/* Diagonal Acrylic Glass Specular Highlight */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(132deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_34%,transparent_52%,rgba(125,211,252,0.14)_100%)]"
-                        />
-
-                        {/* Cursor-Following Holographic Foil Sheen */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-                          style={{
-                            opacity: "var(--sheen, 0)",
-                            background:
-                              "radial-gradient(180px circle at var(--hx, 50%) var(--hy, 50%), rgba(255,255,255,0.42), rgba(125,211,252,0.2) 45%, rgba(244,114,182,0.14) 70%, transparent 85%)",
-                          }}
-                        />
-
-                        {/* Bottom-Right Live Micro Status Pill */}
-                        <div className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-slate-950/55 px-2.5 py-1 text-[9px] font-bold tracking-wider text-white backdrop-blur-md">
-                          {state.playing ? (
-                            <>
-                              <span className="flex h-2.5 items-end gap-[2px]">
-                                <span className="nav-eq-bar h-full w-[2px] rounded-full bg-sky-300" />
-                                <span
-                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-pink-300"
-                                  style={{ animationDelay: "0.2s" }}
-                                />
-                                <span
-                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-cyan-300"
-                                  style={{ animationDelay: "0.4s" }}
-                                />
-                              </span>
-                              <span className="font-mono">PLAYING</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="h-2.5 w-2.5 fill-current text-sky-300" />
-                              <span className="font-mono">PAUSED</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Soft Frosted Reflection Pedestal Under Square Case */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none mt-3 h-2.5 w-44 rounded-full bg-gradient-to-r from-transparent via-sky-500/25 to-transparent blur-sm dark:via-sky-300/25"
-                />
-              </div>
+              <CrystalSnowDisc
+                cover={currentTrack.cover}
+                title={currentTrack.title}
+                playing={state.playing}
+                size="lg"
+                onToggle={togglePlay}
+              />
             </div>
 
             {/* Right: Track Info + Faded Auto-Scrolling Lyrics */}
