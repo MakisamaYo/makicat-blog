@@ -13,7 +13,7 @@ export const siteConfig = {
     avatar: "/images/avatar-maki.jpg",
     location: "初雪窗边小屋 · Maki's Room",
     bio: "偏爱游戏和动漫、偶尔搞搞抽象的喵，我希望与你的相遇是每天开心的喵~",
-    mood: "🐾 Maki Cat 正在听雪与写代码",
+    mood: "🐾 Maki Cat 正在听雪与游戏喵喵喵~",
     github: "https://github.com/MakisamaYo",
     bilibili: "https://space.bilibili.com/12949796",
     email: "mailto:hello@makicat.dev",
