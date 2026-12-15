@@ -393,10 +393,209 @@ export function MusicZone({
             </div>
           </div>
 
-          {/* Main Dual-Column Vinyl + Centered Auto-Scrolling Lyrics Stage */}
-          <div className="relative grid grid-cols-1 items-center gap-8 px-6 py-7 sm:px-10 sm:py-9 lg:grid-cols-12">
-            {/* Left: Translucent Crystal-Glass Snowflake CD (冰晶琉璃雪花光碟 · 保留歌曲原封面) */}
-            <div className="flex flex-col items-center justify-center lg:col-span-5">
+          {/* Main Dual-Column Crystal Disc + Centered Auto-Scrolling Lyrics Stage */}
+          <div className="relative grid grid-cols-1 items-center gap-8 overflow-hidden px-6 py-7 sm:px-10 sm:py-9 lg:grid-cols-12">
+            {/* Subtle Ambient Stage Decorations (Cohesive Winter Astrolabe, Frost Corners & Horizon Mist) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              {/* 1) Soft Frosted Horizon Aurora Veil Along Bottom Edge */}
+              <div
+                className={`absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-sky-300/18 via-violet-200/10 to-transparent transition-opacity duration-700 dark:from-sky-400/16 dark:via-violet-400/10 ${
+                  state.playing ? "opacity-100" : "opacity-55"
+                }`}
+              />
+
+              {/* 2) Delicate Corner Registration Brackets */}
+              <span className="absolute left-4 top-4 h-5 w-5 rounded-tl-xl border-l border-t border-sky-400/35 dark:border-sky-300/30" />
+              <span className="absolute right-4 top-4 h-5 w-5 rounded-tr-xl border-r border-t border-violet-400/35 dark:border-violet-300/30" />
+              <span className="absolute bottom-4 left-4 h-5 w-5 rounded-bl-xl border-b border-l border-violet-400/30 dark:border-violet-300/25" />
+              <span className="absolute bottom-4 right-4 h-5 w-5 rounded-br-xl border-b border-r border-sky-400/35 dark:border-sky-300/30" />
+
+              {/* 3) Frosted Window-Crystal Snowflake Corner Filigree (Top-Left & Bottom-Right) */}
+              <svg
+                viewBox="0 0 180 180"
+                className="absolute -left-8 -top-8 h-44 w-44 text-sky-400/22 dark:text-sky-200/16"
+              >
+                {[0, 60, 120, 180, 240, 300].map((deg) => (
+                  <g key={deg} transform={`translate(76 76) rotate(${deg})`}>
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="-58"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-10 -26 L0 -36 L10 -26 M-7 -42 L0 -50 L7 -42"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.9"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                ))}
+                <circle
+                  cx="76"
+                  cy="76"
+                  r="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="0.8"
+                  strokeDasharray="3 4"
+                />
+              </svg>
+
+              <svg
+                viewBox="0 0 160 160"
+                className="absolute -bottom-10 -right-8 h-44 w-44 text-violet-400/20 dark:text-sky-300/15"
+              >
+                {[0, 60, 120, 180, 240, 300].map((deg) => (
+                  <g key={deg} transform={`translate(88 88) rotate(${deg})`}>
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="-52"
+                      stroke="currentColor"
+                      strokeWidth="0.95"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-9 -24 L0 -33 L9 -24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.85"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                ))}
+                <circle
+                  cx="88"
+                  cy="88"
+                  r="42"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="0.7"
+                  strokeDasharray="2 5"
+                />
+              </svg>
+
+              {/* 4) Whisper-Thin Vertical Crystal Divider Between Disc & Lyrics (Desktop) */}
+              <div className="hidden lg:flex lg:flex-col lg:items-center lg:justify-center lg:absolute lg:left-[41.666%] lg:inset-y-10">
+                <span className="h-full w-[1px] bg-gradient-to-b from-transparent via-sky-400/35 to-transparent dark:via-sky-300/25" />
+                <span className="absolute text-[10px] text-sky-400/60 dark:text-sky-300/50">
+                  ✦
+                </span>
+              </div>
+
+              {/* 5) Far-Right Editorial Japanese Epigraph (Quiet Winter Atmosphere) */}
+              <div className="hidden xl:flex xl:flex-col xl:items-center xl:gap-2 xl:absolute xl:right-5 xl:top-1/2 xl:-translate-y-1/2">
+                <span className="h-8 w-[1px] bg-gradient-to-b from-transparent to-sky-400/40" />
+                <span
+                  style={{ writingMode: "vertical-rl" }}
+                  className="text-[10px] font-medium tracking-[0.34em] text-slate-500/55 dark:text-sky-200/45"
+                >
+                  雪の夜、音の結晶。
+                </span>
+                <span className="h-8 w-[1px] bg-gradient-to-t from-transparent to-pink-400/35" />
+              </div>
+            </div>
+
+            {/* Left: Translucent Crystal-Glass Snowflake CD + Subtle Astrolabe Halo & Rising Notes */}
+            <div className="relative flex flex-col items-center justify-center lg:col-span-5">
+              {/* Hairline Celestial Astrolabe Ring Anchoring the Crystal Disc */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 380 380"
+                style={{
+                  animationPlayState: state.playing ? "running" : "paused",
+                }}
+                className={`magic-circle-cw pointer-events-none absolute left-1/2 top-1/2 h-[356px] w-[356px] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 sm:h-[388px] sm:w-[388px] ${
+                  state.playing
+                    ? "opacity-65 dark:opacity-55"
+                    : "opacity-35 dark:opacity-28"
+                }`}
+              >
+                <defs>
+                  <linearGradient id="stageAstrolabe" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
+                    <stop offset="50%" stopColor="#a78bfa" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#f472b6" stopOpacity="0.45" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="190"
+                  cy="190"
+                  r="176"
+                  fill="none"
+                  stroke="url(#stageAstrolabe)"
+                  strokeWidth="0.9"
+                  strokeDasharray="4 7"
+                />
+                <circle
+                  cx="190"
+                  cy="190"
+                  r="164"
+                  fill="none"
+                  stroke="url(#stageAstrolabe)"
+                  strokeWidth="0.65"
+                  opacity="0.7"
+                />
+                {/* 12 Subtle Celestial Degree Ticks */}
+                {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(
+                  (deg) => {
+                    const rad = ((deg - 90) * Math.PI) / 180;
+                    const x1 = 190 + Math.cos(rad) * 164;
+                    const y1 = 190 + Math.sin(rad) * 164;
+                    const x2 = 190 + Math.cos(rad) * (deg % 90 === 0 ? 176 : 171);
+                    const y2 = 190 + Math.sin(rad) * (deg % 90 === 0 ? 176 : 171);
+                    return (
+                      <line
+                        key={deg}
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke="url(#stageAstrolabe)"
+                        strokeWidth={deg % 90 === 0 ? "1.3" : "0.8"}
+                        strokeLinecap="round"
+                      />
+                    );
+                  }
+                )}
+              </svg>
+
+              {/* Softly Rising Translucent Musical Notes & Star Dust While Playing */}
+              {state.playing && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-visible"
+                >
+                  <span
+                    style={{ "--nx": "-16px", animationDelay: "0s" } as React.CSSProperties}
+                    className="music-ambient-note absolute left-[14%] top-[34%] font-serif text-sm text-sky-500/70 dark:text-sky-300/70"
+                  >
+                    ♪
+                  </span>
+                  <span
+                    style={{ "--nx": "18px", animationDelay: "1.6s" } as React.CSSProperties}
+                    className="music-ambient-note absolute right-[12%] top-[28%] font-serif text-base text-pink-400/70 dark:text-pink-300/70"
+                  >
+                    ♫
+                  </span>
+                  <span
+                    style={{ "--nx": "10px", animationDelay: "3.1s" } as React.CSSProperties}
+                    className="music-ambient-note absolute right-[18%] bottom-[22%] text-xs text-violet-400/75 dark:text-violet-300/75"
+                  >
+                    ✦
+                  </span>
+                </div>
+              )}
+
               <CrystalSnowDisc
                 cover={currentTrack.cover}
                 title={currentTrack.title}
@@ -407,7 +606,7 @@ export function MusicZone({
             </div>
 
             {/* Right: Track Info + Faded Auto-Scrolling Lyrics */}
-            <div className="flex flex-col space-y-4 lg:col-span-7">
+            <div className="relative z-10 flex flex-col space-y-4 lg:col-span-7 lg:pl-4 xl:pr-10">
               <div className="space-y-1.5 text-center lg:text-left">
                 <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                   <span className="rounded-md border border-pink-400/50 bg-pink-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-pink-600 dark:text-pink-300">

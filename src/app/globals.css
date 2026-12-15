@@ -1118,6 +1118,28 @@ img[data-zoomable="true"]:hover {
   animation: mascotEmoteBob 1.7s ease-in-out infinite;
 }
 
+@keyframes musicAmbientNoteRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.75) rotate(-6deg);
+  }
+  22% {
+    opacity: 0.62;
+  }
+  78% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--nx, 14px), -54px, 0) scale(1.06) rotate(8deg);
+  }
+}
+
+.music-ambient-note {
+  animation: musicAmbientNoteRise 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mascot-live-breathe,
   .mascot-music-sway,
@@ -1126,7 +1148,8 @@ img[data-zoomable="true"]:hover {
   .mascot-pat-bounce,
   .mascot-idle-hop,
   .mascot-star-float,
-  .mascot-emote-bob {
+  .mascot-emote-bob,
+  .music-ambient-note {
     animation: none;
   }
 }
