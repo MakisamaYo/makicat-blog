@@ -244,12 +244,12 @@ export function MusicZone({
         const h = Math.max(5, norm * (specH - 8));
         const x = i * (barW + gap);
         const grad = specCtx.createLinearGradient(0, specH, 0, 0);
-        grad.addColorStop(0, "rgba(186, 230, 253, 0.82)");
-        grad.addColorStop(0.55, "rgba(224, 242, 254, 0.96)");
-        grad.addColorStop(1, "rgba(255, 255, 255, 1)");
+        grad.addColorStop(0, "rgba(14, 165, 233, 0.88)");
+        grad.addColorStop(0.55, "rgba(99, 102, 241, 0.84)");
+        grad.addColorStop(1, "rgba(244, 114, 182, 0.92)");
         specCtx.fillStyle = grad;
-        specCtx.shadowColor = "rgba(186, 230, 253, 0.75)";
-        specCtx.shadowBlur = 6;
+        specCtx.shadowColor = "rgba(56, 189, 248, 0.45)";
+        specCtx.shadowBlur = 5;
         specCtx.beginPath();
         specCtx.roundRect(x, specH - h, barW, h, 3);
         specCtx.fill();
@@ -354,10 +354,10 @@ export function MusicZone({
 
   return (
     <div className="space-y-8">
-      {/* Full Reference-Inspired Frosted Crystal Glass Music Console (冬夜冰晶透明玻璃唱机) */}
+      {/* Theme-Adaptive Frosted Crystal Glass Music Console (贴合主站冰蓝雪瓷主题 + 3D 冰晶雪花素材) */}
       {currentTrack && (
-        <section className="relative overflow-hidden rounded-[2.2rem] border border-white/55 bg-slate-950/75 shadow-[0_32px_90px_-22px_rgba(14,165,233,0.55),0_0_0_1px_rgba(186,230,253,0.35)] backdrop-blur-2xl">
-          {/* Deep Twilight Winter Cathedral & Album-Art Atmospheric Backdrop */}
+        <section className="ice-glass-strong relative overflow-hidden rounded-[2.2rem] border border-white/80 shadow-[0_28px_82px_-22px_rgba(14,165,233,0.38)] dark:border-sky-300/30">
+          {/* Theme-Cohesive Porcelain Ice-Blue & Album-Art Atmospheric Wash */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -365,13 +365,13 @@ export function MusicZone({
             <img
               src={currentTrack.cover}
               alt=""
-              className="h-full w-full scale-125 object-cover opacity-48 blur-2xl saturate-125 transition-all duration-1000"
+              className="h-full w-full scale-125 object-cover opacity-30 blur-3xl saturate-140 transition-all duration-1000 dark:opacity-38"
             />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_44%,rgba(56,189,248,0.28)_0%,rgba(15,23,42,0.72)_58%,rgba(12,18,38,0.88)_100%)]" />
-            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-sky-300/20 via-indigo-400/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-br from-white/74 via-sky-50/66 to-indigo-100/58 dark:from-slate-950/82 dark:via-slate-900/74 dark:to-indigo-950/82" />
+            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-sky-300/22 via-indigo-200/12 to-transparent dark:from-sky-400/20 dark:via-indigo-500/10" />
           </div>
 
-          {/* Flowing Translucent Ice-Crystal Ribbon, Top-Left Ornate Snowflake, Hanging Charm & Bottom-Right Shards */}
+          {/* Flowing Translucent Ice-Crystal Ribbon & Faceted Ice Corner Shards */}
           <svg
             aria-hidden="true"
             viewBox="0 0 1120 480"
@@ -380,123 +380,74 @@ export function MusicZone({
           >
             <defs>
               <linearGradient id="consoleIceRibbon" x1="0%" y1="0%" x2="100%" y2="25%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.18" />
-                <stop offset="28%" stopColor="#e0f2fe" stopOpacity="0.68" />
-                <stop offset="65%" stopColor="#bae6fd" stopOpacity="0.52" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0.22" />
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.22" />
+                <stop offset="30%" stopColor="#ffffff" stopOpacity="0.88" />
+                <stop offset="68%" stopColor="#7dd3fc" stopOpacity="0.62" />
+                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.32" />
               </linearGradient>
               <linearGradient id="consoleIceShard" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-                <stop offset="52%" stopColor="#bae6fd" stopOpacity="0.58" />
-                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.45" />
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.94" />
+                <stop offset="52%" stopColor="#bae6fd" stopOpacity="0.68" />
+                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.48" />
               </linearGradient>
-              <g id="consoleHeroFlake">
-                {[0, 60, 120, 180, 240, 300].map((deg) => (
-                  <g key={deg} transform={`rotate(${deg})`}>
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="-46"
-                      stroke="#ffffff"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M-9 -16 L0 -25 L9 -16 M-8 -28 L0 -36 L8 -28 M-5 -38 L0 -44 L5 -38"
-                      fill="none"
-                      stroke="#e0f2fe"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </g>
-                ))}
-                <circle cx="0" cy="0" r="4" fill="#ffffff" />
-              </g>
             </defs>
 
             {/* Sweeping Translucent Glass Ribbon Wrapping Across Top & Left Edge */}
             <path
-              d="M -20 110 C 120 14, 340 42, 540 82 C 740 120, 920 18, 1140 94"
+              d="M -20 112 C 120 18, 340 46, 540 84 C 740 120, 920 20, 1140 94"
               fill="none"
               stroke="url(#consoleIceRibbon)"
-              strokeWidth="2.4"
+              strokeWidth="2.6"
             />
             <path
-              d="M -10 132 C 160 54, 320 96, 510 56 C 720 14, 960 66, 1135 128"
+              d="M -10 134 C 160 56, 320 96, 510 56 C 720 16, 960 66, 1135 128"
               fill="none"
-              stroke="#ffffff"
-              strokeOpacity="0.34"
-              strokeWidth="1.1"
+              stroke="#38bdf8"
+              strokeOpacity="0.32"
+              strokeWidth="1.2"
               strokeDasharray="4 6"
             />
 
-            {/* Hanging Crystal Bead Thread & Snowflake Pendant on Far Left */}
+            {/* Hanging Crystal Bead Thread on Far Left */}
             <line
-              x1="40"
-              y1="96"
-              x2="40"
-              y2="246"
-              stroke="#e0f2fe"
-              strokeOpacity="0.55"
-              strokeWidth="1.1"
+              x1="44"
+              y1="104"
+              x2="44"
+              y2="244"
+              stroke="#38bdf8"
+              strokeOpacity="0.48"
+              strokeWidth="1.25"
               strokeDasharray="3 5"
-            />
-            <use
-              href="#consoleHeroFlake"
-              transform="translate(40, 276) scale(0.62) rotate(12)"
-              opacity="0.72"
-            />
-
-            {/* Hero Ornate Snowflake Crowning Top-Left Glass Edge */}
-            <use
-              href="#consoleHeroFlake"
-              transform="translate(88, 66) scale(1.22) rotate(-10)"
-              opacity="0.88"
-              style={{ filter: "drop-shadow(0 0 12px rgba(186,230,253,0.95))" }}
-            />
-
-            {/* Delicate Secondary Snowflakes Floating Around Console */}
-            <use
-              href="#consoleHeroFlake"
-              transform="translate(495, 76) scale(0.45) rotate(18)"
-              opacity="0.65"
-            />
-            <use
-              href="#consoleHeroFlake"
-              transform="translate(528, 286) scale(0.36) rotate(-14)"
-              opacity="0.6"
             />
 
             {/* Faceted Ice-Crystal Clusters Anchoring Bottom-Left & Bottom-Right Corners */}
-            <g opacity="0.85">
+            <g opacity="0.82">
               <polygon
                 points="14,462 56,418 92,458 46,476"
-                fill="url(#consoleIceShard)"
-                stroke="#ffffff"
-                strokeWidth="1.1"
-              />
-              <polygon
-                points="74,474 114,436 146,472"
-                fill="#e0f2fe"
-                fillOpacity="0.32"
-                stroke="#ffffff"
-                strokeOpacity="0.7"
-                strokeWidth="0.9"
-              />
-              <polygon
-                points="980,468 1034,404 1086,448 1044,478"
                 fill="url(#consoleIceShard)"
                 stroke="#ffffff"
                 strokeWidth="1.2"
               />
               <polygon
-                points="1046,476 1094,422 1118,468"
+                points="74,474 114,436 146,472"
                 fill="#bae6fd"
+                fillOpacity="0.4"
+                stroke="#ffffff"
+                strokeOpacity="0.8"
+                strokeWidth="1"
+              />
+              <polygon
+                points="980,468 1034,404 1086,448 1044,478"
+                fill="url(#consoleIceShard)"
+                stroke="#ffffff"
+                strokeWidth="1.3"
+              />
+              <polygon
+                points="1046,476 1094,422 1118,468"
+                fill="#7dd3fc"
                 fillOpacity="0.45"
                 stroke="#ffffff"
-                strokeWidth="1"
+                strokeWidth="1.1"
               />
             </g>
 
@@ -505,60 +456,100 @@ export function MusicZone({
               <path
                 d="M0 -18 L2.4 -2.4 L18 0 L2.4 2.4 L0 18 L-2.4 2.4 L-18 0 L-2.4 -2.4 Z"
                 fill="#ffffff"
+                stroke="#7dd3fc"
+                strokeWidth="0.8"
                 className="magic-star-breathe"
               />
             </g>
             <g transform="translate(476, 174)">
               <path
                 d="M0 -9 L1.5 -1.5 L9 0 L1.5 1.5 L0 9 L-1.5 1.5 L-9 0 L-1.5 -1.5 Z"
-                fill="#e0f2fe"
-                opacity="0.9"
+                fill="#38bdf8"
+                opacity="0.72"
               />
             </g>
             <g transform="translate(1058, 396)">
               <path
                 d="M0 -12 L1.8 -1.8 L12 0 L1.8 1.8 L0 12 L-1.8 1.8 L-12 0 L-1.8 -1.8 Z"
                 fill="#ffffff"
-                opacity="0.88"
+                stroke="#7dd3fc"
+                strokeWidth="0.7"
+                opacity="0.92"
               />
             </g>
           </svg>
 
+          {/* Real 3D Faceted Crystal Snowflake Decorations (User's Diamond Snowflake Asset!) */}
+          <img
+            src="/images/crystal-snowflake.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="pointer-events-none absolute -left-3 top-6 z-20 h-24 w-24 -rotate-12 object-contain opacity-90 drop-shadow-[0_8px_18px_rgba(56,189,248,0.42)] sm:h-28 sm:w-28"
+          />
+          <img
+            src="/images/crystal-snowflake.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="pointer-events-none absolute left-4 top-[238px] z-20 hidden h-12 w-12 rotate-12 object-contain opacity-80 drop-shadow-[0_6px_14px_rgba(56,189,248,0.38)] sm:block"
+          />
+          <img
+            src="/images/crystal-snowflake.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="pointer-events-none absolute left-[45%] top-12 z-10 hidden h-10 w-10 rotate-45 object-contain opacity-65 drop-shadow-[0_4px_12px_rgba(56,189,248,0.32)] lg:block"
+          />
+          <img
+            src="/images/crystal-snowflake.png"
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="pointer-events-none absolute bottom-16 right-4 z-10 hidden h-14 w-14 -rotate-6 object-contain opacity-70 drop-shadow-[0_6px_16px_rgba(99,102,241,0.34)] sm:block"
+          />
+
+          {/* Top Ice-to-Sakura Hairline */}
+          <div
+            aria-hidden="true"
+            className="relative z-20 h-1 w-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400"
+          />
+
           {/* Subtle Top Lounge Status Bar */}
-          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-6 py-3 sm:px-9">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-white/40 bg-white/15 text-sky-200 shadow-inner backdrop-blur-md">
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sky-300/25 px-6 py-3 sm:px-9 dark:border-white/15">
+            <div className="flex items-center gap-2.5 pl-8 sm:pl-10">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 text-white shadow-md shadow-sky-400/30">
                 <Headphones className="h-3.5 w-3.5" />
               </span>
-              <h1 className="text-sm font-semibold tracking-tight text-white sm:text-base">
+              <h1 className="text-sm font-semibold tracking-tight text-[var(--fg-primary)] sm:text-base">
                 冬日音乐屋 · 冰晶唱机
               </h1>
-              <span className="hidden rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-widest text-sky-100 sm:inline">
+              <span className="hidden rounded-full border border-sky-300/45 bg-white/55 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-widest text-sky-700 sm:inline dark:border-white/25 dark:bg-white/10 dark:text-sky-100">
                 SNOWY CRYSTAL DECK
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono font-semibold text-sky-100 backdrop-blur-md">
-                <Radio className="h-3 w-3 text-sky-300" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/40 bg-white/60 px-2.5 py-0.5 font-mono font-semibold text-sky-700 backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-sky-100">
+                <Radio className="h-3 w-3 text-sky-500 dark:text-sky-300" />
                 {sampleRateKhz}kHz · {currentTrack.bpm || 74} BPM
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200/35 bg-sky-400/20 px-2.5 py-0.5 font-semibold text-white backdrop-blur-md">
-                <Snowflake className="h-3 w-3 text-sky-200" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-pink-300/45 bg-pink-400/15 px-2.5 py-0.5 font-semibold text-pink-600 backdrop-blur-md dark:border-sky-200/35 dark:bg-sky-400/20 dark:text-white">
+                <Snowflake className="h-3 w-3" />
                 {state.playing ? "Now Playing · 切页不断音" : `共 ${tracks.length} 首私藏`}
               </span>
             </div>
           </div>
 
-          {/* Inner Translucent Beveled Glass Player Console (Exact Reference Composition!) */}
+          {/* Inner Translucent Beveled Porcelain Glass Player Console */}
           <div className="relative z-20 px-5 pb-5 pt-6 sm:px-10 sm:pb-7 sm:pt-7">
-            <div className="relative rounded-3xl border border-white/40 bg-white/[0.08] p-5 shadow-[0_20px_54px_-16px_rgba(2,6,23,0.65),inset_0_1px_1px_rgba(255,255,255,0.45)] backdrop-blur-xl sm:p-7">
+            <div className="relative rounded-3xl border border-white/85 bg-white/52 p-5 shadow-[0_20px_54px_-16px_rgba(14,165,233,0.22),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-xl sm:p-7 dark:border-sky-200/25 dark:bg-white/[0.07] dark:shadow-[0_20px_54px_-16px_rgba(2,6,23,0.65),inset_0_1px_1px_rgba(255,255,255,0.35)]">
               <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
-                {/* LEFT COLUMN (7 cols): Square Album Cover + Luminous White Equalizer + Track Meta + Scrubber + Transport + 1% Volume */}
+                {/* LEFT COLUMN (7 cols): Square Album Cover + Luminous Equalizer + Track Meta + Scrubber + Transport + 1% Volume */}
                 <div className="flex flex-col justify-between space-y-5 lg:col-span-7">
-                  {/* Top Row: Square Crisp Album Cover + Real-Time White Crystal Equalizer Bars */}
+                  {/* Top Row: Square Crisp Album Cover + Real-Time Crystal Equalizer Bars */}
                   <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-                    <div className="group/art relative h-[152px] w-[152px] shrink-0 overflow-hidden rounded-2xl border-2 border-white/75 bg-slate-900/60 shadow-[0_16px_38px_-10px_rgba(125,211,252,0.55)] sm:h-[168px] sm:w-[168px]">
+                    <div className="group/art relative h-[152px] w-[152px] shrink-0 overflow-hidden rounded-2xl border-2 border-white/95 bg-sky-100/50 shadow-[0_16px_38px_-10px_rgba(14,165,233,0.38)] sm:h-[168px] sm:w-[168px] dark:border-sky-200/60 dark:bg-slate-900/60">
                       <img
                         src={currentTrack.cover}
                         alt={currentTrack.title}
@@ -566,17 +557,17 @@ export function MusicZone({
                       />
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.28)_0%,transparent_44%,rgba(125,211,252,0.14)_100%)]"
+                        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,transparent_44%,rgba(125,211,252,0.14)_100%)]"
                       />
                     </div>
 
-                    {/* Right of Square Cover: Live Glowing White/Ice FFT Bars + Quality Tag */}
+                    {/* Right of Square Cover: Live Glowing FFT Bars + Quality Tag */}
                     <div className="flex flex-1 flex-col items-center justify-end gap-3 sm:items-start">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md border border-sky-200/45 bg-sky-300/20 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-sky-100">
+                        <span className="rounded-md border border-pink-400/45 bg-pink-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-pink-600 dark:border-sky-200/45 dark:bg-sky-300/20 dark:text-sky-100">
                           {state.isRealAudio ? "SQ 无损音频" : "CRYSTAL HI-FI"}
                         </span>
-                        <span className="text-xs font-medium text-sky-100/80">
+                        <span className="text-xs font-semibold text-sky-700 dark:text-sky-200">
                           {currentTrack.artist}
                         </span>
                       </div>
@@ -593,13 +584,13 @@ export function MusicZone({
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <Music2 className="h-4 w-4 shrink-0 text-sky-200" />
-                        <h2 className="truncate text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                        <Music2 className="h-4 w-4 shrink-0 text-sky-500 dark:text-sky-300" />
+                        <h2 className="truncate text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
                           {currentTrack.title}
                         </h2>
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-sky-100/75">
-                        {state.playing ? "Now Playing..." : "Paused · 点击碟片或播放键开启冬夜旋律"}
+                      <p className="mt-0.5 text-xs font-medium text-[var(--fg-muted)]">
+                        {state.playing ? "Now Playing..." : "Paused · 点击冰晶光碟或播放键开启冬日旋律"}
                       </p>
                     </div>
 
@@ -610,27 +601,27 @@ export function MusicZone({
                       title={isLiked ? "取消红心收藏" : "红心收藏歌曲"}
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-300 ${
                         isLiked
-                          ? "border-pink-300/70 bg-pink-400/25 text-pink-200 shadow-[0_0_16px_rgba(244,114,182,0.45)]"
-                          : "border-white/25 bg-white/10 text-sky-100/80 hover:border-pink-300/60 hover:text-pink-200"
+                          ? "border-rose-300/80 bg-rose-500/15 text-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.28)] dark:border-pink-300/70 dark:bg-pink-400/25 dark:text-pink-200"
+                          : "border-sky-300/40 bg-white/60 text-[var(--fg-muted)] hover:border-rose-300 hover:text-rose-500 dark:border-white/25 dark:bg-white/10 dark:text-sky-100/80"
                       }`}
                     >
                       <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
                     </button>
                   </div>
 
-                  {/* Luminous Glass Progress Scrubber (Matches Reference Style!) */}
+                  {/* Luminous Ice-to-Sakura Progress Scrubber */}
                   <div className="space-y-1.5">
                     <div className="group relative flex h-4 w-full items-center">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-white/20">
                         <div
                           style={{ width: `${progressPct}%` }}
-                          className="h-full rounded-full bg-gradient-to-r from-white via-sky-200 to-cyan-300 shadow-[0_0_12px_rgba(255,255,255,0.85)] transition-[width] duration-150"
+                          className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-pink-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] transition-[width] duration-150 dark:from-white dark:via-sky-200 dark:to-cyan-300"
                         />
                       </div>
                       <span
                         aria-hidden="true"
                         style={{ left: `calc(${progressPct}% - 7px)` }}
-                        className="pointer-events-none absolute h-3.5 w-3.5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)] transition-transform group-hover:scale-125"
+                        className="pointer-events-none absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-sky-500 shadow-[0_0_12px_rgba(56,189,248,0.8)] transition-transform group-hover:scale-125 dark:bg-white"
                       />
                       <input
                         type="range"
@@ -643,13 +634,13 @@ export function MusicZone({
                         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                       />
                     </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] font-medium tabular-nums text-sky-100/75">
+                    <div className="flex items-center justify-between font-mono text-[11px] font-medium tabular-nums text-[var(--fg-muted)]">
                       <span>{formatTime(effectiveTime)}</span>
                       <span>{formatTime(totalSec)}</span>
                     </div>
                   </div>
 
-                  {/* Minimal Luminous Transport Row + Precision 1% Volume Capsule */}
+                  {/* Minimal Crystal Transport Row + Precision 1% Volume Capsule */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                     {/* Iconic Crystal Transport Buttons */}
                     <div className="flex items-center gap-3 sm:gap-4">
@@ -664,12 +655,12 @@ export function MusicZone({
                               : "随机播放"
                         }
                         aria-label="切换播放模式"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-sky-100/80 transition hover:bg-white/15 hover:text-white"
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-secondary)] transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
                       >
                         {playMode === "single" ? (
-                          <Repeat1 className="h-4 w-4 text-sky-200" />
+                          <Repeat1 className="h-4 w-4 text-pink-500 dark:text-sky-200" />
                         ) : playMode === "shuffle" ? (
-                          <Shuffle className="h-4 w-4 text-sky-200" />
+                          <Shuffle className="h-4 w-4 text-sky-500 dark:text-sky-200" />
                         ) : (
                           <Repeat className="h-4 w-4" />
                         )}
@@ -679,7 +670,7 @@ export function MusicZone({
                         type="button"
                         onClick={playPrev}
                         aria-label="上一首"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 hover:text-white"
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-800 transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
                       >
                         <SkipBack className="h-4 w-4 fill-current" />
                       </button>
@@ -688,7 +679,7 @@ export function MusicZone({
                         type="button"
                         onClick={togglePlay}
                         aria-label={state.playing ? "暂停播放" : "开始播放"}
-                        className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/85 bg-white/18 text-white shadow-[0_0_24px_rgba(186,230,253,0.65)] backdrop-blur-md transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 hover:bg-white/28 active:scale-95"
+                        className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 text-white shadow-[0_10px_28px_-6px_rgba(14,165,233,0.62)] ring-2 ring-white/85 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 dark:bg-white/18 dark:from-transparent dark:via-transparent dark:to-transparent dark:ring-white/85 dark:shadow-[0_0_24px_rgba(186,230,253,0.65)]"
                       >
                         {state.playing ? (
                           <Pause className="h-5 w-5 fill-current" />
@@ -701,7 +692,7 @@ export function MusicZone({
                         type="button"
                         onClick={playNext}
                         aria-label="下一首"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 hover:text-white"
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-800 transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
                       >
                         <SkipForward className="h-4 w-4 fill-current" />
                       </button>
@@ -715,7 +706,7 @@ export function MusicZone({
                         setExactVolumePercent(volumePercent + delta);
                       }}
                       title="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）"
-                      className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 backdrop-blur-md"
+                      className="flex items-center gap-1.5 rounded-full border border-sky-300/45 bg-white/70 px-3 py-1.5 shadow-sm backdrop-blur-md dark:border-white/30 dark:bg-white/10"
                     >
                       <button
                         type="button"
@@ -727,7 +718,7 @@ export function MusicZone({
                           )
                         }
                         aria-label={state.muted ? "取消静音" : "静音"}
-                        className="text-sky-100 transition hover:text-white"
+                        className="text-sky-600 transition hover:text-sky-500 dark:text-sky-100 dark:hover:text-white"
                       >
                         {state.muted || volumePercent === 0 ? (
                           <VolumeX className="h-4 w-4" />
@@ -741,22 +732,22 @@ export function MusicZone({
                         onClick={() => setExactVolumePercent(volumePercent - 1)}
                         aria-label="音量减 1%"
                         title="音量 -1%"
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-sky-100/80 transition hover:bg-white/15 hover:text-white active:scale-90"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
 
                       <div className="group/vol relative flex h-4 w-24 items-center sm:w-28">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-white/20">
                           <div
                             style={{ width: `${volumePercent}%` }}
-                            className="h-full rounded-full bg-gradient-to-r from-sky-200 via-white to-cyan-200"
+                            className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400 dark:from-sky-200 dark:via-white dark:to-cyan-200"
                           />
                         </div>
                         <span
                           aria-hidden="true"
                           style={{ left: `calc(${volumePercent}% - 6px)` }}
-                          className="pointer-events-none absolute h-3 w-3 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)] transition-transform group-hover/vol:scale-125"
+                          className="pointer-events-none absolute h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow-md shadow-sky-400/50 transition-transform group-hover/vol:scale-125 dark:bg-white"
                         />
                         <input
                           type="range"
@@ -777,12 +768,12 @@ export function MusicZone({
                         onClick={() => setExactVolumePercent(volumePercent + 1)}
                         aria-label="音量加 1%"
                         title="音量 +1%"
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-sky-100/80 transition hover:bg-white/15 hover:text-white active:scale-90"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
 
-                      <span className="w-9 text-right font-mono text-[11px] font-semibold tabular-nums text-white">
+                      <span className="w-9 text-right font-mono text-[11px] font-semibold tabular-nums text-sky-700 dark:text-white">
                         {volumePercent}%
                       </span>
                     </div>
@@ -801,7 +792,7 @@ export function MusicZone({
             </div>
 
             {/* Integrated Translucent Glass Auto-Scrolling Bilingual Lyrics Strip */}
-            <div className="mt-4 rounded-2xl border border-white/20 bg-slate-950/30 px-4 py-2 backdrop-blur-md">
+            <div className="mt-4 rounded-2xl border border-white/70 bg-white/48 px-4 py-2 shadow-sm backdrop-blur-md dark:border-white/20 dark:bg-slate-950/30">
               <div
                 ref={lyricsBoxRef}
                 style={{
@@ -825,11 +816,13 @@ export function MusicZone({
                         onClick={() => handleSeek(line.time)}
                         className={`block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           active
-                            ? "scale-[1.03] text-sm font-semibold text-white drop-shadow-[0_0_12px_rgba(186,230,253,0.85)] sm:text-base"
-                            : "text-xs font-normal text-sky-100/50 hover:text-sky-100/85"
+                            ? "scale-[1.03] text-sm font-semibold text-sky-700 sm:text-base dark:text-white dark:drop-shadow-[0_0_12px_rgba(186,230,253,0.85)]"
+                            : "text-xs font-normal text-[var(--fg-muted)] opacity-65 hover:opacity-100 dark:text-sky-100/50 dark:hover:text-sky-100/85"
                         }`}
                       >
-                        <span className="block">{line.text}</span>
+                        <span className={`block ${active ? "ice-text-gradient" : ""}`}>
+                          {line.text}
+                        </span>
                         {line.sub && (
                           <span className="mt-0.5 block text-[11px] opacity-75">
                             {line.sub}
