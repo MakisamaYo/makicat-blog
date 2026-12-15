@@ -5,7 +5,7 @@ export const siteConfig = {
   tagline: "在飘雪的蓝调时光里，收藏生活碎片、代码与二次元星光",
   description:
     "一个融合二次元雪花冰蓝美学与极致毛玻璃质感的个人生活博客，基于 Next.js 15、React 19、Tailwind CSS 4 与 GitHub / 云存储构建。",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://makicat.cn",
   author: {
     name: "Maki Cat",
     handle: "@maki_cat",

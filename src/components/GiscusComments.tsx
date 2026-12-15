@@ -5,7 +5,7 @@ import { MessageSquareHeart, Snowflake, Sparkles } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { useYukiTheme } from "./ThemeProvider";
 
-const PROD_ORIGIN = "https://makicat-blog.netlify.app";
+const PROD_ORIGIN = "https://makicat.cn";
 const THEME_VERSION = "v1";
 
 function resolveThemeUrl(mode: "light" | "dark"): string {
