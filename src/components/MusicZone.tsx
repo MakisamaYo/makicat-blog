@@ -583,33 +583,34 @@ export function MusicZone({
                   aria-hidden="true"
                   className="pointer-events-none mt-3 h-2.5 w-44 rounded-full bg-gradient-to-r from-transparent via-sky-500/25 to-transparent blur-sm dark:via-sky-300/25"
                 />
+
+                {/* Refined Song Title & Compact Metadata Centered Directly Below the Square Disc */}
+                <div className="mt-4 flex max-w-[320px] flex-col items-center space-y-2 text-center">
+                  <h2 className="text-balance text-lg font-semibold leading-snug tracking-tight text-[var(--fg-primary)] sm:text-xl">
+                    {currentTrack.title}
+                  </h2>
+
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs">
+                    <span className="rounded-md border border-pink-400/45 bg-pink-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-pink-600 dark:text-pink-300">
+                      {state.isRealAudio ? "SQ 无损音频" : "CRYSTAL HI-FI"}
+                    </span>
+                    <span className="font-medium text-[var(--fg-secondary)]">
+                      歌手：
+                      <span className="font-semibold text-sky-600 dark:text-sky-300">
+                        {currentTrack.artist}
+                      </span>
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] font-medium text-[var(--fg-muted)]">
+                    专辑 · Maki Cat 雪境私藏辑
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Right: Track Info + Faded Auto-Scrolling Lyrics */}
-            <div className="flex flex-col space-y-4 lg:col-span-7">
-              <div className="space-y-1.5 text-center lg:text-left">
-                <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-                  <span className="rounded-md border border-pink-400/50 bg-pink-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-pink-600 dark:text-pink-300">
-                    {state.isRealAudio ? "SQ 无损音频" : "CRYSTAL HI-FI"}
-                  </span>
-                  <span className="text-xs font-medium text-[var(--fg-secondary)]">
-                    歌手：
-                    <span className="font-bold text-sky-600 dark:text-sky-300">
-                      {currentTrack.artist}
-                    </span>
-                  </span>
-                  <span className="hidden text-xs text-[var(--fg-muted)] sm:inline">
-                    · 专辑：Maki Cat 雪境私藏辑
-                  </span>
-                </div>
-
-                <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg-primary)] sm:text-3xl">
-                  {currentTrack.title}
-                </h2>
-              </div>
-
-              {/* NetEase-Style Faded Center-Scrolling Lyrics */}
+            {/* Right: Pure Dedicated Center-Scrolling Bilingual Lyrics Stage */}
+            <div className="flex flex-col justify-center lg:col-span-7">
               <div
                 ref={lyricsBoxRef}
                 style={{
@@ -618,7 +619,7 @@ export function MusicZone({
                   WebkitMaskImage:
                     "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
                 }}
-                className="relative h-[232px] overflow-y-auto px-2 py-14 text-center lg:text-left [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="relative h-[288px] overflow-y-auto px-2 py-20 text-center sm:h-[316px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 <div className="space-y-4">
                   {lyrics.map((line, idx) => {
@@ -631,9 +632,9 @@ export function MusicZone({
                         }}
                         type="button"
                         onClick={() => handleSeek(line.time)}
-                        className={`block w-full transition-all duration-500 ${
+                        className={`block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           active
-                            ? "scale-[1.03] text-base font-extrabold text-sky-700 dark:text-sky-200 sm:text-lg"
+                            ? "scale-[1.03] text-base font-semibold text-sky-700 sm:text-lg dark:text-sky-200"
                             : "text-xs font-medium text-[var(--fg-muted)] opacity-65 hover:opacity-100 sm:text-sm"
                         }`}
                       >
@@ -641,7 +642,7 @@ export function MusicZone({
                           {line.text}
                         </span>
                         {line.sub && (
-                          <span className="mt-0.5 block text-[11px] font-normal opacity-75">
+                          <span className="mt-0.5 block text-xs font-normal opacity-75">
                             {line.sub}
                           </span>
                         )}
