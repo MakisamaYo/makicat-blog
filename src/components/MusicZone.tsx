@@ -479,34 +479,31 @@ export function MusicZone({
             </g>
           </svg>
 
-          {/* Real 3D Faceted Crystal Snowflake Decorations (User's Diamond Snowflake Asset!) */}
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          {/* Delicate Scattered Mini Snowflakes (Clean, Airy & Theme-Native) */}
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute -left-3 top-6 z-20 h-24 w-24 -rotate-12 object-contain opacity-90 drop-shadow-[0_8px_18px_rgba(56,189,248,0.42)] sm:h-28 sm:w-28"
+            strokeWidth={1.5}
+            className="pointer-events-none absolute left-4 top-14 z-20 h-6 w-6 text-sky-400/75 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] dark:text-sky-200/70"
           />
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute left-4 top-[238px] z-20 hidden h-12 w-12 rotate-12 object-contain opacity-80 drop-shadow-[0_6px_14px_rgba(56,189,248,0.38)] sm:block"
+            strokeWidth={1.6}
+            className="pointer-events-none absolute left-8 top-[242px] z-20 hidden h-4 w-4 text-sky-400/65 sm:block dark:text-sky-200/65"
           />
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute left-[45%] top-12 z-10 hidden h-10 w-10 rotate-45 object-contain opacity-65 drop-shadow-[0_4px_12px_rgba(56,189,248,0.32)] lg:block"
+            strokeWidth={1.6}
+            className="pointer-events-none absolute left-[46%] top-14 z-10 hidden h-4 w-4 text-sky-400/55 lg:block dark:text-sky-200/55"
           />
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute bottom-16 right-4 z-10 hidden h-14 w-14 -rotate-6 object-contain opacity-70 drop-shadow-[0_6px_16px_rgba(99,102,241,0.34)] sm:block"
+            strokeWidth={1.6}
+            className="pointer-events-none absolute left-[52%] top-[288px] z-10 hidden h-3.5 w-3.5 text-pink-400/55 lg:block dark:text-pink-200/55"
+          />
+          <Snowflake
+            aria-hidden="true"
+            strokeWidth={1.5}
+            className="pointer-events-none absolute bottom-16 right-6 z-10 hidden h-5 w-5 text-indigo-400/60 sm:block dark:text-sky-200/60"
           />
 
           {/* Top Ice-to-Sakura Hairline */}
@@ -517,7 +514,7 @@ export function MusicZone({
 
           {/* Subtle Top Lounge Status Bar */}
           <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sky-300/25 px-6 py-3 sm:px-9 dark:border-white/15">
-            <div className="flex items-center gap-2.5 pl-8 sm:pl-10">
+            <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 text-white shadow-md shadow-sky-400/30">
                 <Headphones className="h-3.5 w-3.5" />
               </span>

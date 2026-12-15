@@ -1,5 +1,7 @@
 "use client";
 
+import { Snowflake } from "lucide-react";
+
 interface CrystalTurntableDiscProps {
   playing: boolean;
   title: string;
@@ -8,9 +10,8 @@ interface CrystalTurntableDiscProps {
 
 /**
  * Pure Translucent Ice-Crystal Snowflake Compact Disc + Faceted Crystal Tonearm
- * - Uses the real 3D faceted diamond snowflake asset (/images/crystal-snowflake.png)
- * - Theme-adaptive: crystal-clear sapphire-ice sheen pops vividly on both light
- *   porcelain-ice glass and dark aurora snow-night themes.
+ * - Clean, delicate mini snowflakes scattered lightly across translucent sky-ice CD glass
+ * - Theme-adaptive: crisp icy porcelain in light mode, glowing aurora sapphire in dark mode
  */
 export function CrystalTurntableDisc({
   playing,
@@ -62,63 +63,52 @@ export function CrystalTurntableDisc({
             className="pointer-events-none absolute inset-[28%] rounded-full border border-indigo-400/20 dark:border-sky-100/20"
           />
 
-          {/* Real 3D Faceted Crystal Snowflakes Etched Across the Disc Rim */}
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          {/* Delicate Scattered Mini Snowflakes Across the Glass Disc */}
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute left-4 top-[36%] h-14 w-14 -rotate-12 object-contain opacity-88 drop-shadow-[0_0_8px_rgba(255,255,255,0.95)] sm:h-16 sm:w-16"
+            strokeWidth={1.6}
+            className="pointer-events-none absolute left-6 top-[38%] h-5 w-5 text-white/95 drop-shadow-[0_0_6px_rgba(56,189,248,0.75)]"
           />
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute bottom-7 right-4 h-12 w-12 rotate-12 object-contain opacity-85 drop-shadow-[0_0_8px_rgba(255,255,255,0.95)] sm:h-14 sm:w-14"
+            strokeWidth={1.6}
+            className="pointer-events-none absolute bottom-8 right-7 h-4 w-4 text-white/90 drop-shadow-[0_0_6px_rgba(56,189,248,0.7)]"
           />
-          <img
-            src="/images/crystal-snowflake.png"
-            alt=""
+          <Snowflake
             aria-hidden="true"
-            draggable={false}
-            className="pointer-events-none absolute left-[34%] top-4 h-8 w-8 rotate-45 object-contain opacity-68 drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+            strokeWidth={1.7}
+            className="pointer-events-none absolute left-[38%] top-5 h-3.5 w-3.5 text-white/85 drop-shadow-[0_0_5px_rgba(255,255,255,0.9)]"
+          />
+          <Snowflake
+            aria-hidden="true"
+            strokeWidth={1.7}
+            className="pointer-events-none absolute right-[24%] top-[24%] h-3 w-3 text-sky-100/90"
+          />
+          <Snowflake
+            aria-hidden="true"
+            strokeWidth={1.7}
+            className="pointer-events-none absolute bottom-6 left-[34%] h-3.5 w-3.5 text-white/85"
           />
 
-          {/* Lower-Rim Faceted Ice Shards Overlay */}
+          {/* Subtle Micro Snow-Dust Speckles */}
           <svg
             aria-hidden="true"
             viewBox="0 0 260 260"
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
-            <polygon
-              points="54,198 76,184 92,210 66,222"
-              fill="#ffffff"
-              fillOpacity="0.48"
-              stroke="#7dd3fc"
-              strokeWidth="1"
-            />
-            <polygon
-              points="164,216 190,194 208,214 182,232"
-              fill="#e0f2fe"
-              fillOpacity="0.52"
-              stroke="#ffffff"
-              strokeWidth="1"
-            />
             <circle cx="64" cy="72" r="2" fill="#ffffff" opacity="0.95" />
             <circle cx="192" cy="84" r="1.8" fill="#ffffff" opacity="0.92" />
             <circle cx="176" cy="186" r="2" fill="#ffffff" opacity="0.92" />
+            <circle cx="88" cy="178" r="1.6" fill="#e0f2fe" opacity="0.9" />
           </svg>
 
-          {/* Translucent Frosted Crystal Center Hub + Real 3D Snowflake Jewel Core */}
-          <div className="relative z-10 flex h-[80px] w-[80px] items-center justify-center rounded-full border-2 border-white/95 bg-white/55 shadow-[0_0_24px_rgba(56,189,248,0.45),inset_0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-md sm:h-[90px] sm:w-[90px] dark:border-white/80 dark:bg-white/20">
-            <div className="flex h-[62px] w-[62px] items-center justify-center rounded-full border border-sky-200/80 bg-gradient-to-br from-sky-100/90 via-white/90 to-indigo-100/85 p-1.5 shadow-inner sm:h-[68px] sm:w-[68px] dark:border-white/75 dark:from-slate-900/75 dark:via-indigo-950/75 dark:to-sky-950/80">
-              <img
-                src="/images/crystal-snowflake.png"
-                alt=""
+          {/* Translucent Frosted Crystal Center Hub + Clean Mini Snowflake Core */}
+          <div className="relative z-10 flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-white/95 bg-white/55 shadow-[0_0_24px_rgba(56,189,248,0.42),inset_0_0_12px_rgba(255,255,255,0.9)] backdrop-blur-md sm:h-[84px] sm:w-[84px] dark:border-white/80 dark:bg-white/20">
+            <div className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-sky-200/80 bg-gradient-to-br from-sky-100/90 via-white/95 to-indigo-100/85 shadow-inner sm:h-[62px] sm:w-[62px] dark:border-white/75 dark:from-slate-900/75 dark:via-indigo-950/75 dark:to-sky-950/80">
+              <Snowflake
                 aria-hidden="true"
-                draggable={false}
-                className="h-full w-full object-contain drop-shadow-[0_0_8px_rgba(56,189,248,0.65)]"
+                strokeWidth={1.75}
+                className="h-6 w-6 text-sky-500 drop-shadow-[0_0_8px_rgba(56,189,248,0.55)] dark:text-sky-200"
               />
             </div>
           </div>
