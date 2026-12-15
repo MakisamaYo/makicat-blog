@@ -39,12 +39,13 @@ function PolaroidMomentCard({
         className="pointer-events-none absolute -top-2 left-1/2 h-3.5 w-12 -translate-x-1/2 rounded-sm bg-sky-300/55 backdrop-blur-md dark:bg-sky-400/35"
       />
 
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-950/15">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sky-100/50 dark:bg-slate-800/55">
         <CoverCarousel
           covers={photo.media}
           alt={photo.caption}
           intervalMs={5000 + idx * 650}
           compact
+          thumbWidth={640}
           indicatorPositionClass="bottom-2 right-2"
           imgClassName="transition duration-500 group-hover:scale-105"
           onActiveChange={(src) => setActiveSrc(src)}

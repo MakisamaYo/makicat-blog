@@ -1,5 +1,7 @@
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogv|mkv)(\?|#|$)/i;
 const GIF_EXT_RE = /\.(gif|apng)(\?|#|$)/i;
+const OPTIMIZABLE_UPLOAD_RE =
+  /^\/uploads\/[a-zA-Z0-9._-]+\.(jpe?g|jfif|png|webp|avif|bmp)$/i;
 
 export function isVideoUrl(url: string | undefined | null): boolean {
   if (!url) return false;
@@ -17,4 +19,20 @@ export function detectMediaKind(
   if (isVideoUrl(url)) return "video";
   if (isGifUrl(url)) return "gif";
   return "image";
+}
+
+/**
+ * Rewrite local /uploads/<static-raster> URLs to request an on-demand WebP
+ * thumbnail from /api/thumb (never shadowed by public/ static files!).
+ * GIFs, videos, SVGs, /images/*, and external URLs pass through untouched.
+ */
+export function getOptimizedImageUrl(
+  url: string | undefined | null,
+  width: number,
+  quality = 80
+): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!OPTIMIZABLE_UPLOAD_RE.test(trimmed)) return trimmed;
+  return `/api/thumb?src=${encodeURIComponent(trimmed)}&w=${width}&q=${quality}`;
 }

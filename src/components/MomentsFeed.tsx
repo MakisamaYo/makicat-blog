@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarHeart,
   ChevronDown,
@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Play,
   Search,
+  Snowflake,
   Sparkles,
   X,
   ZoomIn,
@@ -20,7 +21,7 @@ import {
 import type { MomentItem } from "@/lib/content";
 import type { MomentComment, MomentCommentsMap } from "@/lib/moment-comments";
 import { siteConfig } from "@/lib/site-config";
-import { detectMediaKind } from "@/lib/media";
+import { detectMediaKind, getOptimizedImageUrl } from "@/lib/media";
 import { CrystalLikeButton } from "./CrystalLikeButton";
 import { InteractiveAvatar } from "./InteractiveAvatar";
 import { useImageZoom } from "./ImageZoomProvider";
@@ -29,13 +30,25 @@ import { MomentComments } from "./MomentComments";
 function MomentMediaTile({
   src,
   mood,
+  priority = false,
   onOpen,
 }: {
   src: string;
   mood: string;
+  priority?: boolean;
   onOpen: () => void;
 }) {
   const kind = detectMediaKind(src);
+  const thumbSrc = kind === "image" ? getOptimizedImageUrl(src, 960, 82) : src;
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [thumbSrc]);
 
   if (kind === "video") {
     return (
@@ -87,12 +100,29 @@ function MomentMediaTile({
       type="button"
       onClick={onOpen}
       aria-label={isGif ? `放大查看动态图 ${mood}` : `放大查看配图 ${mood}`}
-      className="group relative cursor-zoom-in overflow-hidden rounded-2xl border border-white/50 text-left dark:border-sky-300/20"
+      className="group relative aspect-[16/10] w-full cursor-zoom-in overflow-hidden rounded-2xl border border-white/50 bg-sky-100/55 text-left dark:border-sky-300/20 dark:bg-slate-800/55"
     >
+      {/* Frosted Ice Shimmer Skeleton While Loading */}
+      {!loaded && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gradient-to-br from-sky-100/80 via-white/85 to-indigo-100/75 dark:from-slate-800/85 dark:via-slate-900/75 dark:to-sky-950/80"
+        >
+          <Snowflake className="h-5 w-5 animate-spin-slow text-sky-400/70" />
+        </span>
+      )}
       <img
-        src={src}
+        ref={imgRef}
+        src={thumbSrc}
         alt={isGif ? "动态图配图" : "瞬间配图"}
-        className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-105"
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        fetchPriority={priority ? "high" : "auto"}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-105 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
       />
       {isGif && (
         <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-white/55 bg-gradient-to-r from-sky-500/85 to-indigo-500/85 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white shadow backdrop-blur-md">
@@ -541,7 +571,7 @@ export function MomentsFeed({
               </p>
             </div>
           ) : (
-            filtered.map((m) => {
+            filtered.map((m, momentIdx) => {
               const isHighlighted = highlightId === m.id;
               return (
                 <article
@@ -597,6 +627,7 @@ export function MomentsFeed({
                               key={idx}
                               src={src}
                               mood={m.mood}
+                              priority={momentIdx < 2}
                               onOpen={() => openZoom(src, `${m.mood} · 瞬间影像`)}
                             />
                           ))}

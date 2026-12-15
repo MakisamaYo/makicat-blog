@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { detectMediaKind } from "@/lib/media";
+import { Snowflake } from "lucide-react";
+import { detectMediaKind, getOptimizedImageUrl } from "@/lib/media";
 
 interface CoverCarouselProps {
   covers: string[];
@@ -10,6 +11,8 @@ interface CoverCarouselProps {
   imgClassName?: string;
   zoomable?: boolean;
   compact?: boolean;
+  /** Optional width for on-demand /uploads WebP thumbnails (defaults: 640 compact, 1280 regular) */
+  thumbWidth?: number;
   /** Optional vertical offset class for indicator pills when bottom badges exist */
   indicatorPositionClass?: string;
   onActiveChange?: (src: string, index: number) => void;
@@ -21,61 +24,94 @@ type RevealMode = (typeof REVEAL_MODES)[number];
 // Shared across instances so once a cover image is decoded into memory,
 // looping or revisiting never waits or flashes half-loaded scans again.
 const decodedImageCache = new Set<string>();
-const inflightPreloads = new Map<string, Promise<void>>();
+const inflightPreloads = new Map<string, Promise<boolean>>();
 
-function preloadAndDecodeImage(src: string): Promise<void> {
-  if (!src || decodedImageCache.has(src)) return Promise.resolve();
+// Concurrency-limited preload queue so 4 Polaroid cards x 4 photos never starve VPS bandwidth
+const MAX_CONCURRENT_PRELOADS = 2;
+let activePreloads = 0;
+const preloadQueue: Array<{
+  src: string;
+  run: () => void;
+}> = [];
+
+function pumpPreloadQueue() {
+  while (activePreloads < MAX_CONCURRENT_PRELOADS && preloadQueue.length > 0) {
+    const next = preloadQueue.shift();
+    if (!next) break;
+    activePreloads += 1;
+    next.run();
+  }
+}
+
+function preloadAndDecodeImage(
+  src: string,
+  highPriority = false
+): Promise<boolean> {
+  if (!src) return Promise.resolve(false);
+  if (decodedImageCache.has(src)) return Promise.resolve(true);
   if (detectMediaKind(src) === "video") {
     decodedImageCache.add(src);
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   const existing = inflightPreloads.get(src);
   if (existing) return existing;
 
-  const promise = new Promise<void>((resolve) => {
+  const promise = new Promise<boolean>((resolve) => {
     if (typeof window === "undefined") {
-      resolve();
+      resolve(false);
       return;
     }
-    const img = new window.Image();
-    img.decoding = "async";
 
-    let settled = false;
-    const finish = (markDecoded: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeoutId);
-      if (markDecoded) decodedImageCache.add(src);
-      inflightPreloads.delete(src);
-      resolve();
-    };
+    const startLoad = () => {
+      const img = new window.Image();
+      img.decoding = "async";
 
-    // Safety cap so a broken external URL never stalls the carousel forever
-    const timeoutId = window.setTimeout(() => finish(false), 6500);
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeoutId);
+        if (ok) decodedImageCache.add(src);
+        inflightPreloads.delete(src);
+        activePreloads = Math.max(0, activePreloads - 1);
+        pumpPreloadQueue();
+        resolve(ok);
+      };
 
-    img.onload = () => {
-      if (typeof img.decode === "function") {
-        img
-          .decode()
-          .then(() => finish(true))
-          .catch(() => finish(true));
-      } else {
-        finish(true);
+      // Generous cap for slow connections, and NEVER falsely report ok=true on timeout
+      const timeoutId = window.setTimeout(() => finish(false), 15000);
+
+      const handleReady = () => {
+        if (img.naturalWidth <= 0) {
+          finish(false);
+          return;
+        }
+        if (typeof img.decode === "function") {
+          img
+            .decode()
+            .then(() => finish(true))
+            .catch(() => finish(img.naturalWidth > 0));
+        } else {
+          finish(true);
+        }
+      };
+
+      img.onload = handleReady;
+      img.onerror = () => finish(false);
+      img.src = src;
+
+      if (img.complete && img.naturalWidth > 0) {
+        handleReady();
       }
     };
-    img.onerror = () => finish(false);
-    img.src = src;
 
-    if (img.complete && img.naturalWidth > 0) {
-      if (typeof img.decode === "function") {
-        img
-          .decode()
-          .then(() => finish(true))
-          .catch(() => finish(true));
-      } else {
-        finish(true);
-      }
+    const job = { src, run: startLoad };
+    if (highPriority) {
+      preloadQueue.unshift(job);
+    } else {
+      preloadQueue.push(job);
     }
+    pumpPreloadQueue();
   });
 
   inflightPreloads.set(src, promise);
@@ -83,10 +119,11 @@ function preloadAndDecodeImage(src: string): Promise<void> {
 }
 
 /**
- * Signature Multi-Cover Slow-Reveal Carousel (Pre-Decoded & Ready-Gated)
- * - 1 cover: crisp static image (zero timers, zero overlays)
- * - 2+ covers: background-preloads & decodes upcoming images first, and NEVER
- *   starts melting the current cover until the next image is 100% decoded in memory.
+ * Signature Multi-Cover Slow-Reveal Carousel (WebP Thumbnails + Strict Ready-Gated Queue)
+ * - Requests fast on-demand WebP thumbnails for /uploads/* raster images
+ * - Strictly refuses to switch to any slide until it is 100% decoded in memory (zero grey boxes!)
+ * - Viewport-gated & concurrency-throttled so multiple Polaroid cards never choke bandwidth
+ * - Frosted ice-crystal shimmer skeleton on initial first-slide load
  */
 export function CoverCarousel({
   covers,
@@ -95,25 +132,40 @@ export function CoverCarousel({
   imgClassName = "",
   zoomable = false,
   compact = false,
+  thumbWidth,
   indicatorPositionClass = "bottom-3 right-3.5",
   onActiveChange,
 }: CoverCarouselProps) {
+  const effectiveThumbWidth = thumbWidth ?? (compact ? 640 : 1280);
   const coversKey = (covers || [])
     .map((c) => c.trim())
     .filter(Boolean)
     .join("|");
 
-  const list = useMemo(() => {
+  const rawList = useMemo(() => {
     const cleaned = coversKey ? coversKey.split("|") : [];
     return cleaned.length > 0 ? cleaned : ["/images/cover-winter-desk.svg"];
   }, [coversKey]);
+
+  const list = useMemo(
+    () =>
+      rawList.map((src) =>
+        getOptimizedImageUrl(src, effectiveThumbWidth, compact ? 78 : 82)
+      ),
+    [rawList, effectiveThumbWidth, compact]
+  );
 
   const [index, setIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
   const [transitionSeq, setTransitionSeq] = useState(0);
   const [tickReset, setTickReset] = useState(0);
+  const [inViewport, setInViewport] = useState(false);
+  const [initialReady, setInitialReady] = useState(() =>
+    decodedImageCache.has(list[0] || "")
+  );
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const indexRef = useRef(0);
   const reqTokenRef = useRef(0);
   const mountedRef = useRef(true);
@@ -128,6 +180,25 @@ export function CoverCarousel({
     };
   }, []);
 
+  // Observe proximity to viewport so offscreen cards don't steal bandwidth
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInViewport(true);
+        }
+      },
+      { rootMargin: "320px 0px 320px 0px", threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Reset cleanly if cover array changes
   useEffect(() => {
     reqTokenRef.current += 1;
@@ -135,45 +206,62 @@ export function CoverCarousel({
     setPrevIndex(null);
     setPendingIndex(null);
     setTransitionSeq(0);
+    setInitialReady(decodedImageCache.has(list[0] || ""));
   }, [list]);
 
   useEffect(() => {
-    onActiveChange?.(list[safeIndex], safeIndex);
-  }, [list, safeIndex, onActiveChange]);
+    onActiveChange?.(rawList[safeIndex], safeIndex);
+  }, [rawList, safeIndex, onActiveChange]);
 
-  // Background pre-decode: prioritize the immediate next slide first, then warm remaining slides
+  // Background pre-decode ONLY once near viewport and after first slide is visible
   useEffect(() => {
-    if (list.length < 2) return;
+    if (!inViewport || list.length < 2) return;
     let cancelled = false;
 
-    const nextIdx = (safeIndex + 1) % list.length;
-    void preloadAndDecodeImage(list[nextIdx]).then(() => {
+    const warmSlides = async () => {
+      // Ensure current slide is decoded first
+      await preloadAndDecodeImage(list[safeIndex], true);
+      if (cancelled) return;
+      setInitialReady(true);
+
+      // Prioritize the immediate next slide first, then gently warm remaining slides
+      const nextIdx = (safeIndex + 1) % list.length;
+      await preloadAndDecodeImage(list[nextIdx], false);
       if (cancelled) return;
       for (let offset = 2; offset < list.length; offset++) {
+        if (cancelled) return;
         const src = list[(safeIndex + offset) % list.length];
-        void preloadAndDecodeImage(src);
+        await preloadAndDecodeImage(src, false);
       }
-    });
+    };
 
+    void warmSlides();
     return () => {
       cancelled = true;
     };
-  }, [list, safeIndex]);
+  }, [inViewport, list, safeIndex]);
 
   const goToSlide = useCallback(
-    async (nextIdx: number) => {
+    async (nextIdx: number, isManual = false) => {
       const current = indexRef.current;
       if (nextIdx === current || list.length < 2) return;
 
       const targetSrc = list[nextIdx];
       const token = ++reqTokenRef.current;
 
-      // Fast path: already decoded in memory -> switch instantaneously with zero flicker
+      // Strict Ready-Gate: NEVER mount or transition to an unloaded slide!
       if (!decodedImageCache.has(targetSrc)) {
         setPendingIndex(nextIdx);
-        await preloadAndDecodeImage(targetSrc);
+        const ready = await preloadAndDecodeImage(targetSrc, isManual);
         if (!mountedRef.current || reqTokenRef.current !== token) return;
         setPendingIndex(null);
+        if (!ready) {
+          // Still loading or unreachable: stay safely on current crisp slide (zero grey box!)
+          if (!isManual) {
+            setTickReset((n) => n + 1);
+          }
+          return;
+        }
       }
 
       if (!mountedRef.current || reqTokenRef.current !== token) return;
@@ -183,26 +271,28 @@ export function CoverCarousel({
       setPrevIndex(latestCurrent);
       setIndex(nextIdx);
       setTransitionSeq((s) => s + 1);
+      setInitialReady(true);
     },
     [list]
   );
 
-  // Smart timeout chain: each slide gets its full display duration AFTER it finishes loading
+  // Smart timeout chain: only auto-advances when near viewport and first slide is ready
   useEffect(() => {
-    if (list.length < 2) return;
+    if (!inViewport || list.length < 2) return;
     const timer = window.setTimeout(() => {
       const next = (indexRef.current + 1) % list.length;
-      void goToSlide(next);
+      void goToSlide(next, false);
     }, intervalMs);
     return () => window.clearTimeout(timer);
-  }, [list.length, safeIndex, intervalMs, tickReset, goToSlide]);
+  }, [inViewport, list.length, safeIndex, intervalMs, tickReset, goToSlide]);
 
   const renderSlideMedia = (
     src: string,
     slideAlt: string,
     className: string,
     key: string,
-    isDecorative = false
+    isDecorative = false,
+    onLoaded?: () => void
   ) => {
     const kind = detectMediaKind(src);
     if (kind === "video") {
@@ -215,6 +305,7 @@ export function CoverCarousel({
           autoPlay
           playsInline
           preload="metadata"
+          onLoadedData={onLoaded}
           aria-hidden={isDecorative || undefined}
           className={className}
         />
@@ -225,8 +316,13 @@ export function CoverCarousel({
         key={key}
         src={src}
         alt={isDecorative ? "" : slideAlt}
-        loading="eager"
+        loading={inViewport ? "eager" : "lazy"}
         decoding={decodedImageCache.has(src) ? "sync" : "async"}
+        onLoad={() => {
+          decodedImageCache.add(src);
+          onLoaded?.();
+        }}
+        onError={() => onLoaded?.()}
         aria-hidden={isDecorative || undefined}
         data-zoomable={!isDecorative && zoomable ? "true" : undefined}
         className={className}
@@ -235,11 +331,27 @@ export function CoverCarousel({
   };
 
   if (list.length <= 1) {
-    return renderSlideMedia(
-      list[0],
-      alt,
-      `h-full w-full object-cover ${imgClassName}`,
-      "single"
+    return (
+      <div ref={rootRef} className="relative h-full w-full overflow-hidden">
+        {!initialReady && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-gradient-to-br from-sky-100/80 via-white/85 to-indigo-100/75 dark:from-slate-800/85 dark:via-slate-900/75 dark:to-sky-950/80"
+          >
+            <Snowflake className="h-5 w-5 animate-spin-slow text-sky-400/70" />
+          </div>
+        )}
+        {renderSlideMedia(
+          list[0],
+          alt,
+          `h-full w-full object-cover transition-opacity duration-500 ${
+            initialReady ? "opacity-100" : "opacity-0"
+          } ${imgClassName}`,
+          "single",
+          false,
+          () => setInitialReady(true)
+        )}
+      </div>
     );
   }
 
@@ -255,7 +367,17 @@ export function CoverCarousel({
         : "cover-reveal-mist";
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div ref={rootRef} className="relative h-full w-full overflow-hidden">
+      {/* Frosted Ice-Crystal Shimmer Skeleton Until First Image Decodes */}
+      {!initialReady && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-gradient-to-br from-sky-100/80 via-white/85 to-indigo-100/75 dark:from-slate-800/85 dark:via-slate-900/75 dark:to-sky-950/80"
+        >
+          <Snowflake className="h-5 w-5 animate-spin-slow text-sky-400/70" />
+        </div>
+      )}
+
       {/* Previous Cover Layer: softly melts into frosted mist underneath */}
       {hasTransitioned &&
         renderSlideMedia(
@@ -266,15 +388,16 @@ export function CoverCarousel({
           true
         )}
 
-      {/* Active Cover Layer: already decoded before mounting -> zero half-loaded white bands */}
+      {/* Active Cover Layer: already decoded before mounting -> zero grey boxes or half-loaded scans */}
       {renderSlideMedia(
         list[safeIndex],
         `${alt} (${safeIndex + 1}/${list.length})`,
-        `absolute inset-0 z-[2] h-full w-full object-cover will-change-transform ${imgClassName} ${
-          hasTransitioned ? revealClass : ""
-        }`,
+        `absolute inset-0 z-[2] h-full w-full object-cover will-change-transform transition-opacity duration-500 ${
+          initialReady ? "opacity-100" : "opacity-0"
+        } ${imgClassName} ${hasTransitioned ? revealClass : ""}`,
         `active-${safeIndex}-${transitionSeq}`,
-        false
+        false,
+        () => setInitialReady(true)
       )}
 
       {/* Luminous Signature Ice-Pink Reveal Accent (bloom halo or diagonal silk shimmer) */}
@@ -294,7 +417,7 @@ export function CoverCarousel({
         />
       )}
 
-      {/* Whisper-Thin 5s Ice-to-Sakura Countdown Progress Thread at Bottom Edge */}
+      {/* Whisper-Thin Ice-to-Sakura Countdown Progress Thread at Bottom Edge */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-[2.5px] bg-white/15"
@@ -328,7 +451,7 @@ export function CoverCarousel({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  void goToSlide(i);
+                  void goToSlide(i, true);
                   setTickReset((n) => n + 1);
                 }}
                 className={`rounded-full transition-all duration-500 ${
