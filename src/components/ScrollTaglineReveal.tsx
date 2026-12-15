@@ -1,53 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RotateCw, ShieldAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Snowflake } from "lucide-react";
+
+interface CrystalRipple {
+  id: number;
+  x: number;
+  y: number;
+}
 
 /**
- * Anime Iaijutsu Slash Cut-In Card (B11 Storytelling Moment)
- * - Features the user's signature deadpan punchline with crisp, restrained editorial sizing
- * - Triggers a diagonal anime katana light-slash + upper/lower split-text shear snap
- *   once scrolled into view, and lets visitors click anywhere on the card to draw the blade again.
+ * Winter Frost-Melt & 2.5D Floating Ice-Crystal Quote Card
+ * - 100% native to Maki Cat's snowy porcelain-ice anime aesthetic (zero sci-fi HUD, zero chuunibyou buttons)
+ * - Scrolling into view gently melts a frosted veil across the card while lines emerge in rhythm
+ * - Cursor movement shifts 3 translucent 2.5D geometric ice prisms & casts soft icy sunlight caustics
+ * - Clicking anywhere sends out a delicate snow-crystal ripple
  */
 export function ScrollTaglineReveal() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const hasAutoPlayedRef = useRef(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const shardARef = useRef<SVGSVGElement | null>(null);
+  const shardBRef = useRef<SVGSVGElement | null>(null);
+  const shardCRef = useRef<SVGSVGElement | null>(null);
+  const rippleIdRef = useRef(0);
 
-  const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
-  const [slashSeq, setSlashSeq] = useState(0);
-  const timersRef = useRef<number[]>([]);
-
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  }, []);
-
-  const playSequence = useCallback(
-    (instantSlashOnly = false) => {
-      clearTimers();
-
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setStage(3);
-        return;
-      }
-
-      if (instantSlashOnly) {
-        setStage(3);
-        setSlashSeq((n) => n + 1);
-        return;
-      }
-
-      setStage(1);
-      timersRef.current.push(
-        window.setTimeout(() => setStage(2), 340),
-        window.setTimeout(() => {
-          setStage(3);
-          setSlashSeq((n) => n + 1);
-        }, 720)
-      );
-    },
-    [clearTimers]
-  );
+  const [revealed, setRevealed] = useState(false);
+  const [ripples, setRipples] = useState<CrystalRipple[]>([]);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -57,170 +35,221 @@ export function ScrollTaglineReveal() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       typeof IntersectionObserver === "undefined"
     ) {
-      setStage(3);
+      setRevealed(true);
       return;
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && !hasAutoPlayedRef.current) {
-          hasAutoPlayedRef.current = true;
-          playSequence(false);
+        if (entries[0]?.isIntersecting) {
+          setRevealed(true);
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px -15% 0px", threshold: 0.25 }
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.2 }
     );
 
     observer.observe(el);
-    return () => {
-      observer.disconnect();
-      clearTimers();
-    };
-  }, [playSequence, clearTimers]);
+    return () => observer.disconnect();
+  }, []);
 
-  const punchline = "你帅气外表，就是一把尖利的刀。";
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const nx = x / Math.max(rect.width, 1) - 0.5;
+    const ny = y / Math.max(rect.height, 1) - 0.5;
+
+    card.style.setProperty("--mx", `${x.toFixed(1)}px`);
+    card.style.setProperty("--my", `${y.toFixed(1)}px`);
+    card.style.setProperty("--caustic", "1");
+
+    if (shardARef.current) {
+      shardARef.current.style.transform = `translate3d(${(nx * -22).toFixed(1)}px, ${(ny * -14).toFixed(1)}px, 0)`;
+    }
+    if (shardBRef.current) {
+      shardBRef.current.style.transform = `translate3d(${(nx * 26).toFixed(1)}px, ${(ny * 16).toFixed(1)}px, 0)`;
+    }
+    if (shardCRef.current) {
+      shardCRef.current.style.transform = `translate3d(${(nx * -14).toFixed(1)}px, ${(ny * 18).toFixed(1)}px, 0)`;
+    }
+  };
+
+  const handleMouseLeave = () => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.setProperty("--caustic", "0");
+    if (shardARef.current) shardARef.current.style.transform = "translate3d(0, 0, 0)";
+    if (shardBRef.current) shardBRef.current.style.transform = "translate3d(0, 0, 0)";
+    if (shardCRef.current) shardCRef.current.style.transform = "translate3d(0, 0, 0)";
+  };
+
+  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const id = ++rippleIdRef.current;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setRipples((prev) => [...prev.slice(-4), { id, x, y }]);
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((item) => item.id !== id));
+    }, 820);
+  };
 
   return (
     <section
       ref={sectionRef}
-      aria-label="超市名场面分镜"
-      className="relative mx-auto flex max-w-4xl flex-col items-center py-6 sm:py-10"
+      aria-label="冬日小记"
+      className="relative mx-auto flex max-w-4xl flex-col items-center py-6 sm:py-9"
     >
       <div
-        onClick={() => playSequence(true)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            playSequence(true);
-          }
-        }}
-        title="点击再斩一刀（重放居合斩击特效）"
-        className="ice-glass-strong group relative w-full cursor-pointer overflow-hidden rounded-3xl px-6 py-8 text-left transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/55 active:scale-[0.995] sm:px-10 sm:py-10"
+        ref={cardRef}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleCardClick}
+        className="ice-glass-strong relative w-full cursor-default overflow-hidden rounded-3xl px-6 py-8 sm:px-11 sm:py-10"
       >
-        {/* Subtle Permanent Etched Diagonal Blade Scar Line */}
+        {/* Top Ice-to-Sakura Delicate Hairline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-12 top-[66%] h-[1px] -rotate-[7deg] bg-gradient-to-r from-transparent via-sky-500/35 to-transparent dark:via-cyan-300/30"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-sky-400/60 to-transparent dark:via-sky-300/45"
         />
 
-        {/* Triggered Anime Katana Light-Beam Slash + Impact Flash */}
-        {slashSeq > 0 && (
+        {/* Cursor-Following Sunlight-Through-Ice Iridescent Caustic Refraction */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            opacity: "var(--caustic, 0)",
+            background:
+              "radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(125, 211, 252, 0.24), rgba(249, 168, 212, 0.12) 45%, transparent 74%)",
+          }}
+        />
+
+        {/* 2.5D Parallax Floating Translucent Crystal Prisms (Theme-Native Snow Geometry) */}
+        <svg
+          ref={shardARef}
+          aria-hidden="true"
+          viewBox="0 0 64 64"
+          className="pointer-events-none absolute -right-2 top-3 h-20 w-20 text-sky-400/30 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-sky-300/22"
+        >
+          <g className="crystal-shard-drift">
+            <polygon
+              points="32,4 50,24 32,60 14,24"
+              fill="currentColor"
+              fillOpacity="0.28"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <line x1="32" y1="4" x2="32" y2="60" stroke="currentColor" strokeWidth="0.9" />
+            <line x1="14" y1="24" x2="50" y2="24" stroke="currentColor" strokeWidth="0.9" />
+          </g>
+        </svg>
+
+        <svg
+          ref={shardBRef}
+          aria-hidden="true"
+          viewBox="0 0 48 48"
+          className="pointer-events-none absolute bottom-3 right-16 h-12 w-12 text-pink-300/45 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-pink-300/25"
+        >
+          <g className="crystal-shard-drift" style={{ animationDelay: "-2.2s" }}>
+            <polygon
+              points="24,4 38,24 24,44 10,24"
+              fill="currentColor"
+              fillOpacity="0.25"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+          </g>
+        </svg>
+
+        <svg
+          ref={shardCRef}
+          aria-hidden="true"
+          viewBox="0 0 48 48"
+          className="pointer-events-none absolute bottom-4 left-6 h-10 w-10 text-cyan-400/30 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:text-cyan-300/22"
+        >
+          <g className="crystal-shard-drift" style={{ animationDelay: "-4.1s" }}>
+            <path
+              d="M24 4 L27 21 L44 24 L27 27 L24 44 L21 27 L4 24 L21 21 Z"
+              fill="currentColor"
+              fillOpacity="0.32"
+            />
+          </g>
+        </svg>
+
+        {/* One-Shot Melting Frost Curtain on Scroll Entrance */}
+        {revealed && (
           <div
-            key={`slash-${slashSeq}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
-          >
-            <div className="katana-flash-veil absolute inset-0 bg-white/75 dark:bg-sky-100/25" />
-            <div className="absolute -inset-x-16 top-[64%] -rotate-[7deg]">
-              <div className="katana-beam-slash h-[2.5px] w-full bg-gradient-to-r from-transparent via-white to-sky-400 shadow-[0_0_24px_4px_rgba(56,189,248,0.95),0_0_8px_2px_rgba(255,255,255,1)]" />
-            </div>
-          </div>
+            className="frost-veil-melt pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-white/85 via-sky-100/75 to-white/45 dark:from-slate-900/85 dark:via-sky-950/75 dark:to-slate-900/45"
+          />
         )}
 
-        {/* Top Editorial Incident File Header */}
-        <div className="relative z-10 mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-3 dark:border-sky-200/15">
-          <div className="flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.16em] text-slate-600 dark:text-sky-200/85">
-            <ShieldAlert className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
-            <span>INCIDENT LOG // SUPERMARKET</span>
-            <span className="hidden rounded-md bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-rose-600 sm:inline dark:text-rose-300">
-              HAZARD · TOO HANDSOME
-            </span>
-          </div>
+        {/* Click Snow-Crystal Ripple */}
+        {ripples.map((rp) => (
+          <span
+            key={rp.id}
+            aria-hidden="true"
+            style={{ left: rp.x, top: rp.y }}
+            className="crystal-click-ripple pointer-events-none absolute z-20 h-16 w-16 rounded-full border border-sky-300/80 shadow-[0_0_16px_rgba(125,211,252,0.55)] dark:border-cyan-300/70"
+          />
+        ))}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playSequence(true);
-            }}
-            aria-label="重放斩击特效"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white/60 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400 hover:text-sky-600 active:scale-[0.96] dark:border-sky-200/20 dark:bg-slate-900/55 dark:text-sky-200"
+        {/* Clean Minimal Snow Emblem + Quote Content */}
+        <div className="relative z-10 flex items-start gap-4 sm:gap-5">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300/40 bg-white/70 text-sky-500 shadow-sm dark:border-sky-300/25 dark:bg-slate-900/60 dark:text-sky-300"
           >
-            <RotateCw className="h-3 w-3 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-180" />
-            <span>拔刀重放</span>
-          </button>
-        </div>
+            <Snowflake className="h-4 w-4 animate-spin-slow" />
+          </span>
 
-        {/* 3-Beat Storyboard Dialogue (Compact, Crisp Sizing) */}
-        <div className="relative z-10 max-w-[680px] space-y-3">
-          {/* Beat 1: Deadpan Setup */}
-          <p
-            className={`text-pretty text-base font-medium leading-relaxed text-slate-700 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-lg dark:text-sky-100/85 ${
-              stage >= 1
-                ? "translate-y-0 opacity-100"
-                : "translate-y-3 opacity-20"
-            }`}
-          >
-            我真的是无语了，刚刚去超市，他们不让我进，说我很危险。
-          </p>
+          <div className="max-w-[680px] space-y-2.5">
+            <p
+              className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
+                revealed
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-2 opacity-0"
+              }`}
+            >
+              我真的是无语了，刚刚去超市，他们不让我进，说我很危险。
+            </p>
 
-          {/* Beat 2: Confused Pushback */}
-          <p
-            className={`text-pretty text-base font-medium leading-relaxed text-slate-700 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-lg dark:text-sky-100/85 ${
-              stage >= 2
-                ? "translate-y-0 opacity-100"
-                : "translate-y-3 opacity-20"
-            }`}
-          >
-            我说我很健康，没咳嗽没发烧怎么就
-            <span className="mx-1 inline-flex items-center rounded-md border border-rose-400/35 bg-rose-500/10 px-1.5 py-0.5 text-sm font-semibold text-rose-600 sm:text-base dark:border-rose-400/30 dark:text-rose-300">
-              危✕险
-            </span>
-            了？
-          </p>
+            <p
+              style={{ transitionDelay: revealed ? "180ms" : "0ms" }}
+              className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
+                revealed
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-2 opacity-0"
+              }`}
+            >
+              我说我很健康，没咳嗽没发烧怎么就危✕险了？
+            </p>
 
-          {/* Beat 3: Katana-Sliced Punchline with Upper/Lower Split-Text Shear */}
-          <div
-            className={`pt-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              stage >= 3
-                ? "translate-y-0 opacity-100"
-                : "translate-y-3 opacity-15"
-            }`}
-          >
-            <div className="flex flex-wrap items-baseline gap-x-1 text-lg font-semibold leading-snug tracking-tight sm:text-2xl">
-              <span className="text-slate-500 dark:text-sky-300/70">
-                他们说：
+            <p
+              style={{ transitionDelay: revealed ? "360ms" : "0ms" }}
+              className={`relative inline-block overflow-hidden rounded-lg pt-1 text-pretty text-base font-semibold leading-snug tracking-tight text-slate-900 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-xl dark:text-white ${
+                revealed
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-2 opacity-0"
+              }`}
+            >
+              <span>他们说：</span>
+              <span className="text-sky-600 dark:text-sky-300">
+                你帅气外表，就是一把尖利的刀。
               </span>
 
-              <span className="relative inline-block select-text">
-                {/* Base layout spacer (invisible during slash so dual halves align pixel-exact) */}
+              {/* Subtle Single Ice-Prism Sunlight Glint Passing Over the Punchline */}
+              {revealed && (
                 <span
-                  className={
-                    slashSeq > 0
-                      ? "invisible"
-                      : "text-slate-900 dark:text-white"
-                  }
-                >
-                  {punchline}
-                </span>
-
-                {/* Upper & Lower Sliced Halves that shear apart on slash and snap cleanly back */}
-                {slashSeq > 0 && (
-                  <span
-                    key={`split-${slashSeq}`}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                  >
-                    <span className="slash-top-half absolute inset-0 text-slate-900 dark:text-white">
-                      {punchline}
-                    </span>
-                    <span className="slash-bottom-half absolute inset-0 text-sky-700 dark:text-cyan-300">
-                      {punchline}
-                    </span>
-                  </span>
-                )}
-              </span>
-            </div>
+                  aria-hidden="true"
+                  className="icicle-glint-pass pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-sky-200/45"
+                />
+              )}
+            </p>
           </div>
-        </div>
-
-        {/* Crisp Footer Micro-Caption */}
-        <div className="relative z-10 mt-6 flex items-center justify-between font-mono text-[11px] tracking-[0.14em] text-[var(--fg-muted)]">
-          <span>CUT // IAIJUTSU PUNCHLINE</span>
-          <span className="opacity-75">CLICK CARD TO SLASH AGAIN</span>
         </div>
       </div>
     </section>
