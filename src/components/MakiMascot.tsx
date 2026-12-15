@@ -9,49 +9,120 @@ import {
   Heart,
   Music2,
   Pause,
+  Smile,
   Sparkles,
   X,
 } from "lucide-react";
 import { useYukiTheme } from "./ThemeProvider";
 
-type DragonMood = "idle" | "shy" | "happy" | "fish";
+type DragonMood =
+  | "idle"
+  | "shy"
+  | "happy"
+  | "fish"
+  | "pout"
+  | "tired"
+  | "coding"
+  | "hmph";
 
-const DRAGON_SPRITES: Record<DragonMood, { src: string; alt: string }> = {
+const ALL_MOODS: DragonMood[] = [
+  "idle",
+  "shy",
+  "happy",
+  "fish",
+  "pout",
+  "tired",
+  "coding",
+  "hmph",
+];
+
+const PAT_SEQUENCE: DragonMood[] = [
+  "shy",
+  "happy",
+  "coding",
+  "pout",
+  "hmph",
+  "tired",
+  "fish",
+];
+
+const DRAGON_SPRITES: Record<DragonMood, { src: string; alt: string; label: string }> = {
   idle: {
     src: "/images/maki-dragon-idle.png",
     alt: "Maki 雪龙娘 · 呆萌待机",
+    label: "呆萌待机",
   },
   shy: {
     src: "/images/maki-dragon-shy.png",
     alt: "Maki 雪龙娘 · 害羞脸红",
+    label: "害羞捂脸",
   },
   happy: {
     src: "/images/maki-dragon-happy.png",
     alt: "Maki 雪龙娘 · 开心欢呼",
+    label: "开心欢呼",
   },
   fish: {
     src: "/images/maki-dragon-fish.png",
     alt: "Maki 雪龙娘 · 馋嘴啃小鱼干",
+    label: "啃小鱼干",
+  },
+  pout: {
+    src: "/images/maki-dragon-pout.png",
+    alt: "Maki 雪龙娘 · 气鼓鼓叉腰",
+    label: "气鼓鼓哼气",
+  },
+  tired: {
+    src: "/images/maki-dragon-tired.png",
+    alt: "Maki 雪龙娘 · 电量告急摸鱼",
+    label: "电量告急",
+  },
+  coding: {
+    src: "/images/maki-dragon-coding.png",
+    alt: "Maki 雪龙娘 · 认真敲键盘",
+    label: "认真敲键盘",
+  },
+  hmph: {
+    src: "/images/maki-dragon-hmph.png",
+    alt: "Maki 雪龙娘 · 托腮傲娇哼",
+    label: "傲娇哼！",
   },
 };
 
-const SHY_PAT_LINES = [
-  "呜、呜哇…别突然摸龙角啦，会害羞到躲进袖子里的 (〃ﾉωﾉ)",
-  "哼、哼！才不是因为喜欢被你摸头才翘起大尾巴的呢 ♡",
-  "再摸呆毛的话…今天就不分你半条小鱼干啦 (>///<)",
-];
-
-const HAPPY_PAT_LINES = [
-  "好耶！雪龙娘元气充能 +100%，小龙翼扑棱扑棱起飞啦 ✦",
-  "嘿嘿，今天也要在 Maki Cat の小破站开开心心哦 ❄️",
-  "放首冬日歌单吧！我会跟着节拍蹦蹦跳跳的 🎧",
-];
-
-const FISH_LINES = [
-  "哇啊——是冰蓝色大鱼干！啊呜啊呜一口吞掉 (º﹃º )🐟",
-  "唔姆唔姆…投喂小鱼干的话，好感度直接暴涨 +2 哦！🐟♡",
-  "这条鱼好香！别抢别抢，这可是雪龙娘的私藏夜宵 🐟✨",
-];
+const MOOD_LINES: Record<DragonMood, string[]> = {
+  idle: [
+    "欢迎来到 Maki Cat の小破站！今天也要开开心心哒 ❄️",
+    "雪龙娘待命中～点我切换表情，或者投喂一条小鱼干吧 🐾",
+  ],
+  shy: [
+    "呜、呜哇…别突然摸龙角啦，会害羞到躲进袖子里的 (〃ﾉωﾉ)",
+    "才、才不是因为喜欢被你摸头才脸红的呢 ♡",
+  ],
+  happy: [
+    "好耶！雪龙娘元气充能 +100%，小龙翼扑棱扑棱起飞啦 ✦",
+    "嘿嘿，放首冬日歌单吧！我会跟着节拍蹦蹦跳跳的 🎧",
+  ],
+  fish: [
+    "哇啊——是冰蓝色大鱼干！啊呜啊呜一口吞掉 (º﹃º )🐟",
+    "这条鱼好香！别抢别抢，这可是雪龙娘的私藏夜宵 🐟✨",
+  ],
+  pout: [
+    "呼——气鼓鼓！老是戳我呆毛，今天不理你三秒钟！😤",
+    "哼唧！再不投喂小鱼干我就要叉腰生气啦！(๑•̀д•́๑)",
+  ],
+  tired: [
+    "电量只剩 1% 了喵…让我趴在电脑前摸会儿鱼缓缓 🪫",
+    "呜…肝游戏肝到眼皮打架了，快去喝口热咖啡续命 ☕",
+  ],
+  coding: [
+    "哒哒哒哒！正在高速敲键盘搞点抽象大活 </> ✨",
+    "别打扰本龙！这把马上就要打出全场最佳操作啦 💻🔥",
+  ],
+  hmph: [
+    "哼！托腮盯——被我抓到在偷看小破站了吧 (￣^￣)",
+    "哼！除非夸我可爱，不然本龙才不给你开任意门呢 ♡",
+  ],
+};
 
 function getContextLine(pathname: string): string {
   const hour = new Date().getHours();
@@ -68,7 +139,7 @@ function getContextLine(pathname: string): string {
     return "这里是私藏番剧与游戏手账，顶部还能看日常刷新倒计时 🐾";
   }
   if (pathname.startsWith("/focus")) {
-    return "雪境自习室就绪！开一轮番茄钟，小龙娘在这里陪你专注 🍅";
+    return "雪境自习室就绪！小龙娘已经搬出笔记本陪你专注啦 💻";
   }
   if (pathname.startsWith("/friends")) {
     return "雪境站台欢迎打卡～顺手给自己印一张专属纪念车票 PNG 吧 🎫";
@@ -77,12 +148,14 @@ function getContextLine(pathname: string): string {
     return "被你发现关于 Maki Cat 的秘密档案啦 ✨";
   }
   if (pathname.startsWith("/posts/")) {
-    return "慢慢读文章吧～右侧有吸顶目录，也可以点我投喂小鱼干哦 🐟";
+    return "慢慢读文章吧～小龙娘在左下角认真记笔记中 💻";
+  }
+  if (hour >= 23 || hour < 5) {
+    return "夜深啦电量告急 🪫 别太熬夜哦～切到极光雪夜模式更护眼 🌙";
   }
   if (hour >= 5 && hour < 11) return "早安！雪龙娘刚睡醒，呆毛翘得高高的 ☀️";
   if (hour >= 11 && hour < 17) return "午后好呀～点我摸摸头，或给我投喂一条小鱼干吧 🐟";
-  if (hour >= 17 && hour < 21) return "现在是最温柔的蓝调时刻，小龙翼沾满星霜雪光啦 💙";
-  return "夜深啦别太熬夜哦～切到极光雪夜模式更护眼 🌙";
+  return "现在是最温柔的蓝调时刻，小龙翼沾满星霜雪光啦 💙";
 }
 
 function getBondLevel(pats: number): string {
@@ -115,15 +188,20 @@ export function MakiMascot() {
   const [stars, setStars] = useState<BurstStar[]>([]);
   const [teleporting, setTeleporting] = useState(false);
   const [bgmPlaying, setBgmPlaying] = useState(false);
+  const [isLateNight, setIsLateNight] = useState(false);
 
   const gazeWrapRef = useRef<HTMLDivElement | null>(null);
   const hideBubbleTimerRef = useRef<number | null>(null);
   const moodTimerRef = useRef<number | null>(null);
   const starIdRef = useRef(0);
   const hoverRef = useRef(false);
+  const rapidClickTimestampsRef = useRef<number[]>([]);
+  const manualMoodIndexRef = useRef(0);
 
-  // Restore persisted affection & collapsed preference
+  // Restore persisted affection & collapsed preference + detect late night on client only (0 hydration mismatch)
   useEffect(() => {
+    const h = new Date().getHours();
+    setIsLateNight(h >= 23 || h < 5);
     try {
       const savedPats = Number(localStorage.getItem("yukilog-maki-pats") || "0");
       if (Number.isFinite(savedPats) && savedPats > 0) setPats(savedPats);
@@ -204,31 +282,26 @@ export function MakiMascot() {
     };
   }, [collapsed]);
 
-  // Autonomous idle micro-behaviors so she feels genuinely alive even when untouched
+  // Autonomous idle micro-behaviors cycling naturally across all expressions
   useEffect(() => {
     if (collapsed) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    const idlePool: DragonMood[] = ["shy", "fish", "coding", "tired", "hmph", "pout"];
     const timer = window.setInterval(() => {
       if (hoverRef.current || bgmPlaying || overrideMood !== null) return;
       const roll = Math.random();
-      if (roll < 0.42) {
-        // Playful little idle hop
+      if (roll < 0.34) {
         setIdleHopping(false);
         window.requestAnimationFrame(() => setIdleHopping(true));
         window.setTimeout(() => setIdleHopping(false), 660);
-      } else if (roll < 0.72) {
-        // Brief shy peek
-        setOverrideMood("shy");
-        if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
-        moodTimerRef.current = window.setTimeout(() => setOverrideMood(null), 2600);
       } else {
-        // Sneaks a quick fish snack!
-        setOverrideMood("fish");
+        const pick = idlePool[Math.floor(Math.random() * idlePool.length)];
+        setOverrideMood(pick);
         if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
-        moodTimerRef.current = window.setTimeout(() => setOverrideMood(null), 3000);
+        moodTimerRef.current = window.setTimeout(() => setOverrideMood(null), 3200);
       }
-    }, 9800);
+    }, 9500);
 
     return () => window.clearInterval(timer);
   }, [collapsed, bgmPlaying, overrideMood]);
@@ -251,7 +324,7 @@ export function MakiMascot() {
     }, ms);
   }, []);
 
-  const setTemporaryMood = useCallback((mood: DragonMood, ms = 3600) => {
+  const setTemporaryMood = useCallback((mood: DragonMood, ms = 4200) => {
     setOverrideMood(mood);
     if (moodTimerRef.current) {
       window.clearTimeout(moodTimerRef.current);
@@ -289,6 +362,14 @@ export function MakiMascot() {
     window.setTimeout(() => setPatAnimating(false), 580);
   };
 
+  const glyphsForMood = (mood: DragonMood): string[] => {
+    if (mood === "fish") return ["🐟", "♡", "✦", "+1"];
+    if (mood === "pout" || mood === "hmph") return ["💢", "♡", "✦", "+1"];
+    if (mood === "coding") return ["💻", "✦", "⚡", "+1"];
+    if (mood === "tired") return ["💤", "☕", "✦", "+1"];
+    return ["♡", "✦", "❄", "+1"];
+  };
+
   const handlePat = () => {
     const nextPats = pats + 1;
     setPats(nextPats);
@@ -300,20 +381,36 @@ export function MakiMascot() {
 
     triggerBounce();
 
-    // Every 4th pat: surprise fish-nibbling easter egg; otherwise alternate shy & happy!
-    if (nextPats % 4 === 0) {
-      setTemporaryMood("fish", 4200);
-      spawnStars(["🐟", "♡", "✦", "+1"]);
-      showBubbleBriefly(FISH_LINES[nextPats % FISH_LINES.length], 4800);
-    } else if (nextPats % 2 === 1) {
-      setTemporaryMood("shy", 3600);
-      spawnStars(["♡", "♡", "✦", "+1"]);
-      showBubbleBriefly(SHY_PAT_LINES[nextPats % SHY_PAT_LINES.length], 4600);
+    // Detect rapid pokes (3+ clicks within 2.4s) -> instant tsundere pout / hmph!
+    const now = Date.now();
+    const recent = [...rapidClickTimestampsRef.current.filter((t) => now - t < 2400), now];
+    rapidClickTimestampsRef.current = recent;
+
+    let nextMood: DragonMood;
+    if (recent.length >= 3) {
+      nextMood = nextPats % 2 === 0 ? "pout" : "hmph";
+      rapidClickTimestampsRef.current = [];
     } else {
-      setTemporaryMood("happy", 3600);
-      spawnStars(["✦", "♡", "❄", "+1"]);
-      showBubbleBriefly(HAPPY_PAT_LINES[nextPats % HAPPY_PAT_LINES.length], 4600);
+      nextMood = PAT_SEQUENCE[(nextPats - 1) % PAT_SEQUENCE.length];
     }
+
+    const lines = MOOD_LINES[nextMood];
+    setTemporaryMood(nextMood, 4200);
+    spawnStars(glyphsForMood(nextMood));
+    showBubbleBriefly(lines[nextPats % lines.length], 4800);
+  };
+
+  const handleCycleMood = () => {
+    manualMoodIndexRef.current = (manualMoodIndexRef.current + 1) % ALL_MOODS.length;
+    const nextMood = ALL_MOODS[manualMoodIndexRef.current];
+    triggerBounce();
+    setTemporaryMood(nextMood, 6500);
+    spawnStars(glyphsForMood(nextMood));
+    const lines = MOOD_LINES[nextMood];
+    showBubbleBriefly(
+      `【${DRAGON_SPRITES[nextMood].label}】${lines[0]}`,
+      4600
+    );
   };
 
   const handleFeedFish = () => {
@@ -325,9 +422,9 @@ export function MakiMascot() {
       // ignore
     }
     triggerBounce();
-    setTemporaryMood("fish", 4600);
+    setTemporaryMood("fish", 4800);
     spawnStars(["🐟", "♡", "✦", "+2"]);
-    showBubbleBriefly(FISH_LINES[nextPats % FISH_LINES.length], 4800);
+    showBubbleBriefly(MOOD_LINES.fish[nextPats % MOOD_LINES.fish.length], 4800);
   };
 
   const handleToggleCollapse = (next: boolean) => {
@@ -379,12 +476,22 @@ export function MakiMascot() {
   }
 
   const bondLevel = getBondLevel(pats);
-  const activeMood: DragonMood = overrideMood ?? (bgmPlaying ? "happy" : "idle");
+
+  // Context-aware default mood when no temporary interaction override is active
+  const defaultMood: DragonMood = bgmPlaying
+    ? "happy"
+    : pathname.startsWith("/focus") || pathname.startsWith("/posts/")
+      ? "coding"
+      : isLateNight
+        ? "tired"
+        : "idle";
+
+  const activeMood: DragonMood = overrideMood ?? defaultMood;
 
   const bodyMotionClass =
-    activeMood === "fish"
+    activeMood === "fish" || activeMood === "coding"
       ? "mascot-fish-nibble"
-      : activeMood === "shy"
+      : activeMood === "shy" || activeMood === "pout" || activeMood === "hmph"
         ? "mascot-shy-wiggle"
         : bgmPlaying || activeMood === "happy"
           ? "mascot-music-sway"
@@ -430,7 +537,7 @@ export function MakiMascot() {
         {bubbleOpen && (
           <div
             role="status"
-            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%+4px)] left-2 z-40 w-[252px] rounded-2xl border border-violet-200/80 bg-white/95 px-3.5 py-2.5 shadow-xl shadow-indigo-900/15 backdrop-blur-md sm:w-[274px] dark:border-violet-300/35 dark:bg-slate-900/95"
+            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%+4px)] left-2 z-40 w-[252px] rounded-2xl border border-violet-200/80 bg-white/95 px-3.5 py-2.5 shadow-xl shadow-indigo-900/15 backdrop-blur-md sm:w-[276px] dark:border-violet-300/35 dark:bg-slate-900/95"
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-violet-600 dark:text-violet-300">
@@ -457,12 +564,12 @@ export function MakiMascot() {
           </div>
         )}
 
-        {/* Full-Body Interactive Multi-Expression Chibi Snow-Dragon */}
+        {/* Full-Body Interactive 8-Expression Chibi Snow-Dragon */}
         <button
           type="button"
           onClick={handlePat}
           aria-label="摸摸 Maki 雪龙娘互动"
-          title={`点击摸摸头切换表情（好感度 ${pats} · ${bondLevel}）`}
+          title={`点击摸摸头切换 8 种表情（当前：${DRAGON_SPRITES[activeMood].label} · 好感度 ${pats}）`}
           className="pointer-events-auto relative block cursor-pointer pb-1 focus:outline-none"
         >
           {/* Floating Heart / Star / Fish Bursts on Interaction */}
@@ -499,7 +606,7 @@ export function MakiMascot() {
               🐟
             </span>
           )}
-          {bgmPlaying && activeMood !== "fish" && activeMood !== "shy" && (
+          {bgmPlaying && activeMood === "happy" && (
             <span
               aria-hidden="true"
               className="mascot-emote-bob pointer-events-none absolute right-2 top-2 z-20 font-serif text-base font-bold text-pink-400 drop-shadow-[0_2px_8px_rgba(244,114,182,0.75)] dark:text-pink-300"
@@ -537,7 +644,7 @@ export function MakiMascot() {
                   }
                 >
                   <div className={`${bodyMotionClass} relative h-full w-full`}>
-                    {(Object.keys(DRAGON_SPRITES) as DragonMood[]).map((mood) => {
+                    {ALL_MOODS.map((mood) => {
                       const sprite = DRAGON_SPRITES[mood];
                       const isActive = activeMood === mood;
                       return (
@@ -561,7 +668,7 @@ export function MakiMascot() {
           </div>
         </button>
 
-        {/* Hover-Revealed Compact Action Strip (Includes Dedicated Feed-Fish Button!) */}
+        {/* Hover-Revealed Compact Action Strip */}
         <div
           className={`pointer-events-auto mb-3 -ml-1.5 flex flex-col items-center gap-1 transition-all duration-300 ${
             bubbleOpen
@@ -578,6 +685,16 @@ export function MakiMascot() {
           >
             <Heart className="h-3 w-3 fill-current" />
             <span>{pats}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCycleMood}
+            title="一键切换雪龙娘 8 种表情"
+            aria-label="切换雪龙娘表情"
+            className="ice-glass-strong flex h-7 w-7 items-center justify-center rounded-full text-violet-500 shadow-md transition hover:scale-110 hover:border-violet-400/70 hover:text-violet-600 dark:text-violet-300"
+          >
+            <Smile className="h-3.5 w-3.5" />
           </button>
 
           <button
