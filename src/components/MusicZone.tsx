@@ -6,9 +6,11 @@ import {
   Headphones,
   Heart,
   ListMusic,
+  Minus,
   Music2,
   Pause,
   Play,
+  Plus,
   Radio,
   Repeat,
   Repeat1,
@@ -16,17 +18,14 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Sliders,
   Snowflake,
   Sparkles,
   Star,
-  Timer,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import type { AcgItem, BgmTrackItem } from "@/lib/content";
 import { getLyricsForTrack } from "@/lib/lyrics";
-import type { AcousticPreset } from "./BgmPlayer";
 
 interface SyncedPlaybackState {
   playing: boolean;
@@ -36,8 +35,6 @@ interface SyncedPlaybackState {
   duration: number;
   volume: number;
   muted: boolean;
-  eqPreset?: AcousticPreset;
-  sleepEndAt?: number | null;
   isRealAudio: boolean;
 }
 
@@ -55,12 +52,6 @@ function formatTime(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-const EQ_PRESETS: { key: AcousticPreset; label: string; desc: string }[] = [
-  { key: "crystal", label: "原声清澈", desc: "平直通透 · 原汁原味" },
-  { key: "hall", label: "冰雪大厅", desc: "高频清亮 · 空间空气感" },
-  { key: "lofi", label: "黑胶暖音", desc: "柔焦低通 · 深夜护耳" },
-];
-
 export function MusicZone({
   tracks,
   ostHighlights,
@@ -76,7 +67,6 @@ export function MusicZone({
     "list"
   );
   const [likedIds, setLikedIds] = useState<string[]>([]);
-  const [sleepNow, setSleepNow] = useState(0);
   const [synthElapsed, setSynthElapsed] = useState(0);
   const [sampleRateKhz, setSampleRateKhz] = useState("48.0");
   const [state, setState] = useState<SyncedPlaybackState>({
@@ -87,12 +77,10 @@ export function MusicZone({
     duration: 0,
     volume: 0.45,
     muted: false,
-    eqPreset: "crystal",
-    sleepEndAt: null,
     isRealAudio: Boolean(tracks[0]?.audioUrl?.trim()),
   });
 
-  const haloCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const caseRef = useRef<HTMLDivElement | null>(null);
   const miniSpecCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lyricItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
@@ -158,13 +146,6 @@ export function MusicZone({
   const effectiveTime = state.isRealAudio ? state.currentTime : synthElapsed;
   const progressPct = Math.min(100, Math.max(0, (effectiveTime / Math.max(totalSec, 1)) * 100));
 
-  useEffect(() => {
-    if (!state.sleepEndAt) return;
-    setSleepNow(Date.now());
-    const id = window.setInterval(() => setSleepNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [state.sleepEndAt]);
-
   const lyrics = useMemo(
     () => (currentTrack ? getLyricsForTrack(currentTrack, totalSec) : []),
     [currentTrack, totalSec]
@@ -199,24 +180,17 @@ export function MusicZone({
     });
   }, [activeLyricIdx, currentTrack?.id]);
 
-  // Live 60fps Real Web Audio FFT Radial Aura + 24-Bar Dock Spectrum
+  // Live 60fps Compact 24-Bar Dock FFT Spectrum (Idle-Light)
   useEffect(() => {
-    const haloCanvas = haloCanvasRef.current;
     const specCanvas = miniSpecCanvasRef.current;
-    if (!haloCanvas || !specCanvas) return;
+    if (!specCanvas) return;
 
-    const haloCtx = haloCanvas.getContext("2d");
     const specCtx = specCanvas.getContext("2d");
-    if (!haloCtx || !specCtx) return;
+    if (!specCtx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const haloSize = 316;
-    haloCanvas.width = haloSize * dpr;
-    haloCanvas.height = haloSize * dpr;
-    haloCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const specW = 148;
-    const specH = 30;
+    const specW = 140;
+    const specH = 28;
     specCanvas.width = specW * dpr;
     specCanvas.height = specH * dpr;
     specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -224,7 +198,7 @@ export function MusicZone({
     let rafId = 0;
     const freqData = new Uint8Array(64);
 
-    const render = (now: number) => {
+    const drawFrame = (now: number) => {
       const analyser = window.__yukilogAudio?.getAnalyser?.() || null;
       let hasEnergy = false;
       if (analyser && state.playing) {
@@ -238,48 +212,6 @@ export function MusicZone({
       }
 
       const t = now * 0.004;
-
-      // 1) Circular subtle aura ring around black vinyl
-      haloCtx.clearRect(0, 0, haloSize, haloSize);
-      const cx = haloSize / 2;
-      const cy = haloSize / 2;
-      const baseR = 122;
-      const rays = 64;
-
-      for (let i = 0; i < rays; i++) {
-        const angle = (i / rays) * Math.PI * 2 - Math.PI / 2;
-        let amp = 0.04;
-        if (state.playing) {
-          if (hasEnergy) {
-            const bin = Math.min(44, Math.floor((i % (rays / 2)) * 1.1) + 1);
-            amp = Math.pow(freqData[bin] / 255, 0.78);
-          } else {
-            amp =
-              0.22 +
-              0.2 * Math.sin(t * 1.5 + i * 0.35) +
-              0.1 * Math.cos(t * 2.1 - i * 0.25);
-          }
-        }
-        const len = 4 + amp * 24;
-        const x1 = cx + Math.cos(angle) * baseR;
-        const y1 = cy + Math.sin(angle) * baseR;
-        const x2 = cx + Math.cos(angle) * (baseR + len);
-        const y2 = cy + Math.sin(angle) * (baseR + len);
-
-        haloCtx.beginPath();
-        haloCtx.moveTo(x1, y1);
-        haloCtx.lineTo(x2, y2);
-        haloCtx.lineWidth = 2.2;
-        haloCtx.lineCap = "round";
-        const hue = 195 + (i / rays) * 140;
-        haloCtx.strokeStyle = `hsla(${hue.toFixed(0)}, 92%, 74%, ${(
-          0.24 +
-          amp * 0.66
-        ).toFixed(2)})`;
-        haloCtx.stroke();
-      }
-
-      // 2) Compact 24-bar FFT spectrum in bottom dock
       specCtx.clearRect(0, 0, specW, specH);
       const barCount = 24;
       const gap = 2.5;
@@ -311,11 +243,15 @@ export function MusicZone({
         specCtx.fill();
       }
 
-      rafId = requestAnimationFrame(render);
+      if (state.playing) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    drawFrame(performance.now());
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [state.playing]);
 
   const filteredTracks = useMemo(() => {
@@ -380,26 +316,51 @@ export function MusicZone({
     );
   };
 
-  const cycleSleepTimer = () => {
-    const remainingMin = state.sleepEndAt
-      ? Math.ceil((state.sleepEndAt - Date.now()) / 60000)
-      : 0;
-    const nextMin =
-      remainingMin <= 0
-        ? 15
-        : remainingMin <= 15
-          ? 30
-          : remainingMin <= 30
-            ? 60
-            : null;
+  const volumePercent = state.muted ? 0 : Math.round(state.volume * 100);
+
+  const setExactVolumePercent = (nextPct: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(nextPct)));
+    if (clamped === 0) {
+      window.dispatchEvent(
+        new CustomEvent("yukilog:bgm-volume", {
+          detail: { volume: 0, muted: true },
+        })
+      );
+      return;
+    }
     window.dispatchEvent(
-      new CustomEvent("yukilog:bgm-sleep", { detail: { minutes: nextMin } })
+      new CustomEvent("yukilog:bgm-volume", {
+        detail: { volume: clamped / 100, muted: false },
+      })
     );
   };
 
-  const sleepRemainSec = state.sleepEndAt
-    ? Math.max(0, Math.ceil((state.sleepEndAt - sleepNow) / 1000))
-    : 0;
+  const handleCaseMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = caseRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const nx = x / Math.max(rect.width, 1) - 0.5;
+    const ny = y / Math.max(rect.height, 1) - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${(nx * 14).toFixed(1)}deg) rotateX(${(-ny * 12).toFixed(1)}deg) translate3d(0, -3px, 0)`;
+    el.style.setProperty("--hx", `${((x / Math.max(rect.width, 1)) * 100).toFixed(1)}%`);
+    el.style.setProperty("--hy", `${((y / Math.max(rect.height, 1)) * 100).toFixed(1)}%`);
+    el.style.setProperty("--sheen", "1");
+  };
+
+  const handleCaseMouseLeave = () => {
+    const el = caseRef.current;
+    if (!el) return;
+    el.style.transform = "perspective(900px) rotateY(0deg) rotateX(0deg) translate3d(0, 0, 0)";
+    el.style.setProperty("--sheen", "0");
+  };
+
+  const currentTrackIndex = Math.max(
+    0,
+    tracks.findIndex((t) => t.id === currentTrack?.id)
+  );
+  const trackNoLabel = String(currentTrackIndex + 1).padStart(2, "0");
 
   const audioCount = tracks.filter((t) => Boolean(t.audioUrl?.trim())).length;
   const synthCount = tracks.length - audioCount;
@@ -438,7 +399,7 @@ export function MusicZone({
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-sm font-extrabold tracking-tight text-[var(--fg-primary)] sm:text-base">
-                    冬日音乐屋 · 雪境黑胶室
+                    冬日音乐屋 · 冰晶唱片室
                   </h1>
                   <span className="hidden rounded-full bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 sm:inline dark:text-sky-200">
                     CRYSTAL LOUNGE
@@ -461,104 +422,167 @@ export function MusicZone({
 
           {/* Main Dual-Column Vinyl + Centered Auto-Scrolling Lyrics Stage */}
           <div className="relative grid grid-cols-1 items-center gap-8 px-6 py-7 sm:px-10 sm:py-9 lg:grid-cols-12">
-            {/* Left: Iconic Obsidian Black Vinyl + Live 60fps FFT Halo + Pivoting Tonearm */}
+            {/* Left: Unique Square Crystal Acrylic Jewel-Case (冰晶亚克力立体唱片砖) */}
             <div className="flex flex-col items-center justify-center lg:col-span-5">
-              <div className="relative flex h-[304px] w-[304px] items-center justify-center sm:h-[316px] sm:w-[316px]">
-                <canvas
-                  ref={haloCanvasRef}
+              <div className="relative flex flex-col items-center py-3">
+                {/* Soft Breathing Ambient Aura Behind Square Acrylic Case */}
+                <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  className={`pointer-events-none absolute left-1/2 top-1/2 h-[264px] w-[264px] -translate-x-1/2 -translate-y-1/2 rounded-[36px] bg-gradient-to-br from-sky-400/28 via-violet-300/22 to-pink-400/28 blur-2xl transition-all duration-700 ${
+                    state.playing
+                      ? "scale-105 opacity-95"
+                      : "scale-95 opacity-45"
+                  }`}
                 />
 
-                {/* Frosted Acrylic Platter Ring */}
-                <div className="relative flex h-[238px] w-[238px] items-center justify-center rounded-full border border-white/70 bg-white/30 p-2.5 shadow-[0_24px_58px_-14px_rgba(2,132,199,0.45)] backdrop-blur-md dark:border-sky-300/35 dark:bg-slate-900/40">
-                  {/* Glossy Spinning Obsidian Record (Pauses In-Place) */}
+                {/* 2.5D Interactive Square Acrylic Collector Case + Translucent Gliding Prism Edge */}
+                <div
+                  ref={caseRef}
+                  onMouseMove={handleCaseMouseMove}
+                  onMouseLeave={handleCaseMouseLeave}
+                  onClick={togglePlay}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      togglePlay();
+                    }
+                  }}
+                  aria-label={state.playing ? "点击暂停播放" : "点击开始播放"}
+                  title="点击冰晶方盒可切换播放/暂停，移动鼠标可观赏 2.5D 全息折光"
+                  className="group/case relative cursor-pointer transition-transform duration-300 ease-out focus:outline-none"
+                >
+                  {/* Translucent Iridescent Crystal CD Edge Peeking Smoothly From Right Side While Playing */}
                   <div
-                    style={{
-                      animationPlayState: state.playing ? "running" : "paused",
-                    }}
-                    className="animate-spin-slow relative flex h-full w-full items-center justify-center rounded-full bg-[radial-gradient(circle_at_center,#1e293b_0%,#090d16_58%,#17253d_72%,#050811_100%)] shadow-inner"
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute right-0 top-1/2 -z-10 h-[206px] w-[206px] -translate-y-1/2 rounded-full border border-white/80 bg-[conic-gradient(from_0deg,rgba(186,230,253,0.75),rgba(233,213,255,0.65),rgba(251,207,232,0.72),rgba(255,255,255,0.85),rgba(125,211,252,0.78),rgba(186,230,253,0.75))] shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[222px] sm:w-[222px] dark:border-sky-200/45 ${
+                      state.playing
+                        ? "translate-x-9 opacity-95 sm:translate-x-11"
+                        : "translate-x-2 opacity-40"
+                    }`}
                   >
                     <div
+                      style={{
+                        animationPlayState: state.playing ? "running" : "paused",
+                      }}
+                      className="animate-spin-slow relative flex h-full w-full items-center justify-center rounded-full"
+                    >
+                      <span className="absolute inset-3 rounded-full border border-white/55" />
+                      <span className="absolute inset-7 rounded-full border border-sky-400/25" />
+                      <span className="h-14 w-14 rounded-full border-2 border-white/90 bg-white/55 shadow-inner backdrop-blur-md dark:bg-slate-900/55" />
+                      <span className="absolute h-5 w-5 rounded-full border border-sky-400/50 bg-slate-900/20" />
+                    </div>
+                  </div>
+
+                  {/* Thick Beveled Square Frosted Acrylic Jewel-Case */}
+                  <div className="relative h-[238px] w-[238px] overflow-hidden rounded-[26px] border-2 border-white/85 bg-gradient-to-br from-white/75 via-sky-50/45 to-white/55 p-3 shadow-[0_24px_54px_-16px_rgba(14,165,233,0.42),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl sm:h-[256px] sm:w-[256px] dark:border-sky-200/35 dark:from-slate-900/75 dark:via-slate-800/55 dark:to-indigo-950/65">
+                    {/* 4 Corner Crystalline Acrylic Screw-Pins */}
+                    <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0deg,rgba(255,255,255,0.18)_35deg,transparent_75deg,transparent_180deg,rgba(125,211,252,0.18)_215deg,transparent_260deg)]"
+                      className="pointer-events-none absolute left-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-sky-300/75 shadow-sm"
                     />
-                    <div
+                    <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-3 rounded-full border border-white/10"
+                      className="pointer-events-none absolute right-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-pink-300/75 shadow-sm"
                     />
-                    <div
+                    <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-6 rounded-full border border-white/8"
+                      className="pointer-events-none absolute bottom-2 left-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-violet-300/75 shadow-sm"
                     />
-                    <div
+                    <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-9 rounded-full border border-white/8"
+                      className="pointer-events-none absolute bottom-2 right-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-cyan-300/75 shadow-sm"
                     />
 
-                    {/* Centered Album Artwork */}
-                    <div className="relative h-[126px] w-[126px] overflow-hidden rounded-full border-[3px] border-white/95 shadow-xl">
-                      <img
-                        src={currentTrack.cover}
-                        alt={currentTrack.title}
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/95 bg-slate-950/90 shadow" />
+                    {/* Inner Square Album Stage + Japanese OBI Spine */}
+                    <div className="relative flex h-full w-full overflow-hidden rounded-[18px] border border-white/75 bg-slate-900/10 shadow-inner dark:border-sky-200/25">
+                      {/* Left Translucent Japanese OBI Spine Band */}
+                      <div
+                        aria-hidden="true"
+                        className="relative z-10 flex w-7 shrink-0 flex-col items-center justify-between border-r border-white/60 bg-white/75 py-2.5 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-950/75"
+                      >
+                        <span className="font-mono text-[8px] font-black tracking-widest text-sky-600 dark:text-sky-300">
+                          {trackNoLabel}
+                        </span>
+                        <span
+                          style={{ writingMode: "vertical-rl" }}
+                          className="font-mono text-[8px] font-bold tracking-[0.26em] text-slate-600/85 dark:text-sky-200/80"
+                        >
+                          SNOWFIELD // HI-FI
+                        </span>
+                        <span
+                          className={`h-2 w-2 rounded-full transition-colors ${
+                            state.playing
+                              ? "bg-gradient-to-tr from-sky-400 to-pink-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                              : "bg-slate-300 dark:bg-slate-600"
+                          }`}
+                        />
+                      </div>
+
+                      {/* Crisp Full-Bleed Square Cover Artwork */}
+                      <div className="relative flex-1 overflow-hidden">
+                        <img
+                          src={currentTrack.cover}
+                          alt={currentTrack.title}
+                          className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            state.playing
+                              ? "scale-[1.04]"
+                              : "scale-100 group-hover/case:scale-[1.03]"
+                          }`}
+                        />
+
+                        {/* Diagonal Acrylic Glass Specular Highlight */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(132deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_34%,transparent_52%,rgba(125,211,252,0.14)_100%)]"
+                        />
+
+                        {/* Cursor-Following Holographic Foil Sheen */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                          style={{
+                            opacity: "var(--sheen, 0)",
+                            background:
+                              "radial-gradient(180px circle at var(--hx, 50%) var(--hy, 50%), rgba(255,255,255,0.42), rgba(125,211,252,0.2) 45%, rgba(244,114,182,0.14) 70%, transparent 85%)",
+                          }}
+                        />
+
+                        {/* Bottom-Right Live Micro Status Pill */}
+                        <div className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-slate-950/55 px-2.5 py-1 text-[9px] font-bold tracking-wider text-white backdrop-blur-md">
+                          {state.playing ? (
+                            <>
+                              <span className="flex h-2.5 items-end gap-[2px]">
+                                <span className="nav-eq-bar h-full w-[2px] rounded-full bg-sky-300" />
+                                <span
+                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-pink-300"
+                                  style={{ animationDelay: "0.2s" }}
+                                />
+                                <span
+                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-cyan-300"
+                                  style={{ animationDelay: "0.4s" }}
+                                />
+                              </span>
+                              <span className="font-mono">PLAYING</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-2.5 w-2.5 fill-current text-sky-300" />
+                              <span className="font-mono">PAUSED</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Iconic Top-Mounted Pivoting Metallic Crystal Tonearm */}
+                {/* Soft Frosted Reflection Pedestal Under Square Case */}
                 <div
                   aria-hidden="true"
-                  style={{
-                    transform: state.playing ? "rotate(6deg)" : "rotate(-22deg)",
-                  }}
-                  className="pointer-events-none absolute left-1/2 top-1 z-20 -ml-2 origin-[12px_12px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-slate-100 to-sky-300 shadow-lg">
-                    <span className="h-2 w-2 rounded-full bg-slate-500" />
-                  </div>
-                  <svg
-                    width="82"
-                    height="112"
-                    viewBox="0 0 82 112"
-                    fill="none"
-                    className="-mt-2 ml-2 drop-shadow-md"
-                  >
-                    <path
-                      d="M4 2 L10 64 L44 96"
-                      stroke="url(#tonearmGrad)"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <rect
-                      x="38"
-                      y="88"
-                      width="14"
-                      height="18"
-                      rx="3"
-                      transform="rotate(38 45 97)"
-                      fill="#e0f2fe"
-                      stroke="#38bdf8"
-                      strokeWidth="1.5"
-                    />
-                    <defs>
-                      <linearGradient
-                        id="tonearmGrad"
-                        x1="0"
-                        y1="0"
-                        x2="50"
-                        y2="100"
-                      >
-                        <stop offset="0%" stopColor="#ffffff" />
-                        <stop offset="55%" stopColor="#bae6fd" />
-                        <stop offset="100%" stopColor="#f472b6" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
+                  className="pointer-events-none mt-3 h-2.5 w-44 rounded-full bg-gradient-to-r from-transparent via-sky-500/25 to-transparent blur-sm dark:via-sky-300/25"
+                />
               </div>
             </div>
 
@@ -753,61 +777,25 @@ export function MusicZone({
                 >
                   <SkipForward className="h-4 w-4 fill-current" />
                 </button>
-
-                <button
-                  type="button"
-                  onClick={cycleSleepTimer}
-                  title="定时助眠关闭（15 / 30 / 60 分钟循环）"
-                  className={`inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition ${
-                    sleepRemainSec > 0
-                      ? "border-pink-400/60 bg-pink-400/18 text-pink-600 dark:text-pink-300"
-                      : "border-sky-300/35 bg-white/45 text-[var(--fg-secondary)] hover:border-sky-400 dark:bg-slate-900/45"
-                  }`}
-                >
-                  <Timer className="h-3.5 w-3.5" />
-                  <span className="font-mono">
-                    {sleepRemainSec > 0 ? formatTime(sleepRemainSec) : "定时"}
-                  </span>
-                </button>
               </div>
 
-              {/* Right: Live Compact FFT Spectrum + DSP EQ + Volume */}
+              {/* Right: Live Compact FFT Spectrum + Precision 1% Volume Capsule */}
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <canvas
                   ref={miniSpecCanvasRef}
                   aria-hidden="true"
-                  className="hidden h-[28px] w-[124px] xl:block"
+                  className="hidden h-[26px] w-[124px] xl:block"
                 />
 
-                <div className="flex items-center rounded-full border border-sky-300/35 bg-white/50 p-0.5 dark:bg-slate-900/50">
-                  <Sliders className="ml-1.5 mr-1 h-3 w-3 text-sky-500" />
-                  {EQ_PRESETS.map((preset) => {
-                    const active = (state.eqPreset || "crystal") === preset.key;
-                    return (
-                      <button
-                        key={preset.key}
-                        type="button"
-                        title={preset.desc}
-                        onClick={() =>
-                          window.dispatchEvent(
-                            new CustomEvent("yukilog:bgm-eq", {
-                              detail: { preset: preset.key },
-                            })
-                          )
-                        }
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
-                          active
-                            ? "bg-gradient-to-r from-sky-500 to-cyan-400 text-white shadow-sm"
-                            : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-1.5">
+                <div
+                  onWheel={(e) => {
+                    e.preventDefault();
+                    const delta = e.deltaY < 0 ? 1 : -1;
+                    setExactVolumePercent(volumePercent + delta);
+                  }}
+                  title="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）"
+                  className="flex items-center gap-2 rounded-full border border-sky-300/40 bg-white/60 px-3 py-1.5 shadow-sm backdrop-blur-md dark:border-sky-300/25 dark:bg-slate-900/55"
+                >
                   <button
                     type="button"
                     onClick={() =>
@@ -818,30 +806,64 @@ export function MusicZone({
                       )
                     }
                     aria-label={state.muted ? "取消静音" : "静音"}
-                    className="text-sky-600 dark:text-sky-300"
+                    className="text-sky-600 transition hover:text-sky-500 dark:text-sky-300"
                   >
-                    {state.muted ? (
+                    {state.muted || volumePercent === 0 ? (
                       <VolumeX className="h-4 w-4" />
                     ) : (
                       <Volume2 className="h-4 w-4" />
                     )}
                   </button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={state.muted ? 0 : state.volume}
-                    onChange={(e) =>
-                      window.dispatchEvent(
-                        new CustomEvent("yukilog:bgm-volume", {
-                          detail: { volume: Number(e.target.value) },
-                        })
-                      )
-                    }
-                    aria-label="音乐音量"
-                    className="h-1.5 w-16 cursor-pointer accent-sky-500"
-                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setExactVolumePercent(volumePercent - 1)}
+                    aria-label="音量减 1%"
+                    title="音量 -1%"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:hover:text-sky-300"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+
+                  <div className="group/vol relative flex h-4 w-28 items-center sm:w-32">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-sky-200/15">
+                      <div
+                        style={{ width: `${volumePercent}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400"
+                      />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      style={{ left: `calc(${volumePercent}% - 6px)` }}
+                      className="pointer-events-none absolute h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow-md shadow-sky-400/50 transition-transform group-hover/vol:scale-125"
+                    />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={volumePercent}
+                      onChange={(e) =>
+                        setExactVolumePercent(Number(e.target.value))
+                      }
+                      aria-label="音乐音量百分比"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setExactVolumePercent(volumePercent + 1)}
+                    aria-label="音量加 1%"
+                    title="音量 +1%"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:hover:text-sky-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+
+                  <span className="w-9 text-right font-mono text-[11px] font-bold tabular-nums text-sky-700 dark:text-sky-200">
+                    {volumePercent}%
+                  </span>
                 </div>
               </div>
             </div>

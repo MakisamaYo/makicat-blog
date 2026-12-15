@@ -148,8 +148,8 @@ export function getLyricsForTrack(
   return [
     { time: 0, text: track.title, sub: `${track.artist} · 云端臻选音频` },
     { time: 8, text: "纯享旋律流淌中，戴上耳机沉浸这一刻 🎧" },
-    { time: 18, text: "窗外雪落无声，冰晶黑胶正在缓缓旋转 ❄️" },
-    { time: 30, text: "支持声场 EQ 切换与底部助眠定时功能 ✨" },
+    { time: 18, text: "窗外雪落无声，冰晶唱片正在流淌冬日旋律 ❄️" },
+    { time: 30, text: "支持全站切页不断音与 1% 精准音量微调 ✨" },
     { time: 44, text: "可在后台歌单管理上传 .lrc 歌词或粘贴纯文本歌词 💬" },
   ];
 }

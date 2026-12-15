@@ -269,10 +269,21 @@ export function BgmPlayer() {
         e as CustomEvent<{ volume?: number; muted?: boolean }>
       ).detail;
       if (!detail) return;
-      if (typeof detail.muted === "boolean") setMuted(detail.muted);
       if (typeof detail.volume === "number") {
-        setMuted(false);
-        setVolume(Math.max(0, Math.min(1, detail.volume)));
+        const nextVol = Math.round(Math.max(0, Math.min(1, detail.volume)) * 100) / 100;
+        setVolume(nextVol);
+        if (typeof detail.muted === "boolean") {
+          setMuted(detail.muted);
+        } else {
+          setMuted(nextVol === 0);
+        }
+        return;
+      }
+      if (typeof detail.muted === "boolean") {
+        setMuted(detail.muted);
+        if (!detail.muted) {
+          setVolume((v) => (v <= 0 ? 0.45 : v));
+        }
       }
     };
     const onEq = (e: Event) => {
@@ -801,14 +812,25 @@ export function BgmPlayer() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div
+              onWheel={(e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.01 : -0.01;
+                const base = muted ? 0 : volume;
+                const next = Math.round(Math.max(0, Math.min(1, base + delta)) * 100) / 100;
+                setMuted(next === 0);
+                setVolume(next);
+              }}
+              title="滑动或滚轮精确调节音量（1% 步进）"
+              className="flex items-center gap-1.5"
+            >
               <button
                 type="button"
                 onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? "取消静音" : "静音"}
                 className="text-[var(--fg-secondary)] hover:text-sky-500"
               >
-                {muted ? (
+                {muted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" />
                 ) : (
                   <Volume2 className="h-4 w-4" />
@@ -817,16 +839,20 @@ export function BgmPlayer() {
               <input
                 type="range"
                 min={0}
-                max={1}
-                step={0.05}
-                value={muted ? 0 : volume}
+                max={100}
+                step={1}
+                value={muted ? 0 : Math.round(volume * 100)}
                 onChange={(e) => {
-                  setMuted(false);
-                  setVolume(Number(e.target.value));
+                  const pct = Number(e.target.value);
+                  setMuted(pct === 0);
+                  setVolume(pct / 100);
                 }}
                 aria-label="音量"
                 className="h-1.5 w-20 cursor-pointer accent-sky-500"
               />
+              <span className="w-8 text-right font-mono text-[10px] font-bold tabular-nums text-[var(--fg-muted)]">
+                {muted ? 0 : Math.round(volume * 100)}%
+              </span>
             </div>
           </div>
 
