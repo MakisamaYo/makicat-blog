@@ -16,6 +16,8 @@ import {
   getAllPostsAsync,
 } from "@/lib/content";
 import { getSiteSettingsAsync } from "@/lib/site-settings";
+import { siteConfig } from "@/lib/site-config";
+import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
 import { PostCard } from "@/components/PostCard";
 import { InteractiveAvatar } from "@/components/InteractiveAvatar";
 import { HolographicCard } from "@/components/HolographicCard";
@@ -172,7 +174,20 @@ export default async function HomePage() {
                       {settings.authorHandle}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-sky-600 dark:text-sky-300">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={siteConfig.author.bilibili}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
+                      title="哔哩哔哩 · 真纪Makiovo 的个人空间"
+                      className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/35 bg-[#fb7299]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#fb7299] transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#fb7299]/70 hover:bg-[#fb7299]/18 hover:shadow-[0_4px_14px_-4px_rgba(251,114,153,0.45)] active:scale-[0.97] dark:border-pink-400/35 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
+                    >
+                      <BilibiliTvIcon className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/bili:scale-110" />
+                      <span>Bilibili · 真纪Makiovo</span>
+                    </a>
+                  </div>
+                  <p className="mt-1.5 text-xs font-medium text-sky-600 dark:text-sky-300">
                     {settings.authorRole}
                   </p>
                   <p className="mt-1 flex items-center gap-1 text-xs text-[var(--fg-muted)]">

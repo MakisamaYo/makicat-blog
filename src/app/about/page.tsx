@@ -19,6 +19,7 @@ import { getAllAcgItemsAsync } from "@/lib/content";
 import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
 import { GameUidCards } from "@/components/GameUidCards";
+import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -163,6 +164,17 @@ export default async function AboutPage() {
             </div>
 
             <div className="mt-5 flex flex-wrap justify-center gap-2.5 sm:justify-start">
+              <a
+                href={siteConfig.author.bilibili}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
+                title="哔哩哔哩 · 真纪Makiovo 的个人空间"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#fb7299]/40 bg-[#fb7299]/12 px-4 py-2 text-xs font-semibold text-[#fb7299] transition hover:-translate-y-0.5 hover:border-[#fb7299]/75 hover:bg-[#fb7299]/20 dark:border-pink-400/35 dark:bg-pink-500/15 dark:text-pink-300"
+              >
+                <BilibiliTvIcon className="h-3.5 w-3.5" />
+                Bilibili 空间
+              </a>
               <a
                 href={settings.authorEmail}
                 className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
