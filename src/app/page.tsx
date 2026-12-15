@@ -187,7 +187,7 @@ export default async function HomePage() {
                       <span>Bilibili · 真纪Makiovo</span>
                     </a>
                   </div>
-                  <p className="mt-1.5 text-xs font-medium text-sky-600 dark:text-sky-300">
+                  <p className="mt-1.5 text-xs font-semibold text-sky-600 dark:text-sky-300">
                     {settings.authorRole}
                   </p>
                   <p className="mt-1 flex items-center gap-1 text-xs text-[var(--fg-muted)]">

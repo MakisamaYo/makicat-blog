@@ -9,7 +9,7 @@ export const siteConfig = {
   author: {
     name: "Maki Cat",
     handle: "@maki_cat",
-    role: "二次元全栈猫猫 · 冰雪蓝调收藏家",
+    role: "二次元游戏猫猫",
     avatar: "/images/avatar-maki.jpg",
     location: "初雪窗边小屋 · Maki's Room",
     bio: "偏爱游戏和动漫、午后一杯热咖啡、窗外下雨与窗边飘雪，把生活中的闪光碎片写成优雅的日常生活。",

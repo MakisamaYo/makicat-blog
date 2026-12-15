@@ -7,8 +7,6 @@ import {
   Database,
   Gamepad2,
   Layers,
-  Mail,
-  Rss,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -175,26 +173,12 @@ export default async function AboutPage() {
                 <BilibiliTvIcon className="h-3.5 w-3.5" />
                 Bilibili 空间
               </a>
-              <a
-                href={settings.authorEmail}
-                className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                联系我
-              </a>
               <Link
                 href="/friends"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/60 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:border-sky-200/20 dark:bg-slate-900/50"
               >
                 <Sparkles className="h-3.5 w-3.5 text-sky-500" />
                 友链与留言板
-              </Link>
-              <Link
-                href="/rss.xml"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/12 bg-white/60 px-4 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-sky-400 dark:border-sky-200/20 dark:bg-slate-900/50"
-              >
-                <Rss className="h-3.5 w-3.5 text-sky-500" />
-                订阅 RSS
               </Link>
             </div>
           </div>
