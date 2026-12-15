@@ -400,14 +400,14 @@ export function Navbar() {
                 className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/40 to-transparent xl:block"
               />
 
-              {/* Live Dynamic Telemetry Pill (Strict fixed width so toggling Play/Pause causes 0.00px layout shift!) */}
+              {/* Live Dynamic Telemetry Pill (Strict compact w-[72px] at all xl/2xl widths so max-w-6xl never overflows!) */}
               {bgmState.playing ? (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
                   title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
                   aria-label="暂停当前背景音乐"
-                  className="group hidden w-[74px] items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex 2xl:w-[136px]"
+                  className="group hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
                 >
                   <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                     <span
@@ -423,20 +423,16 @@ export function Navbar() {
                       style={{ animationDelay: "360ms" }}
                     />
                   </span>
-                  <span className="font-mono text-[10px] font-bold tracking-wider 2xl:hidden">
+                  <span className="font-mono text-[10px] font-bold tracking-wider">
                     BGM
                   </span>
-                  <span className="hidden max-w-[96px] truncate 2xl:inline">
-                    {bgmState.trackTitle || "冬日旋律"}
-                  </span>
-                  <Pause className="hidden h-3 w-3 shrink-0 opacity-65 transition group-hover:opacity-100 2xl:inline" />
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                   title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
-                  className="hidden w-[74px] items-center justify-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex 2xl:w-[136px]"
+                  className="hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex"
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-65" />
@@ -444,9 +440,6 @@ export function Navbar() {
                   </span>
                   <span className="font-mono text-[10px] font-bold tracking-wider text-sky-600 dark:text-cyan-300">
                     {telemetry.code}
-                  </span>
-                  <span className="hidden text-[11px] font-medium text-[var(--fg-secondary)] 2xl:inline">
-                    {telemetry.label}
                   </span>
                 </button>
               )}
@@ -527,7 +520,7 @@ export function Navbar() {
                   onClick={() => setExploreOpen((v) => !v)}
                   aria-expanded={exploreOpen}
                   aria-haspopup="menu"
-                  className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:px-3 ${
+                  className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:px-2.5 ${
                     (hoveredKey ?? activeKey) === "explore" || exploreOpen
                       ? "text-sky-800 dark:text-sky-100"
                       : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
