@@ -32,8 +32,8 @@ export default async function PostsPage({
         chapter="02"
         enTag="ARTICLES // MDX ARCHIVE"
         ghostWord="ARTICLES"
-        title="雪境文章馆"
-        accentSuffix="· 手札"
+        title="雪境档案馆"
+        accentSuffix="· 文章"
         description="所有文章均由云端后端与 MDX 驱动，支持 Shiki 语法高亮、多封面雪霜轮播、目录导航与全文检索。"
         jpVertical="言葉の結晶。"
         metrics={[

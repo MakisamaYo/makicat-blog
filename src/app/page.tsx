@@ -290,7 +290,7 @@ export default async function HomePage() {
         <div className="space-y-6 lg:col-span-8">
           <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
             <BookOpen className="h-4 w-4 text-sky-500" />
-            <span>最新手札</span>
+            <span>最新文章</span>
           </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {otherPosts.map((post) => (
