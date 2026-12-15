@@ -961,81 +961,172 @@ img[data-zoomable="true"]:hover {
 }
 
 /* =========================================================
-   Live2D-Style Standing Mascot (Pure GPU Transform Motion)
+   Live2D-Style Chibi Snow-Dragon Mascot (Pure GPU Motion)
    ========================================================= */
 @keyframes mascotLiveBreathe {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) rotate(-0.6deg) scaleX(1) scaleY(1);
+    transform: translate3d(0, 0, 0) rotate(-0.8deg) scaleX(1) scaleY(1);
   }
   50% {
-    transform: translate3d(0, -2px, 0) rotate(0.75deg) scaleX(0.994) scaleY(1.015);
+    transform: translate3d(0, -4px, 0) rotate(1deg) scaleX(0.988) scaleY(1.022);
   }
 }
 
 @keyframes mascotMusicSway {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) rotate(-1.9deg) scaleY(0.992);
+    transform: translate3d(0, 0, 0) rotate(-3.2deg) scaleX(1.02) scaleY(0.97);
   }
   25% {
-    transform: translate3d(0, -4px, 0) rotate(0deg) scaleY(1.018);
+    transform: translate3d(0, -8px, 0) rotate(0deg) scaleX(0.975) scaleY(1.035);
   }
   50% {
-    transform: translate3d(0, 0, 0) rotate(1.9deg) scaleY(0.992);
+    transform: translate3d(0, 0, 0) rotate(3.2deg) scaleX(1.02) scaleY(0.97);
   }
   75% {
-    transform: translate3d(0, -4px, 0) rotate(0deg) scaleY(1.018);
+    transform: translate3d(0, -8px, 0) rotate(0deg) scaleX(0.975) scaleY(1.035);
+  }
+}
+
+@keyframes mascotFishNibble {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.6deg) scale(1, 1);
+  }
+  25% {
+    transform: translate3d(0, 1.5px, 0) rotate(1.4deg) scale(1.03, 0.965);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) rotate(-1.2deg) scale(0.985, 1.02);
+  }
+  75% {
+    transform: translate3d(0, 1px, 0) rotate(1.6deg) scale(1.025, 0.97);
+  }
+}
+
+@keyframes mascotShyWiggle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.4deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -2px, 0) rotate(1.4deg) scale(1.015, 0.99);
   }
 }
 
 @keyframes mascotPatBounce {
   0% {
-    transform: scale(1, 1);
+    transform: scale(1, 1) translate3d(0, 0, 0);
   }
-  28% {
-    transform: scale(1.045, 0.945) translateY(3px);
+  22% {
+    transform: scale(1.09, 0.89) translate3d(0, 5px, 0);
   }
-  62% {
-    transform: scale(0.975, 1.032) translateY(-4px);
+  52% {
+    transform: scale(0.94, 1.07) translate3d(0, -10px, 0);
+  }
+  76% {
+    transform: scale(1.03, 0.97) translate3d(0, 1px, 0);
   }
   100% {
-    transform: scale(1, 1);
+    transform: scale(1, 1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mascotIdleHop {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  20% {
+    transform: translate3d(0, 2px, 0) scale(1.05, 0.94);
+  }
+  50% {
+    transform: translate3d(0, -11px, 0) scale(0.96, 1.05);
+  }
+  80% {
+    transform: translate3d(0, 1px, 0) scale(1.02, 0.98);
   }
 }
 
 @keyframes mascotStarFloat {
   0% {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.6);
+    transform: translate3d(0, 6px, 0) scale(0.55);
   }
   22% {
     opacity: 1;
-    transform: translate3d(0, -6px, 0) scale(1.08);
+    transform: translate3d(0, -8px, 0) scale(1.12);
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--sx, 10px), -44px, 0) scale(0.85);
+    transform: translate3d(var(--sx, 10px), -48px, 0) scale(0.82);
+  }
+}
+
+@keyframes mascotEmoteBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) scale(1.1);
+    opacity: 1;
   }
 }
 
 .mascot-live-breathe {
-  transform-origin: 50% 96%;
-  animation: mascotLiveBreathe 4.6s ease-in-out infinite;
+  transform-origin: 50% 94%;
+  animation: mascotLiveBreathe 3.8s ease-in-out infinite;
   will-change: transform;
 }
 
 .mascot-music-sway {
-  transform-origin: 50% 96%;
-  animation: mascotMusicSway 1.55s ease-in-out infinite;
+  transform-origin: 50% 94%;
+  animation: mascotMusicSway 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mascot-fish-nibble {
+  transform-origin: 50% 94%;
+  animation: mascotFishNibble 0.72s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mascot-shy-wiggle {
+  transform-origin: 50% 94%;
+  animation: mascotShyWiggle 2.1s ease-in-out infinite;
   will-change: transform;
 }
 
 .mascot-pat-bounce {
-  transform-origin: 50% 96%;
-  animation: mascotPatBounce 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 94%;
+  animation: mascotPatBounce 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot-idle-hop {
+  transform-origin: 50% 94%;
+  animation: mascotIdleHop 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mascot-star-float {
   animation: mascotStarFloat 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mascot-emote-bob {
+  animation: mascotEmoteBob 1.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-live-breathe,
+  .mascot-music-sway,
+  .mascot-fish-nibble,
+  .mascot-shy-wiggle,
+  .mascot-pat-bounce,
+  .mascot-idle-hop,
+  .mascot-star-float,
+  .mascot-emote-bob {
+    animation: none;
+  }
 }
