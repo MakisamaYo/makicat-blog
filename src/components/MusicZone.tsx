@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import type { AcgItem, BgmTrackItem } from "@/lib/content";
 import { getLyricsForTrack } from "@/lib/lyrics";
-import { CrystalTurntableDisc } from "./CrystalTurntableDisc";
 
 interface SyncedPlaybackState {
   playing: boolean;
@@ -81,6 +80,7 @@ export function MusicZone({
     isRealAudio: Boolean(tracks[0]?.audioUrl?.trim()),
   });
 
+  const caseRef = useRef<HTMLDivElement | null>(null);
   const miniSpecCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const lyricItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
@@ -180,7 +180,7 @@ export function MusicZone({
     });
   }, [activeLyricIdx, currentTrack?.id]);
 
-  // Live 60fps Luminous White-Ice Equalizer Bars Beside Square Album Cover (Exact Reference Placement!)
+  // Live 60fps Compact 24-Bar Dock FFT Spectrum (Idle-Light)
   useEffect(() => {
     const specCanvas = miniSpecCanvasRef.current;
     if (!specCanvas) return;
@@ -189,8 +189,8 @@ export function MusicZone({
     if (!specCtx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const specW = 144;
-    const specH = 68;
+    const specW = 140;
+    const specH = 28;
     specCanvas.width = specW * dpr;
     specCanvas.height = specH * dpr;
     specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -213,48 +213,35 @@ export function MusicZone({
 
       const t = now * 0.004;
       specCtx.clearRect(0, 0, specW, specH);
-      const barCount = 16;
-      const gap = 4.5;
+      const barCount = 24;
+      const gap = 2.5;
       const barW = (specW - gap * (barCount - 1)) / barCount;
-      // Gentle arched envelope so resting equalizer forms a crystal skyline like the reference
-      const idleShape = [
-        0.16, 0.24, 0.42, 0.28, 0.68, 0.48, 0.88, 0.56, 0.44, 0.78, 0.52,
-        0.36, 0.64, 0.4, 0.26, 0.16,
-      ];
       for (let i = 0; i < barCount; i++) {
-        let norm = idleShape[i % idleShape.length] * 0.46;
+        let norm = 0.14;
         if (state.playing) {
           if (hasEnergy) {
-            const bin = Math.min(36, Math.floor((i / barCount) * 30) + 1);
+            const bin = Math.min(40, Math.floor((i / barCount) * 32) + 1);
             norm = Math.max(
-              0.16,
+              0.14,
               Math.min(1, Math.pow(freqData[bin] / 255, 0.72) * 1.12)
             );
           } else {
             norm = Math.max(
-              0.16,
-              Math.min(
-                0.96,
-                idleShape[i % idleShape.length] *
-                  (0.65 + 0.35 * Math.sin(t * 1.8 + i * 0.65))
-              )
+              0.14,
+              Math.min(0.95, 0.4 + 0.35 * Math.sin(t * 1.6 + i * 0.5))
             );
           }
         }
-        const h = Math.max(5, norm * (specH - 8));
+        const h = Math.max(3, norm * (specH - 4));
         const x = i * (barW + gap);
         const grad = specCtx.createLinearGradient(0, specH, 0, 0);
-        grad.addColorStop(0, "rgba(14, 165, 233, 0.88)");
-        grad.addColorStop(0.55, "rgba(99, 102, 241, 0.84)");
-        grad.addColorStop(1, "rgba(244, 114, 182, 0.92)");
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.92)");
+        grad.addColorStop(1, "rgba(244, 114, 182, 0.95)");
         specCtx.fillStyle = grad;
-        specCtx.shadowColor = "rgba(56, 189, 248, 0.45)";
-        specCtx.shadowBlur = 5;
         specCtx.beginPath();
-        specCtx.roundRect(x, specH - h, barW, h, 3);
+        specCtx.roundRect(x, specH - h, barW, h, 2);
         specCtx.fill();
       }
-      specCtx.shadowBlur = 0;
 
       if (state.playing) {
         rafId = requestAnimationFrame(drawFrame);
@@ -348,16 +335,43 @@ export function MusicZone({
     );
   };
 
+  const handleCaseMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = caseRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const nx = x / Math.max(rect.width, 1) - 0.5;
+    const ny = y / Math.max(rect.height, 1) - 0.5;
+    el.style.transform = `perspective(900px) rotateY(${(nx * 14).toFixed(1)}deg) rotateX(${(-ny * 12).toFixed(1)}deg) translate3d(0, -3px, 0)`;
+    el.style.setProperty("--hx", `${((x / Math.max(rect.width, 1)) * 100).toFixed(1)}%`);
+    el.style.setProperty("--hy", `${((y / Math.max(rect.height, 1)) * 100).toFixed(1)}%`);
+    el.style.setProperty("--sheen", "1");
+  };
+
+  const handleCaseMouseLeave = () => {
+    const el = caseRef.current;
+    if (!el) return;
+    el.style.transform = "perspective(900px) rotateY(0deg) rotateX(0deg) translate3d(0, 0, 0)";
+    el.style.setProperty("--sheen", "0");
+  };
+
+  const currentTrackIndex = Math.max(
+    0,
+    tracks.findIndex((t) => t.id === currentTrack?.id)
+  );
+  const trackNoLabel = String(currentTrackIndex + 1).padStart(2, "0");
+
   const audioCount = tracks.filter((t) => Boolean(t.audioUrl?.trim())).length;
   const synthCount = tracks.length - audioCount;
   const isLiked = currentTrack ? likedIds.includes(currentTrack.id) : false;
 
   return (
     <div className="space-y-8">
-      {/* Theme-Adaptive Frosted Crystal Glass Music Console (贴合主站冰蓝雪瓷主题 + 3D 冰晶雪花素材) */}
+      {/* Unified Above-The-Fold Crystal Vinyl Music Sanctuary */}
       {currentTrack && (
-        <section className="ice-glass-strong relative overflow-hidden rounded-[2.2rem] border border-white/80 shadow-[0_28px_82px_-22px_rgba(14,165,233,0.38)] dark:border-sky-300/30">
-          {/* Theme-Cohesive Porcelain Ice-Blue & Album-Art Atmospheric Wash */}
+        <section className="ice-glass-strong relative overflow-hidden rounded-[2.2rem] border border-white/65 shadow-[0_28px_85px_-22px_rgba(14,165,233,0.42)] dark:border-sky-300/25">
+          {/* Dynamic Blurred Album Cover Ambient Wash */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -365,442 +379,248 @@ export function MusicZone({
             <img
               src={currentTrack.cover}
               alt=""
-              className="h-full w-full scale-125 object-cover opacity-30 blur-3xl saturate-140 transition-all duration-1000 dark:opacity-38"
+              className="h-full w-full scale-125 object-cover opacity-22 blur-3xl saturate-150 transition-all duration-1000 dark:opacity-28"
             />
-            <div className="absolute inset-0 bg-gradient-to-br from-white/74 via-sky-50/66 to-indigo-100/58 dark:from-slate-950/82 dark:via-slate-900/74 dark:to-indigo-950/82" />
-            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-sky-300/22 via-indigo-200/12 to-transparent dark:from-sky-400/20 dark:via-indigo-500/10" />
+            <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-sky-50/40 to-pink-50/38 dark:from-slate-950/78 dark:via-slate-900/68 dark:to-indigo-950/78" />
           </div>
 
-          {/* Flowing Translucent Ice-Crystal Ribbon & Faceted Ice Corner Shards */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1120 480"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-          >
-            <defs>
-              <linearGradient id="consoleIceRibbon" x1="0%" y1="0%" x2="100%" y2="25%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.22" />
-                <stop offset="30%" stopColor="#ffffff" stopOpacity="0.88" />
-                <stop offset="68%" stopColor="#7dd3fc" stopOpacity="0.62" />
-                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.32" />
-              </linearGradient>
-              <linearGradient id="consoleIceShard" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.94" />
-                <stop offset="52%" stopColor="#bae6fd" stopOpacity="0.68" />
-                <stop offset="100%" stopColor="#818cf8" stopOpacity="0.48" />
-              </linearGradient>
-            </defs>
-
-            {/* Sweeping Translucent Glass Ribbon Wrapping Across Top & Left Edge */}
-            <path
-              d="M -20 112 C 120 18, 340 46, 540 84 C 740 120, 920 20, 1140 94"
-              fill="none"
-              stroke="url(#consoleIceRibbon)"
-              strokeWidth="2.6"
-            />
-            <path
-              d="M -10 134 C 160 56, 320 96, 510 56 C 720 16, 960 66, 1135 128"
-              fill="none"
-              stroke="#38bdf8"
-              strokeOpacity="0.32"
-              strokeWidth="1.2"
-              strokeDasharray="4 6"
-            />
-
-            {/* Hanging Crystal Bead Thread on Far Left */}
-            <line
-              x1="44"
-              y1="104"
-              x2="44"
-              y2="244"
-              stroke="#38bdf8"
-              strokeOpacity="0.48"
-              strokeWidth="1.25"
-              strokeDasharray="3 5"
-            />
-
-            {/* Faceted Ice-Crystal Clusters Anchoring Bottom-Left & Bottom-Right Corners */}
-            <g opacity="0.82">
-              <polygon
-                points="14,462 56,418 92,458 46,476"
-                fill="url(#consoleIceShard)"
-                stroke="#ffffff"
-                strokeWidth="1.2"
-              />
-              <polygon
-                points="74,474 114,436 146,472"
-                fill="#bae6fd"
-                fillOpacity="0.4"
-                stroke="#ffffff"
-                strokeOpacity="0.8"
-                strokeWidth="1"
-              />
-              <polygon
-                points="980,468 1034,404 1086,448 1044,478"
-                fill="url(#consoleIceShard)"
-                stroke="#ffffff"
-                strokeWidth="1.3"
-              />
-              <polygon
-                points="1046,476 1094,422 1118,468"
-                fill="#7dd3fc"
-                fillOpacity="0.45"
-                stroke="#ffffff"
-                strokeWidth="1.1"
-              />
-            </g>
-
-            {/* Starlight Specular Flares Along the Crystal Rim */}
-            <g transform="translate(808, 42)">
-              <path
-                d="M0 -18 L2.4 -2.4 L18 0 L2.4 2.4 L0 18 L-2.4 2.4 L-18 0 L-2.4 -2.4 Z"
-                fill="#ffffff"
-                stroke="#7dd3fc"
-                strokeWidth="0.8"
-                className="magic-star-breathe"
-              />
-            </g>
-            <g transform="translate(476, 174)">
-              <path
-                d="M0 -9 L1.5 -1.5 L9 0 L1.5 1.5 L0 9 L-1.5 1.5 L-9 0 L-1.5 -1.5 Z"
-                fill="#38bdf8"
-                opacity="0.72"
-              />
-            </g>
-            <g transform="translate(1058, 396)">
-              <path
-                d="M0 -12 L1.8 -1.8 L12 0 L1.8 1.8 L0 12 L-1.8 1.8 L-12 0 L-1.8 -1.8 Z"
-                fill="#ffffff"
-                stroke="#7dd3fc"
-                strokeWidth="0.7"
-                opacity="0.92"
-              />
-            </g>
-          </svg>
-
-          {/* Delicate Scattered Mini Snowflakes (Clean, Airy & Theme-Native) */}
-          <Snowflake
-            aria-hidden="true"
-            strokeWidth={1.5}
-            className="pointer-events-none absolute left-4 top-14 z-20 h-6 w-6 text-sky-400/75 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] dark:text-sky-200/70"
-          />
-          <Snowflake
-            aria-hidden="true"
-            strokeWidth={1.6}
-            className="pointer-events-none absolute left-8 top-[242px] z-20 hidden h-4 w-4 text-sky-400/65 sm:block dark:text-sky-200/65"
-          />
-          <Snowflake
-            aria-hidden="true"
-            strokeWidth={1.6}
-            className="pointer-events-none absolute left-[46%] top-14 z-10 hidden h-4 w-4 text-sky-400/55 lg:block dark:text-sky-200/55"
-          />
-          <Snowflake
-            aria-hidden="true"
-            strokeWidth={1.6}
-            className="pointer-events-none absolute left-[52%] top-[288px] z-10 hidden h-3.5 w-3.5 text-pink-400/55 lg:block dark:text-pink-200/55"
-          />
-          <Snowflake
-            aria-hidden="true"
-            strokeWidth={1.5}
-            className="pointer-events-none absolute bottom-16 right-6 z-10 hidden h-5 w-5 text-indigo-400/60 sm:block dark:text-sky-200/60"
-          />
-
-          {/* Top Ice-to-Sakura Hairline */}
+          {/* Pastel Top Hairline */}
           <div
             aria-hidden="true"
-            className="relative z-20 h-1 w-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400"
+            className="relative h-1 w-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400"
           />
 
-          {/* Subtle Top Lounge Status Bar */}
-          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sky-300/25 px-6 py-3 sm:px-9 dark:border-white/15">
+          {/* Compact Integrated Editorial Lounge Top Bar */}
+          <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-sky-300/20 px-6 py-3.5 sm:px-9">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 text-white shadow-md shadow-sky-400/30">
-                <Headphones className="h-3.5 w-3.5" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-pink-400 text-white shadow-md shadow-sky-400/35">
+                <Headphones className="h-4 w-4" />
               </span>
-              <h1 className="text-sm font-semibold tracking-tight text-[var(--fg-primary)] sm:text-base">
-                冬日音乐屋 · 冰晶唱机
-              </h1>
-              <span className="hidden rounded-full border border-sky-300/45 bg-white/55 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-widest text-sky-700 sm:inline dark:border-white/25 dark:bg-white/10 dark:text-sky-100">
-                SNOWY CRYSTAL DECK
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/40 bg-white/60 px-2.5 py-0.5 font-mono font-semibold text-sky-700 backdrop-blur-md dark:border-white/20 dark:bg-white/10 dark:text-sky-100">
-                <Radio className="h-3 w-3 text-sky-500 dark:text-sky-300" />
-                {sampleRateKhz}kHz · {currentTrack.bpm || 74} BPM
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-pink-300/45 bg-pink-400/15 px-2.5 py-0.5 font-semibold text-pink-600 backdrop-blur-md dark:border-sky-200/35 dark:bg-sky-400/20 dark:text-white">
-                <Snowflake className="h-3 w-3" />
-                {state.playing ? "Now Playing · 切页不断音" : `共 ${tracks.length} 首私藏`}
-              </span>
-            </div>
-          </div>
-
-          {/* Inner Translucent Beveled Porcelain Glass Player Console */}
-          <div className="relative z-20 px-5 pb-5 pt-6 sm:px-10 sm:pb-7 sm:pt-7">
-            <div className="relative rounded-3xl border border-white/85 bg-white/52 p-5 shadow-[0_20px_54px_-16px_rgba(14,165,233,0.22),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-xl sm:p-7 dark:border-sky-200/25 dark:bg-white/[0.07] dark:shadow-[0_20px_54px_-16px_rgba(2,6,23,0.65),inset_0_1px_1px_rgba(255,255,255,0.35)]">
-              <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
-                {/* LEFT COLUMN (7 cols): Square Album Cover + Luminous Equalizer + Track Meta + Scrubber + Transport + 1% Volume */}
-                <div className="flex flex-col justify-between space-y-5 lg:col-span-7">
-                  {/* Top Row: Square Crisp Album Cover + Real-Time Crystal Equalizer Bars */}
-                  <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-                    <div className="group/art relative h-[152px] w-[152px] shrink-0 overflow-hidden rounded-2xl border-2 border-white/95 bg-sky-100/50 shadow-[0_16px_38px_-10px_rgba(14,165,233,0.38)] sm:h-[168px] sm:w-[168px] dark:border-sky-200/60 dark:bg-slate-900/60">
-                      <img
-                        src={currentTrack.cover}
-                        alt={currentTrack.title}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/art:scale-105"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.3)_0%,transparent_44%,rgba(125,211,252,0.14)_100%)]"
-                      />
-                    </div>
-
-                    {/* Right of Square Cover: Live Glowing FFT Bars + Quality Tag */}
-                    <div className="flex flex-1 flex-col items-center justify-end gap-3 sm:items-start">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md border border-pink-400/45 bg-pink-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-pink-600 dark:border-sky-200/45 dark:bg-sky-300/20 dark:text-sky-100">
-                          {state.isRealAudio ? "SQ 无损音频" : "CRYSTAL HI-FI"}
-                        </span>
-                        <span className="text-xs font-semibold text-sky-700 dark:text-sky-200">
-                          {currentTrack.artist}
-                        </span>
-                      </div>
-
-                      <canvas
-                        ref={miniSpecCanvasRef}
-                        aria-hidden="true"
-                        className="h-[68px] w-[144px]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Track Title & Now Playing Subtitle */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <Music2 className="h-4 w-4 shrink-0 text-sky-500 dark:text-sky-300" />
-                        <h2 className="truncate text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                          {currentTrack.title}
-                        </h2>
-                      </div>
-                      <p className="mt-0.5 text-xs font-medium text-[var(--fg-muted)]">
-                        {state.playing ? "Now Playing..." : "Paused · 点击冰晶光碟或播放键开启冬日旋律"}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleLike(currentTrack.id)}
-                      aria-label="红心收藏歌曲"
-                      title={isLiked ? "取消红心收藏" : "红心收藏歌曲"}
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition duration-300 ${
-                        isLiked
-                          ? "border-rose-300/80 bg-rose-500/15 text-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.28)] dark:border-pink-300/70 dark:bg-pink-400/25 dark:text-pink-200"
-                          : "border-sky-300/40 bg-white/60 text-[var(--fg-muted)] hover:border-rose-300 hover:text-rose-500 dark:border-white/25 dark:bg-white/10 dark:text-sky-100/80"
-                      }`}
-                    >
-                      <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
-                    </button>
-                  </div>
-
-                  {/* Luminous Ice-to-Sakura Progress Scrubber */}
-                  <div className="space-y-1.5">
-                    <div className="group relative flex h-4 w-full items-center">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-white/20">
-                        <div
-                          style={{ width: `${progressPct}%` }}
-                          className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-pink-400 shadow-[0_0_10px_rgba(56,189,248,0.65)] transition-[width] duration-150 dark:from-white dark:via-sky-200 dark:to-cyan-300"
-                        />
-                      </div>
-                      <span
-                        aria-hidden="true"
-                        style={{ left: `calc(${progressPct}% - 7px)` }}
-                        className="pointer-events-none absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-sky-500 shadow-[0_0_12px_rgba(56,189,248,0.8)] transition-transform group-hover:scale-125 dark:bg-white"
-                      />
-                      <input
-                        type="range"
-                        min={0}
-                        max={totalSec}
-                        step={0.5}
-                        value={Math.min(effectiveTime, totalSec)}
-                        onChange={(e) => handleSeek(Number(e.target.value))}
-                        aria-label="播放进度条"
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] font-medium tabular-nums text-[var(--fg-muted)]">
-                      <span>{formatTime(effectiveTime)}</span>
-                      <span>{formatTime(totalSec)}</span>
-                    </div>
-                  </div>
-
-                  {/* Minimal Crystal Transport Row + Precision 1% Volume Capsule */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                    {/* Iconic Crystal Transport Buttons */}
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <button
-                        type="button"
-                        onClick={cyclePlayMode}
-                        title={
-                          playMode === "list"
-                            ? "列表循环"
-                            : playMode === "single"
-                              ? "单曲循环"
-                              : "随机播放"
-                        }
-                        aria-label="切换播放模式"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-secondary)] transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
-                      >
-                        {playMode === "single" ? (
-                          <Repeat1 className="h-4 w-4 text-pink-500 dark:text-sky-200" />
-                        ) : playMode === "shuffle" ? (
-                          <Shuffle className="h-4 w-4 text-sky-500 dark:text-sky-200" />
-                        ) : (
-                          <Repeat className="h-4 w-4" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={playPrev}
-                        aria-label="上一首"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-800 transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
-                      >
-                        <SkipBack className="h-4 w-4 fill-current" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={togglePlay}
-                        aria-label={state.playing ? "暂停播放" : "开始播放"}
-                        className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 text-white shadow-[0_10px_28px_-6px_rgba(14,165,233,0.62)] ring-2 ring-white/85 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 dark:bg-white/18 dark:from-transparent dark:via-transparent dark:to-transparent dark:ring-white/85 dark:shadow-[0_0_24px_rgba(186,230,253,0.65)]"
-                      >
-                        {state.playing ? (
-                          <Pause className="h-5 w-5 fill-current" />
-                        ) : (
-                          <Play className="ml-0.5 h-5 w-5 fill-current" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={playNext}
-                        aria-label="下一首"
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-slate-800 transition hover:bg-sky-500/12 hover:text-sky-600 dark:text-white/90 dark:hover:bg-white/15 dark:hover:text-white"
-                      >
-                        <SkipForward className="h-4 w-4 fill-current" />
-                      </button>
-                    </div>
-
-                    {/* Precision 1% Crystal Volume Capsule */}
-                    <div
-                      onWheel={(e) => {
-                        e.preventDefault();
-                        const delta = e.deltaY < 0 ? 1 : -1;
-                        setExactVolumePercent(volumePercent + delta);
-                      }}
-                      title="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）"
-                      className="flex items-center gap-1.5 rounded-full border border-sky-300/45 bg-white/70 px-3 py-1.5 shadow-sm backdrop-blur-md dark:border-white/30 dark:bg-white/10"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.dispatchEvent(
-                            new CustomEvent("yukilog:bgm-volume", {
-                              detail: { muted: !state.muted },
-                            })
-                          )
-                        }
-                        aria-label={state.muted ? "取消静音" : "静音"}
-                        className="text-sky-600 transition hover:text-sky-500 dark:text-sky-100 dark:hover:text-white"
-                      >
-                        {state.muted || volumePercent === 0 ? (
-                          <VolumeX className="h-4 w-4" />
-                        ) : (
-                          <Volume2 className="h-4 w-4" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setExactVolumePercent(volumePercent - 1)}
-                        aria-label="音量减 1%"
-                        title="音量 -1%"
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-
-                      <div className="group/vol relative flex h-4 w-24 items-center sm:w-28">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-white/20">
-                          <div
-                            style={{ width: `${volumePercent}%` }}
-                            className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400 dark:from-sky-200 dark:via-white dark:to-cyan-200"
-                          />
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          style={{ left: `calc(${volumePercent}% - 6px)` }}
-                          className="pointer-events-none absolute h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow-md shadow-sky-400/50 transition-transform group-hover/vol:scale-125 dark:bg-white"
-                        />
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={volumePercent}
-                          onChange={(e) =>
-                            setExactVolumePercent(Number(e.target.value))
-                          }
-                          aria-label="音乐音量百分比"
-                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setExactVolumePercent(volumePercent + 1)}
-                        aria-label="音量加 1%"
-                        title="音量 +1%"
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:text-sky-100/80 dark:hover:bg-white/15 dark:hover:text-white"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-
-                      <span className="w-9 text-right font-mono text-[11px] font-semibold tabular-nums text-sky-700 dark:text-white">
-                        {volumePercent}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* RIGHT COLUMN (5 cols): Pure Crystal-Glass Snowflake Turntable CD + Faceted Diamond Tonearm */}
-                <div className="flex items-center justify-center lg:col-span-5">
-                  <CrystalTurntableDisc
-                    playing={state.playing}
-                    title={currentTrack.title}
-                    onToggle={togglePlay}
-                  />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm font-extrabold tracking-tight text-[var(--fg-primary)] sm:text-base">
+                    冬日音乐屋 · 冰晶唱片室
+                  </h1>
+                  <span className="hidden rounded-full bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 sm:inline dark:text-sky-200">
+                    CRYSTAL LOUNGE
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Integrated Translucent Glass Auto-Scrolling Bilingual Lyrics Strip */}
-            <div className="mt-4 rounded-2xl border border-white/70 bg-white/48 px-4 py-2 shadow-sm backdrop-blur-md dark:border-white/20 dark:bg-slate-950/30">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/35 bg-white/50 px-2.5 py-0.5 font-mono font-bold text-sky-700 dark:bg-slate-900/50 dark:text-sky-200">
+                <Radio className="h-3 w-3 text-cyan-500" />
+                {sampleRateKhz}kHz · {currentTrack.bpm || 74} BPM
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-pink-400/15 px-2.5 py-0.5 font-bold text-pink-600 dark:text-pink-300">
+                <Snowflake className="h-3 w-3" />
+                {state.playing ? "播放中 · 切页不断音" : `共 ${tracks.length} 首私藏`}
+              </span>
+            </div>
+          </div>
+
+          {/* Main Dual-Column Vinyl + Centered Auto-Scrolling Lyrics Stage */}
+          <div className="relative grid grid-cols-1 items-center gap-8 px-6 py-7 sm:px-10 sm:py-9 lg:grid-cols-12">
+            {/* Left: Unique Square Crystal Acrylic Jewel-Case (冰晶亚克力立体唱片砖) */}
+            <div className="flex flex-col items-center justify-center lg:col-span-5">
+              <div className="relative flex flex-col items-center py-3">
+                {/* Soft Breathing Ambient Aura Behind Square Acrylic Case */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-1/2 top-1/2 h-[264px] w-[264px] -translate-x-1/2 -translate-y-1/2 rounded-[36px] bg-gradient-to-br from-sky-400/28 via-violet-300/22 to-pink-400/28 blur-2xl transition-all duration-700 ${
+                    state.playing
+                      ? "scale-105 opacity-95"
+                      : "scale-95 opacity-45"
+                  }`}
+                />
+
+                {/* 2.5D Interactive Square Acrylic Collector Case + Translucent Gliding Prism Edge */}
+                <div
+                  ref={caseRef}
+                  onMouseMove={handleCaseMouseMove}
+                  onMouseLeave={handleCaseMouseLeave}
+                  onClick={togglePlay}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      togglePlay();
+                    }
+                  }}
+                  aria-label={state.playing ? "点击暂停播放" : "点击开始播放"}
+                  title="点击冰晶方盒可切换播放/暂停，移动鼠标可观赏 2.5D 全息折光"
+                  className="group/case relative cursor-pointer transition-transform duration-300 ease-out focus:outline-none"
+                >
+                  {/* Translucent Iridescent Crystal CD Edge Peeking Smoothly From Right Side While Playing */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute right-0 top-1/2 -z-10 h-[206px] w-[206px] -translate-y-1/2 rounded-full border border-white/80 bg-[conic-gradient(from_0deg,rgba(186,230,253,0.75),rgba(233,213,255,0.65),rgba(251,207,232,0.72),rgba(255,255,255,0.85),rgba(125,211,252,0.78),rgba(186,230,253,0.75))] shadow-[0_14px_34px_-10px_rgba(56,189,248,0.45)] backdrop-blur-md transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[222px] sm:w-[222px] dark:border-sky-200/45 ${
+                      state.playing
+                        ? "translate-x-9 opacity-95 sm:translate-x-11"
+                        : "translate-x-2 opacity-40"
+                    }`}
+                  >
+                    <div
+                      style={{
+                        animationPlayState: state.playing ? "running" : "paused",
+                      }}
+                      className="animate-spin-slow relative flex h-full w-full items-center justify-center rounded-full"
+                    >
+                      <span className="absolute inset-3 rounded-full border border-white/55" />
+                      <span className="absolute inset-7 rounded-full border border-sky-400/25" />
+                      <span className="h-14 w-14 rounded-full border-2 border-white/90 bg-white/55 shadow-inner backdrop-blur-md dark:bg-slate-900/55" />
+                      <span className="absolute h-5 w-5 rounded-full border border-sky-400/50 bg-slate-900/20" />
+                    </div>
+                  </div>
+
+                  {/* Thick Beveled Square Frosted Acrylic Jewel-Case */}
+                  <div className="relative h-[238px] w-[238px] overflow-hidden rounded-[26px] border-2 border-white/85 bg-gradient-to-br from-white/75 via-sky-50/45 to-white/55 p-3 shadow-[0_24px_54px_-16px_rgba(14,165,233,0.42),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl sm:h-[256px] sm:w-[256px] dark:border-sky-200/35 dark:from-slate-900/75 dark:via-slate-800/55 dark:to-indigo-950/65">
+                    {/* 4 Corner Crystalline Acrylic Screw-Pins */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-sky-300/75 shadow-sm"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2 top-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-pink-300/75 shadow-sm"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-2 left-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-violet-300/75 shadow-sm"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-2 right-2 z-20 h-1.5 w-1.5 rounded-full border border-white/90 bg-cyan-300/75 shadow-sm"
+                    />
+
+                    {/* Inner Square Album Stage + Japanese OBI Spine */}
+                    <div className="relative flex h-full w-full overflow-hidden rounded-[18px] border border-white/75 bg-slate-900/10 shadow-inner dark:border-sky-200/25">
+                      {/* Left Translucent Japanese OBI Spine Band */}
+                      <div
+                        aria-hidden="true"
+                        className="relative z-10 flex w-7 shrink-0 flex-col items-center justify-between border-r border-white/60 bg-white/75 py-2.5 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-950/75"
+                      >
+                        <span className="font-mono text-[8px] font-black tracking-widest text-sky-600 dark:text-sky-300">
+                          {trackNoLabel}
+                        </span>
+                        <span
+                          style={{ writingMode: "vertical-rl" }}
+                          className="font-mono text-[8px] font-bold tracking-[0.26em] text-slate-600/85 dark:text-sky-200/80"
+                        >
+                          SNOWFIELD // HI-FI
+                        </span>
+                        <span
+                          className={`h-2 w-2 rounded-full transition-colors ${
+                            state.playing
+                              ? "bg-gradient-to-tr from-sky-400 to-pink-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                              : "bg-slate-300 dark:bg-slate-600"
+                          }`}
+                        />
+                      </div>
+
+                      {/* Crisp Full-Bleed Square Cover Artwork */}
+                      <div className="relative flex-1 overflow-hidden">
+                        <img
+                          src={currentTrack.cover}
+                          alt={currentTrack.title}
+                          className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            state.playing
+                              ? "scale-[1.04]"
+                              : "scale-100 group-hover/case:scale-[1.03]"
+                          }`}
+                        />
+
+                        {/* Diagonal Acrylic Glass Specular Highlight */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(132deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_34%,transparent_52%,rgba(125,211,252,0.14)_100%)]"
+                        />
+
+                        {/* Cursor-Following Holographic Foil Sheen */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                          style={{
+                            opacity: "var(--sheen, 0)",
+                            background:
+                              "radial-gradient(180px circle at var(--hx, 50%) var(--hy, 50%), rgba(255,255,255,0.42), rgba(125,211,252,0.2) 45%, rgba(244,114,182,0.14) 70%, transparent 85%)",
+                          }}
+                        />
+
+                        {/* Bottom-Right Live Micro Status Pill */}
+                        <div className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-slate-950/55 px-2.5 py-1 text-[9px] font-bold tracking-wider text-white backdrop-blur-md">
+                          {state.playing ? (
+                            <>
+                              <span className="flex h-2.5 items-end gap-[2px]">
+                                <span className="nav-eq-bar h-full w-[2px] rounded-full bg-sky-300" />
+                                <span
+                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-pink-300"
+                                  style={{ animationDelay: "0.2s" }}
+                                />
+                                <span
+                                  className="nav-eq-bar h-full w-[2px] rounded-full bg-cyan-300"
+                                  style={{ animationDelay: "0.4s" }}
+                                />
+                              </span>
+                              <span className="font-mono">PLAYING</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-2.5 w-2.5 fill-current text-sky-300" />
+                              <span className="font-mono">PAUSED</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Soft Frosted Reflection Pedestal Under Square Case */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none mt-3 h-2.5 w-44 rounded-full bg-gradient-to-r from-transparent via-sky-500/25 to-transparent blur-sm dark:via-sky-300/25"
+                />
+              </div>
+            </div>
+
+            {/* Right: Track Info + Faded Auto-Scrolling Lyrics */}
+            <div className="flex flex-col space-y-4 lg:col-span-7">
+              <div className="space-y-1.5 text-center lg:text-left">
+                <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                  <span className="rounded-md border border-pink-400/50 bg-pink-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-pink-600 dark:text-pink-300">
+                    {state.isRealAudio ? "SQ 无损音频" : "CRYSTAL HI-FI"}
+                  </span>
+                  <span className="text-xs font-medium text-[var(--fg-secondary)]">
+                    歌手：
+                    <span className="font-bold text-sky-600 dark:text-sky-300">
+                      {currentTrack.artist}
+                    </span>
+                  </span>
+                  <span className="hidden text-xs text-[var(--fg-muted)] sm:inline">
+                    · 专辑：Maki Cat 雪境私藏辑
+                  </span>
+                </div>
+
+                <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg-primary)] sm:text-3xl">
+                  {currentTrack.title}
+                </h2>
+              </div>
+
+              {/* NetEase-Style Faded Center-Scrolling Lyrics */}
               <div
                 ref={lyricsBoxRef}
                 style={{
                   maskImage:
-                    "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
                   WebkitMaskImage:
-                    "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
                 }}
-                className="relative h-[116px] overflow-y-auto py-8 text-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="relative h-[232px] overflow-y-auto px-2 py-14 text-center lg:text-left [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <div className="space-y-2.5">
+                <div className="space-y-4">
                   {lyrics.map((line, idx) => {
                     const active = idx === activeLyricIdx;
                     return (
@@ -811,23 +631,239 @@ export function MusicZone({
                         }}
                         type="button"
                         onClick={() => handleSeek(line.time)}
-                        className={`block w-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`block w-full transition-all duration-500 ${
                           active
-                            ? "scale-[1.03] text-sm font-semibold text-sky-700 sm:text-base dark:text-white dark:drop-shadow-[0_0_12px_rgba(186,230,253,0.85)]"
-                            : "text-xs font-normal text-[var(--fg-muted)] opacity-65 hover:opacity-100 dark:text-sky-100/50 dark:hover:text-sky-100/85"
+                            ? "scale-[1.03] text-base font-extrabold text-sky-700 dark:text-sky-200 sm:text-lg"
+                            : "text-xs font-medium text-[var(--fg-muted)] opacity-65 hover:opacity-100 sm:text-sm"
                         }`}
                       >
                         <span className={`block ${active ? "ice-text-gradient" : ""}`}>
                           {line.text}
                         </span>
                         {line.sub && (
-                          <span className="mt-0.5 block text-[11px] opacity-75">
+                          <span className="mt-0.5 block text-[11px] font-normal opacity-75">
                             {line.sub}
                           </span>
                         )}
                       </button>
                     );
                   })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Integrated Frosted Glass Dock Control Bar */}
+          <div className="relative border-t border-sky-300/25 bg-white/58 px-5 pb-5 pt-4 backdrop-blur-xl sm:px-9 dark:bg-slate-950/58">
+            {/* Custom Gradient Progress Scrubber */}
+            <div className="mb-4 flex items-center gap-3">
+              <span className="w-10 font-mono text-[11px] font-semibold text-[var(--fg-muted)]">
+                {formatTime(effectiveTime)}
+              </span>
+
+              <div className="group relative flex h-4 flex-1 items-center">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/10 dark:bg-sky-200/15">
+                  <div
+                    style={{ width: `${progressPct}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400 transition-[width] duration-150"
+                  />
+                </div>
+                <span
+                  aria-hidden="true"
+                  style={{ left: `calc(${progressPct}% - 6px)` }}
+                  className="pointer-events-none absolute h-3 w-3 rounded-full border-2 border-white bg-sky-400 shadow-md shadow-sky-400/50 transition-transform group-hover:scale-125"
+                />
+                <input
+                  type="range"
+                  min={0}
+                  max={totalSec}
+                  step={0.5}
+                  value={Math.min(effectiveTime, totalSec)}
+                  onChange={(e) => handleSeek(Number(e.target.value))}
+                  aria-label="播放进度条"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </div>
+
+              <span className="w-10 text-right font-mono text-[11px] font-semibold text-[var(--fg-muted)]">
+                {formatTime(totalSec)}
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+              {/* Left: Mini Cover + Like */}
+              <div className="flex items-center gap-3">
+                <img
+                  src={currentTrack.cover}
+                  alt={currentTrack.title}
+                  className="h-10 w-10 rounded-xl border border-white/80 object-cover shadow-sm"
+                />
+                <div className="max-w-[140px] sm:max-w-[175px]">
+                  <p className="truncate text-xs font-extrabold text-[var(--fg-primary)]">
+                    {currentTrack.title}
+                  </p>
+                  <p className="truncate text-[10px] text-[var(--fg-muted)]">
+                    {currentTrack.artist}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleLike(currentTrack.id)}
+                  aria-label="红心收藏歌曲"
+                  title={isLiked ? "取消红心收藏" : "红心收藏歌曲"}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                    isLiked
+                      ? "bg-rose-500/15 text-rose-500"
+                      : "text-[var(--fg-muted)] hover:bg-rose-500/10 hover:text-rose-400"
+                  }`}
+                >
+                  <Heart
+                    className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`}
+                  />
+                </button>
+              </div>
+
+              {/* Center: Iconic Transport Cluster */}
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
+                <button
+                  type="button"
+                  onClick={cyclePlayMode}
+                  title={
+                    playMode === "list"
+                      ? "列表循环"
+                      : playMode === "single"
+                        ? "单曲循环"
+                        : "随机播放"
+                  }
+                  aria-label="切换播放模式"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-secondary)] transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+                >
+                  {playMode === "single" ? (
+                    <Repeat1 className="h-4 w-4 text-pink-500" />
+                  ) : playMode === "shuffle" ? (
+                    <Shuffle className="h-4 w-4 text-sky-500" />
+                  ) : (
+                    <Repeat className="h-4 w-4" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={playPrev}
+                  aria-label="上一首"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-primary)] transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+                >
+                  <SkipBack className="h-4 w-4 fill-current" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={state.playing ? "暂停播放" : "开始播放"}
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-pink-400 text-white shadow-[0_10px_28px_-6px_rgba(14,165,233,0.68)] transition hover:scale-105 active:scale-95"
+                >
+                  {state.playing ? (
+                    <Pause className="h-5 w-5 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={playNext}
+                  aria-label="下一首"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--fg-primary)] transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+                >
+                  <SkipForward className="h-4 w-4 fill-current" />
+                </button>
+              </div>
+
+              {/* Right: Live Compact FFT Spectrum + Precision 1% Volume Capsule */}
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <canvas
+                  ref={miniSpecCanvasRef}
+                  aria-hidden="true"
+                  className="hidden h-[26px] w-[124px] xl:block"
+                />
+
+                <div
+                  onWheel={(e) => {
+                    e.preventDefault();
+                    const delta = e.deltaY < 0 ? 1 : -1;
+                    setExactVolumePercent(volumePercent + delta);
+                  }}
+                  title="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）"
+                  className="flex items-center gap-2 rounded-full border border-sky-300/40 bg-white/60 px-3 py-1.5 shadow-sm backdrop-blur-md dark:border-sky-300/25 dark:bg-slate-900/55"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("yukilog:bgm-volume", {
+                          detail: { muted: !state.muted },
+                        })
+                      )
+                    }
+                    aria-label={state.muted ? "取消静音" : "静音"}
+                    className="text-sky-600 transition hover:text-sky-500 dark:text-sky-300"
+                  >
+                    {state.muted || volumePercent === 0 ? (
+                      <VolumeX className="h-4 w-4" />
+                    ) : (
+                      <Volume2 className="h-4 w-4" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExactVolumePercent(volumePercent - 1)}
+                    aria-label="音量减 1%"
+                    title="音量 -1%"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:hover:text-sky-300"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+
+                  <div className="group/vol relative flex h-4 w-28 items-center sm:w-32">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/12 dark:bg-sky-200/15">
+                      <div
+                        style={{ width: `${volumePercent}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400"
+                      />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      style={{ left: `calc(${volumePercent}% - 6px)` }}
+                      className="pointer-events-none absolute h-3 w-3 rounded-full border-2 border-white bg-sky-500 shadow-md shadow-sky-400/50 transition-transform group-hover/vol:scale-125"
+                    />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={volumePercent}
+                      onChange={(e) =>
+                        setExactVolumePercent(Number(e.target.value))
+                      }
+                      aria-label="音乐音量百分比"
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setExactVolumePercent(volumePercent + 1)}
+                    aria-label="音量加 1%"
+                    title="音量 +1%"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 active:scale-90 dark:hover:text-sky-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+
+                  <span className="w-9 text-right font-mono text-[11px] font-bold tabular-nums text-sky-700 dark:text-sky-200">
+                    {volumePercent}%
+                  </span>
                 </div>
               </div>
             </div>
