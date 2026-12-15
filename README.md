@@ -45,7 +45,7 @@
 - **框架与语言**：Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4
 - **内容与渲染**：MDX (`next-mdx-remote`) · Shiki 语法高亮 · 动态 OG Image (`opengraph-image.tsx`) · Canvas / Web Audio API
 - **评论与社交**：Giscus (GitHub Discussions) · RSS (`/rss.xml`) · Sitemap (`/sitemap.xml`)
-- **生产托管**：独立 Linux 服务器 · 宝塔面板 · Nginx HTTPS 反向代理（120M 媒体直传）· PM2 (`makicat-blog`) · 本地磁盘持久化
+- **生产托管**：独立 Linux 服务器 · Nginx HTTPS 反向代理 · PM2 进程守护 · 磁盘持久化
 
 ---
 
@@ -64,23 +64,23 @@ npm run dev
 
 ---
 
-## 🐧 Linux / 宝塔服务器生产部署与更新
+## 🐧 自托管 Linux 服务器部署参考
 
-生产环境采用 **独立 Linux 服务器 + 宝塔面板 + Nginx HTTPS + PM2** 运行于 `/www/wwwroot/blog-app`：
+本项目支持使用任意 Linux 服务器配合 **Nginx HTTPS + PM2** 自托管运行：
 
-1. **环境变量**：在服务器项目根目录准备 `.env.production`（不纳入 Git 追踪）：
+1. **环境变量**：在服务器项目根目录创建 `.env.production`（已加入 `.gitignore`，不会提交到 Git）：
    ```env
-   NEXT_PUBLIC_SITE_URL=https://makicat.cn
-   STUDIO_ADMIN_TOKEN=你的高强度后台口令
+   NEXT_PUBLIC_SITE_URL=https://your-domain.com
+   STUDIO_ADMIN_TOKEN=your-strong-random-token
    ```
-2. **Nginx 配置要点**：反代至 `http://127.0.0.1:3000`，透传 `X-Forwarded-Proto $scheme`，并将 `client_max_body_size` 调至 `120M` 以支持高清视频与无损音乐上传。
-3. **安全更新（保护线上运行数据）**：
-   拉取代码前务必保护 `.env.production`、`public/uploads/` 以及线上后台产生的 `content/` 运行数据（如访客评论 `moment-comments.json`、点赞/浏览记录及线上编辑过的歌单/碎碎念），再执行构建与重启：
+2. **Nginx 反向代理**：将 HTTPS 流量反代至本地 Node.js 服务端口，并按需调大 `client_max_body_size` 以支持高清视频与音频上传。
+3. **构建与启动**：
    ```bash
-   cd /www/wwwroot/blog-app
+   npm install
    npm run build
-   pm2 restart makicat-blog
+   pm2 start npm --name "your-blog" -- start
    ```
+   > 提示：更新代码前请注意保护服务器本地的 `.env.production`、`public/uploads/` 以及运行期产生的 `content/` 数据。
 
 ---
 
