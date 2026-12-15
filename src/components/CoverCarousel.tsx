@@ -123,7 +123,7 @@ function preloadAndDecodeImage(
  * - Requests fast on-demand WebP thumbnails for /uploads/* raster images
  * - Strictly refuses to switch to any slide until it is 100% decoded in memory (zero grey boxes!)
  * - Viewport-gated & concurrency-throttled so multiple Polaroid cards never choke bandwidth
- * - Frosted ice-crystal shimmer skeleton on initial first-slide load
+ * - SSR-safe ready check (checks img.complete on mount so cached/fast images never stall behind skeleton)
  */
 export function CoverCarousel({
   covers,
@@ -161,11 +161,13 @@ export function CoverCarousel({
   const [transitionSeq, setTransitionSeq] = useState(0);
   const [tickReset, setTickReset] = useState(0);
   const [inViewport, setInViewport] = useState(false);
-  const [initialReady, setInitialReady] = useState(() =>
-    decodedImageCache.has(list[0] || "")
-  );
+  const [initialReady, setInitialReady] = useState(() => {
+    const first = list[0] || "";
+    return detectMediaKind(first) === "video" || decodedImageCache.has(first);
+  });
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const activeImgRef = useRef<HTMLImageElement | null>(null);
   const indexRef = useRef(0);
   const reqTokenRef = useRef(0);
   const mountedRef = useRef(true);
@@ -206,8 +208,25 @@ export function CoverCarousel({
     setPrevIndex(null);
     setPendingIndex(null);
     setTransitionSeq(0);
-    setInitialReady(decodedImageCache.has(list[0] || ""));
+    const first = list[0] || "";
+    setInitialReady(
+      detectMediaKind(first) === "video" || decodedImageCache.has(first)
+    );
   }, [list]);
+
+  // SSR-safe hydration check: if <img> already finished before React attached onLoad, reveal immediately!
+  useEffect(() => {
+    const activeSrc = list[safeIndex] || "";
+    if (detectMediaKind(activeSrc) === "video") {
+      setInitialReady(true);
+      return;
+    }
+    const imgEl = activeImgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      decodedImageCache.add(activeSrc);
+      setInitialReady(true);
+    }
+  }, [list, safeIndex, inViewport]);
 
   useEffect(() => {
     onActiveChange?.(rawList[safeIndex], safeIndex);
@@ -215,14 +234,16 @@ export function CoverCarousel({
 
   // Background pre-decode ONLY once near viewport and after first slide is visible
   useEffect(() => {
-    if (!inViewport || list.length < 2) return;
+    if (!inViewport) return;
     let cancelled = false;
 
     const warmSlides = async () => {
-      // Ensure current slide is decoded first
-      await preloadAndDecodeImage(list[safeIndex], true);
+      // Ensure current slide is decoded first (works for BOTH 1-image and multi-image cards!)
+      const currentOk = await preloadAndDecodeImage(list[safeIndex], true);
       if (cancelled) return;
-      setInitialReady(true);
+      if (currentOk) setInitialReady(true);
+
+      if (list.length < 2) return;
 
       // Prioritize the immediate next slide first, then gently warm remaining slides
       const nextIdx = (safeIndex + 1) % list.length;
@@ -249,8 +270,11 @@ export function CoverCarousel({
       const targetSrc = list[nextIdx];
       const token = ++reqTokenRef.current;
 
-      // Strict Ready-Gate: NEVER mount or transition to an unloaded slide!
-      if (!decodedImageCache.has(targetSrc)) {
+      // Strict Ready-Gate: NEVER mount or transition to an unloaded image slide!
+      if (
+        detectMediaKind(targetSrc) !== "video" &&
+        !decodedImageCache.has(targetSrc)
+      ) {
         setPendingIndex(nextIdx);
         const ready = await preloadAndDecodeImage(targetSrc, isManual);
         if (!mountedRef.current || reqTokenRef.current !== token) return;
@@ -276,7 +300,7 @@ export function CoverCarousel({
     [list]
   );
 
-  // Smart timeout chain: only auto-advances when near viewport and first slide is ready
+  // Smart timeout chain: only auto-advances when near viewport
   useEffect(() => {
     if (!inViewport || list.length < 2) return;
     const timer = window.setTimeout(() => {
@@ -314,6 +338,17 @@ export function CoverCarousel({
     return (
       <img
         key={key}
+        ref={
+          !isDecorative
+            ? (el) => {
+                activeImgRef.current = el;
+                if (el && el.complete && el.naturalWidth > 0) {
+                  decodedImageCache.add(src);
+                  onLoaded?.();
+                }
+              }
+            : undefined
+        }
         src={src}
         alt={isDecorative ? "" : slideAlt}
         loading={inViewport ? "eager" : "lazy"}
