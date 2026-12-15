@@ -428,21 +428,17 @@ export function ScrollTaglineReveal() {
               strokeWidth="0.95"
               strokeOpacity="0.72"
             />
-            {/* 6 Cardinal Star Nodes */}
-            {[0, 60, 120, 180, 240, 300].map((deg) => {
-              const rad = ((deg - 90) * Math.PI) / 180;
-              const cx = 120 + Math.cos(rad) * 102;
-              const cy = 120 + Math.sin(rad) * 102;
-              return (
-                <circle
-                  key={deg}
-                  cx={cx}
-                  cy={cy}
-                  r="2.4"
-                  fill={deg % 120 === 0 ? "#38bdf8" : "#a78bfa"}
-                />
-              );
-            })}
+            {/* 6 Cardinal Star Nodes (pure integer SVG transforms for 0 hydration drift) */}
+            {[0, 60, 120, 180, 240, 300].map((deg) => (
+              <circle
+                key={deg}
+                cx="120"
+                cy="18"
+                r="2.4"
+                transform={`rotate(${deg} 120 120)`}
+                fill={deg % 120 === 0 ? "#38bdf8" : "#a78bfa"}
+              />
+            ))}
           </g>
 
           {/* Inner Counter-Clockwise Celestial Moon & Diamond Ring */}

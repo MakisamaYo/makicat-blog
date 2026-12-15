@@ -545,27 +545,21 @@ export function MusicZone({
                   strokeWidth="0.65"
                   opacity="0.7"
                 />
-                {/* 12 Subtle Celestial Degree Ticks */}
+                {/* 12 Subtle Celestial Degree Ticks (pure integer SVG transforms for 0 hydration drift) */}
                 {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(
-                  (deg) => {
-                    const rad = ((deg - 90) * Math.PI) / 180;
-                    const x1 = 190 + Math.cos(rad) * 164;
-                    const y1 = 190 + Math.sin(rad) * 164;
-                    const x2 = 190 + Math.cos(rad) * (deg % 90 === 0 ? 176 : 171);
-                    const y2 = 190 + Math.sin(rad) * (deg % 90 === 0 ? 176 : 171);
-                    return (
-                      <line
-                        key={deg}
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke="url(#stageAstrolabe)"
-                        strokeWidth={deg % 90 === 0 ? "1.3" : "0.8"}
-                        strokeLinecap="round"
-                      />
-                    );
-                  }
+                  (deg) => (
+                    <line
+                      key={deg}
+                      x1="190"
+                      y1="26"
+                      x2="190"
+                      y2={deg % 90 === 0 ? "14" : "19"}
+                      transform={`rotate(${deg} 190 190)`}
+                      stroke="url(#stageAstrolabe)"
+                      strokeWidth={deg % 90 === 0 ? "1.3" : "0.8"}
+                      strokeLinecap="round"
+                    />
+                  )
                 )}
               </svg>
 
