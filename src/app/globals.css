@@ -820,6 +820,43 @@ img[data-zoomable="true"]:hover {
   }
 }
 
+/* Kinetic prism-glint sweep when accent words illuminate in ScrollTaglineReveal */
+@keyframes manifestoGlint {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -40% 50%;
+  }
+}
+
+.manifesto-glint {
+  background-image: linear-gradient(
+    110deg,
+    #0284c7 0%,
+    #0ea5e9 34%,
+    #a5f3fc 48%,
+    #6366f1 62%,
+    #0284c7 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: manifestoGlint 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dark .manifesto-glint {
+  background-image: linear-gradient(
+    110deg,
+    #7dd3fc 0%,
+    #38bdf8 34%,
+    #ffffff 48%,
+    #f9a8d4 62%,
+    #7dd3fc 100%
+  );
+}
+
 /* =========================================================
    35mm Japanese Anime Film Optical Grade (Static Zero-Lag)
    ========================================================= */
