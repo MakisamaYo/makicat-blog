@@ -30,33 +30,33 @@ export const metadata: Metadata = {
 const STACK_CARDS = [
   {
     icon: Layers,
-    title: "Next.js 15 + React 19",
-    desc: "App Router 服务端组件、动态云端渲染与丝滑交互，兼顾首屏速度与二次元质感。",
+    title: "Next.js 15 + React 19 全栈引擎",
+    desc: "App Router 服务端直出、动态 OG 分享卡片与预解码就绪门控轮播，兼顾首屏速度与剧场版质感。",
   },
   {
     icon: Sparkles,
-    title: "Tailwind CSS 4 毛玻璃",
-    desc: "自定义冰晶水昼 / 极光雪夜双主题令牌、多层折射高光与 60fps Canvas 飘雪。",
+    title: "Tailwind CSS 4 冰晶设计系统",
+    desc: "冰晶水昼 / 极光雪夜双主题、磁吸液态顶栏、逐词点亮宣言幕、35mm 光学质感与离屏精灵图飘雪。",
   },
   {
     icon: Database,
-    title: "Netlify Blobs 云端持久化",
-    desc: "文章、碎碎念、评论、二次元清单与站点资料全部持久化于云端强一致对象存储。",
+    title: "独立 Linux 服务器持久化",
+    desc: "部署于 makicat.cn 自有服务器（宝塔 + Nginx HTTPS + PM2），文章、碎碎念、相册、歌单与评论直写硬盘。",
   },
   {
     icon: ShieldCheck,
     title: "独立服务端 HttpOnly 后台",
-    desc: "管理台前后端彻底分离，采用 HMAC-SHA256 签名 Cookie 鉴权，前台零管理入口暴露。",
+    desc: "管理台前后端彻底分离，采用 HMAC-SHA256 签名 Cookie 鉴权，前台零管理入口暴露，覆盖全站 8 大模块。",
   },
   {
     icon: Cloud,
-    title: "云端媒体与流式传输",
-    desc: "支持图片、GIF、MP4 视频与音频云端存储及 HTTP 206 断点流式加载。",
+    title: "120MB 大媒体与流式音频",
+    desc: "Nginx 120M 反代、静态资源强缓存与 HTTP 206 断点流式加载，搭配 Web Audio 三段声场 EQ 与双语歌词。",
   },
   {
     icon: Code2,
-    title: "Shiki 高亮与二次元体验",
-    desc: "服务端代码语法高亮、冰晶目录跟踪、真频谱 BGM 播放器与 Giscus 真实 GitHub 评论。",
+    title: "剧场版交互与二次元生态",
+    desc: "真 3D 数学建模 PV 开场、雪白发探头 Q 版看板娘、雪境自习室、纪念车票 PNG 生成与 Giscus 真实评论。",
   },
 ];
 
@@ -356,7 +356,7 @@ export default async function AboutPage() {
 
       {/* Architecture Matrix */}
       <section className="space-y-4">
-        <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+        <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-semibold text-[var(--fg-primary)]">
           ❄️ 本站全栈技术架构
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -367,13 +367,13 @@ export default async function AboutPage() {
                 key={card.title}
                 className="ice-glass-interactive rounded-3xl p-5"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
                   <Icon className="h-5 w-5" />
                 </span>
-                <h3 className="mt-3.5 text-sm font-bold text-[var(--fg-primary)]">
+                <h3 className="mt-3.5 text-sm font-semibold text-[var(--fg-primary)]">
                   {card.title}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                <p className="mt-1.5 text-pretty text-xs leading-relaxed text-[var(--fg-secondary)]">
                   {card.desc}
                 </p>
               </div>
