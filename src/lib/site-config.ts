@@ -12,7 +12,7 @@ export const siteConfig = {
     role: "二次元游戏猫猫",
     avatar: "/images/avatar-maki.jpg",
     location: "初雪窗边小屋 · Maki's Room",
-    bio: "偏爱游戏和动漫、午后一杯热咖啡、窗外下雨与窗边飘雪，把生活中的闪光碎片写成优雅的日常生活。",
+    bio: "偏爱游戏和动漫、偶尔搞搞抽象的喵，我希望与你的相遇是每天开心的喵~",
     mood: "🐾 Maki Cat 正在听雪与写代码",
     github: "https://github.com/MakisamaYo",
     bilibili: "https://space.bilibili.com/12949796",
