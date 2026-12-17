@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Snowflake } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 const SPARKLE_ANGLES = [0, 36, 72, 108, 144, 180, 216, 252, 288, 324];
 
@@ -91,8 +92,9 @@ export function InteractiveAvatar({
         }`}
       >
         <img
-          src={siteConfig.author.avatar}
+          src={getOptimizedImageUrl(siteConfig.author.avatar, 320, 84)}
           alt={siteConfig.author.name}
+          decoding="async"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
         />
 

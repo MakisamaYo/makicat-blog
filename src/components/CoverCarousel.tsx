@@ -360,6 +360,9 @@ export function CoverCarousel({
         onError={() => onLoaded?.()}
         aria-hidden={isDecorative || undefined}
         data-zoomable={!isDecorative && zoomable ? "true" : undefined}
+        data-zoom-src={
+          !isDecorative && zoomable ? rawList[safeIndex] || src : undefined
+        }
         className={className}
       />
     );

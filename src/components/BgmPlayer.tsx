@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
+import { getOptimizedImageUrl } from "@/lib/media";
 import type { BgmTrackItem } from "@/lib/content";
 
 function formatTime(sec: number): string {
@@ -732,8 +733,9 @@ export function BgmPlayer() {
           <div className="flex items-center gap-3">
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-sky-300/50 shadow-md">
               <img
-                src={currentTrack.cover}
+                src={getOptimizedImageUrl(currentTrack.cover, 320, 80)}
                 alt={currentTrack.title}
+                decoding="async"
                 className={`h-full w-full object-cover ${
                   playing ? "animate-spin-slow rounded-full scale-110" : ""
                 }`}

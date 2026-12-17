@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import type { AcgItem, BgmTrackItem } from "@/lib/content";
 import { getLyricsForTrack } from "@/lib/lyrics";
+import { getOptimizedImageUrl } from "@/lib/media";
+import { CrystalImage } from "./CrystalImage";
 
 interface SyncedPlaybackState {
   playing: boolean;
@@ -377,8 +379,9 @@ export function MusicZone({
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
             <img
-              src={currentTrack.cover}
+              src={getOptimizedImageUrl(currentTrack.cover, 320, 65)}
               alt=""
+              decoding="async"
               className="h-full w-full scale-125 object-cover opacity-22 blur-3xl saturate-150 transition-all duration-1000 dark:opacity-28"
             />
             <div className="absolute inset-0 bg-gradient-to-br from-white/60 via-sky-50/40 to-pink-50/38 dark:from-slate-950/78 dark:via-slate-900/68 dark:to-indigo-950/78" />
@@ -523,8 +526,9 @@ export function MusicZone({
                       {/* Crisp Full-Bleed Square Cover Artwork */}
                       <div className="relative flex-1 overflow-hidden">
                         <img
-                          src={currentTrack.cover}
+                          src={getOptimizedImageUrl(currentTrack.cover, 640, 84)}
                           alt={currentTrack.title}
+                          decoding="async"
                           className={`h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             state.playing
                               ? "scale-[1.04]"
@@ -695,8 +699,9 @@ export function MusicZone({
               {/* Left: Mini Cover + Like */}
               <div className="flex items-center gap-3">
                 <img
-                  src={currentTrack.cover}
+                  src={getOptimizedImageUrl(currentTrack.cover, 320, 80)}
                   alt={currentTrack.title}
+                  decoding="async"
                   className="h-10 w-10 rounded-xl border border-white/80 object-cover shadow-sm"
                 />
                 <div className="max-w-[140px] sm:max-w-[175px]">
@@ -976,9 +981,11 @@ export function MusicZone({
                     </span>
 
                     <img
-                      src={track.cover}
+                      src={getOptimizedImageUrl(track.cover, 320, 80)}
                       alt={track.title}
-                      className="h-11 w-11 shrink-0 rounded-xl border border-white/75 object-cover shadow-sm"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-11 w-11 shrink-0 rounded-xl border border-white/75 bg-sky-100/50 object-cover shadow-sm dark:bg-slate-800/50"
                     />
 
                     <div className="min-w-0 flex-1">
@@ -1048,10 +1055,12 @@ export function MusicZone({
                 className="group flex gap-3.5 rounded-2xl border border-sky-300/30 bg-white/45 p-3 transition hover:border-sky-400/60 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/60"
               >
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/75 shadow-md">
-                  <img
+                  <CrystalImage
                     src={item.cover}
                     alt={item.title}
-                    data-zoomable="true"
+                    thumbWidth={320}
+                    quality={82}
+                    zoomable
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 </div>

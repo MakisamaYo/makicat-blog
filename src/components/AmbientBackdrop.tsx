@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useYukiTheme } from "./ThemeProvider";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
 
@@ -1111,8 +1112,10 @@ export function AmbientBackdrop() {
       >
         {/* Ice Crystal Water Day (冰晶水昼) Full-bleed Anime Artwork */}
         <img
-          src="/images/ice-water-day.jpg"
+          src={getOptimizedImageUrl("/images/ice-water-day.jpg", 1280, 82)}
           alt=""
+          decoding="async"
+          fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[50%_28%] transition-opacity duration-700"
           style={{ opacity: isDark ? 0 : 1 }}
         />

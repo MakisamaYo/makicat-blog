@@ -4,6 +4,7 @@ import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 import { codeToHtml } from "shiki";
 import { slugifyHeading } from "./content";
+import { getOptimizedImageUrl } from "./media";
 import { CopyCodeButton } from "@/components/CopyCodeButton";
 import { IceVideo } from "@/components/IceVideo";
 
@@ -159,12 +160,28 @@ export async function renderMdxContent(source: string) {
     remarkPlugins: [remarkGfm],
   });
 
+  const MdxImg = (props: React.ImgHTMLAttributes<HTMLImageElement>) => {
+    const rawSrc = typeof props.src === "string" ? props.src : "";
+    const optimizedSrc = rawSrc ? getOptimizedImageUrl(rawSrc, 1280, 84) : rawSrc;
+    return (
+      <img
+        {...props}
+        src={optimizedSrc}
+        loading={props.loading || "lazy"}
+        decoding={props.decoding || "async"}
+        data-zoomable="true"
+        data-zoom-src={rawSrc || undefined}
+      />
+    );
+  };
+
   return (
     <MDXContent
       components={{
         h2: makeHeading("h2"),
         h3: makeHeading("h3"),
         pre: Pre as unknown as React.ComponentType<React.HTMLAttributes<HTMLPreElement>>,
+        img: MdxImg,
         IceCallout,
         AnimeQuote,
         IceVideo,

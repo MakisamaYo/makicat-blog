@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Gamepad2, Headphones, Sparkles, Star, Tv } from "lucide-react";
 import type { AcgItem } from "@/lib/content";
 import { HolographicCard } from "./HolographicCard";
+import { CrystalImage } from "./CrystalImage";
 
 const KIND_TABS = [
   { id: "all", label: "全部收藏", icon: Sparkles },
@@ -76,14 +77,17 @@ export function AcgShowcase({ items }: { items: AcgItem[] }) {
 
       {/* ACG Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((item) => (
+        {filtered.map((item, idx) => (
           <HolographicCard key={item.id} maxTilt={4} className="rounded-3xl">
             <article className="ice-glass-interactive flex h-full flex-col rounded-3xl">
             <div className="relative aspect-[16/10] overflow-hidden">
-              <img
+              <CrystalImage
                 src={item.cover}
                 alt={item.title}
-                data-zoomable="true"
+                thumbWidth={640}
+                quality={82}
+                priority={idx < 3}
+                zoomable
                 className="h-full w-full object-cover transition duration-700 hover:scale-105"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />

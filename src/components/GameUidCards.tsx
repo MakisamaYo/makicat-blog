@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Gamepad2, Sparkles } from "lucide-react";
 import type { GameUidEntry } from "@/lib/site-settings";
+import { CrystalImage } from "./CrystalImage";
 
 const ACCENT_MAP: Record<
   string,
@@ -103,10 +104,12 @@ export function GameUidCards({ uids }: { uids: GameUidEntry[] }) {
               <div className="flex items-start gap-3.5 pt-1">
                 {/* Cute Game Cover Sticker */}
                 <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-white/80 shadow-md dark:border-sky-300/45">
-                  <img
+                  <CrystalImage
                     src={card.cover}
                     alt={card.game}
-                    data-zoomable="true"
+                    thumbWidth={320}
+                    quality={82}
+                    zoomable
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 </div>

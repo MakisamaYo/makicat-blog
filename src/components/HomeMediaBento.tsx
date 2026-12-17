@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Camera, Disc3, Pause, Play } from "lucide-react";
 import type { BgmTrackItem, GalleryPhoto } from "@/lib/content";
 import { CrystalSnowDisc } from "./CrystalSnowDisc";
+import { CrystalImage } from "./CrystalImage";
 
 interface HomeMediaBentoProps {
   tracks: BgmTrackItem[];
@@ -157,9 +158,11 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
                   href="/gallery"
                   className="group relative col-span-12 aspect-[16/10] overflow-hidden rounded-2xl border border-white/60 sm:col-span-7 sm:aspect-auto sm:min-h-[205px] dark:border-sky-200/20"
                 >
-                  <img
+                  <CrystalImage
                     src={featuredPhotos[0].url}
                     alt={featuredPhotos[0].title}
+                    thumbWidth={960}
+                    quality={82}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
@@ -182,9 +185,11 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
                     href="/gallery"
                     className="group relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/60 sm:aspect-auto sm:h-[96px] dark:border-sky-200/20"
                   >
-                    <img
+                    <CrystalImage
                       src={photo.url}
                       alt={photo.title}
+                      thumbWidth={480}
+                      quality={80}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />

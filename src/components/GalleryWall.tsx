@@ -24,7 +24,9 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { GalleryPhoto } from "@/lib/content";
+import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalLikeButton } from "./CrystalLikeButton";
+import { CrystalImage } from "./CrystalImage";
 
 function isVideoUrl(url: string): boolean {
   return /\.(mp4|webm|mov|ogv|m4v|mkv)(\?.*)?$/i.test(url);
@@ -430,10 +432,12 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                     className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
                   />
                 ) : (
-                  <img
+                  <CrystalImage
                     src={photo.url}
                     alt={photo.title}
-                    loading={idx < 3 ? "eager" : "lazy"}
+                    thumbWidth={isHero ? 1280 : 640}
+                    quality={82}
+                    priority={idx < 3}
                     className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
                   />
                 )}
@@ -534,10 +538,12 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                 ) : (
-                  <img
+                  <CrystalImage
                     src={photo.url}
                     alt={photo.title}
-                    loading="lazy"
+                    thumbWidth={640}
+                    quality={82}
+                    priority={idx < 3}
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                 )}
@@ -886,8 +892,10 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                       }`}
                     >
                       <img
-                        src={item.url}
+                        src={getOptimizedImageUrl(item.url, 320, 76)}
                         alt={item.title}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </button>

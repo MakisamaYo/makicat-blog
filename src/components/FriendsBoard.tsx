@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, HeartHandshake, Sparkles } from "lucide-react";
 import type { FriendLink } from "@/lib/content";
 import { siteConfig } from "@/lib/site-config";
+import { CrystalImage } from "./CrystalImage";
 
 export function FriendsBoard({ friends }: { friends: FriendLink[] }) {
   const [copied, setCopied] = useState(false);
@@ -38,9 +39,11 @@ export function FriendsBoard({ friends }: { friends: FriendLink[] }) {
             className="ice-glass-interactive group flex items-center gap-4 rounded-3xl p-5"
           >
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/80 shadow-md shadow-sky-400/25 dark:border-sky-300/40">
-              <img
+              <CrystalImage
                 src={friend.avatar}
                 alt={friend.name}
+                thumbWidth={320}
+                quality={82}
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
               />
             </div>

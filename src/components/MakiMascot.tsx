@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useYukiTheme } from "./ThemeProvider";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 type DragonMood =
   | "idle"
@@ -509,8 +510,9 @@ export function MakiMascot() {
         >
           <span className="h-7 w-7 overflow-hidden rounded-full border border-white/85 bg-gradient-to-b from-sky-100 to-violet-100 dark:border-violet-300/40 dark:from-slate-800 dark:to-violet-950">
             <img
-              src="/images/maki-dragon-idle.png"
+              src={getOptimizedImageUrl("/images/maki-dragon-idle.png", 320, 84)}
               alt="Maki 雪龙娘"
+              decoding="async"
               className="h-full w-full scale-[1.2] object-cover object-top"
             />
           </span>
@@ -650,8 +652,10 @@ export function MakiMascot() {
                       return (
                         <img
                           key={mood}
-                          src={sprite.src}
+                          src={getOptimizedImageUrl(sprite.src, 320, 85)}
                           alt={sprite.alt}
+                          loading={isActive ? "eager" : "lazy"}
+                          decoding="async"
                           draggable={false}
                           className={`absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_6px_14px_rgba(49,46,129,0.22)] transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/mascot:drop-shadow-[0_8px_20px_rgba(139,92,246,0.38)] dark:drop-shadow-[0_6px_18px_rgba(125,211,252,0.32)] ${
                             isActive

@@ -17,6 +17,7 @@ import {
 } from "@/lib/content";
 import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
+import { getOptimizedImageUrl } from "@/lib/media";
 import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
 import { PostCard } from "@/components/PostCard";
 import { InteractiveAvatar } from "@/components/InteractiveAvatar";
@@ -380,9 +381,11 @@ export default async function HomePage() {
                   className="flex items-center gap-3 rounded-2xl border border-sky-300/25 bg-white/40 p-2.5 transition hover:border-sky-400/50 dark:bg-slate-900/35"
                 >
                   <img
-                    src={item.cover}
+                    src={getOptimizedImageUrl(item.cover, 320, 80)}
                     alt={item.title}
-                    className="h-12 w-16 shrink-0 rounded-xl object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-12 w-16 shrink-0 rounded-xl bg-sky-100/50 object-cover dark:bg-slate-800/50"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">

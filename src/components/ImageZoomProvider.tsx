@@ -108,7 +108,7 @@ export function ImageZoomProvider({
       if (!isZoomable) return;
       e.preventDefault();
       e.stopPropagation();
-      openZoom(img.currentSrc || img.src, img.alt || "图片预览");
+      openZoom(img.dataset.zoomSrc || img.currentSrc || img.src, img.alt || "图片预览");
     };
 
     document.addEventListener("click", onDocClick);

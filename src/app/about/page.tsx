@@ -18,6 +18,7 @@ import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
 import { GameUidCards } from "@/components/GameUidCards";
 import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
+import { CrystalImage } from "@/components/CrystalImage";
 
 export const dynamic = "force-dynamic";
 
@@ -112,11 +113,15 @@ export default async function AboutPage() {
           {/* Framed Editorial Character Portrait with Spec Footer */}
           <div className="relative shrink-0">
             <div className="rounded-[1.75rem] border border-slate-900/12 bg-white/65 p-2 shadow-xl shadow-sky-900/10 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-900/65">
-              <img
+              <CrystalImage
                 src={siteConfig.author.avatar}
                 alt={settings.authorName}
-                data-zoomable="true"
-                className="h-40 w-40 rounded-[1.35rem] object-cover sm:h-44 sm:w-44"
+                thumbWidth={480}
+                quality={84}
+                priority
+                zoomable
+                wrapperClassName="relative h-40 w-40 overflow-hidden rounded-[1.35rem] sm:h-44 sm:w-44"
+                className="h-full w-full object-cover"
               />
               <div className="mt-2 flex items-center justify-between px-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-slate-600 dark:text-sky-200/80">
                 <span>ID · {settings.authorHandle.replace(/^@/, "").toUpperCase()}</span>
@@ -238,11 +243,14 @@ export default async function AboutPage() {
                   key={anime.id}
                   className="group flex gap-3.5 rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 transition hover:border-sky-400/60 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/60"
                 >
-                  <img
+                  <CrystalImage
                     src={anime.cover}
                     alt={anime.title}
-                    data-zoomable="true"
-                    className="h-20 w-28 shrink-0 rounded-xl border border-white/60 object-cover shadow-sm"
+                    thumbWidth={320}
+                    quality={82}
+                    zoomable
+                    wrapperClassName="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-white/60 shadow-sm"
+                    className="h-full w-full object-cover"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
@@ -303,11 +311,14 @@ export default async function AboutPage() {
                   key={game.id}
                   className="group flex gap-3.5 rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 transition hover:border-indigo-400/60 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/60"
                 >
-                  <img
+                  <CrystalImage
                     src={game.cover}
                     alt={game.title}
-                    data-zoomable="true"
-                    className="h-20 w-28 shrink-0 rounded-xl border border-white/60 object-cover shadow-sm"
+                    thumbWidth={320}
+                    quality={82}
+                    zoomable
+                    wrapperClassName="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-white/60 shadow-sm"
+                    className="h-full w-full object-cover"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
