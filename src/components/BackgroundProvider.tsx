@@ -12,11 +12,16 @@ import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
+export const BACKDROP_FULL_WIDTH = 1280;
+export const BACKDROP_FULL_QUALITY = 80;
+export const BACKDROP_THUMB_WIDTH = 320;
+export const BACKDROP_THUMB_QUALITY = 78;
 
 export interface BackdropTransition {
   key: number;
   fromScene: BackgroundScene;
   toScene: BackgroundScene;
+  toIndex: number;
   originX: number;
   originY: number;
   maxRadius: number;
@@ -26,8 +31,12 @@ interface BackgroundContextValue {
   backgrounds: BackgroundScene[];
   activeIndex: number;
   activeScene: BackgroundScene;
+  /** Updates immediately when a switch begins so UI stays in lockstep with the iris wave */
+  displayIndex: number;
+  displayScene: BackgroundScene;
   userPinned: boolean;
   isSwitching: boolean;
+  loadingSceneId: string | null;
   transition: BackdropTransition | null;
   selectScene: (index: number, origin?: { x: number; y: number }) => void;
   cycleNext: (origin?: { x: number; y: number }) => void;
@@ -47,8 +56,11 @@ const BackgroundContext = createContext<BackgroundContextValue>({
   backgrounds: [FALLBACK_SCENE],
   activeIndex: 0,
   activeScene: FALLBACK_SCENE,
+  displayIndex: 0,
+  displayScene: FALLBACK_SCENE,
   userPinned: false,
   isSwitching: false,
+  loadingSceneId: null,
   transition: null,
   selectScene: () => {},
   cycleNext: () => {},
@@ -56,38 +68,90 @@ const BackgroundContext = createContext<BackgroundContextValue>({
   refreshBackgrounds: async () => {},
 });
 
-const decodedUrlCache = new Set<string>();
+/**
+ * Strong in-memory cache of decoded HTMLImageElement instances so the browser
+ * keeps decoded WebP bitmaps hot and never stalls or re-decodes during switches.
+ */
+const MAX_CACHED_IMAGES = 36;
+const decodedImages = new Map<string, HTMLImageElement>();
+const inflightLoads = new Map<string, Promise<boolean>>();
 
-function preloadOptimizedBackdrop(url: string): Promise<void> {
-  if (typeof window === "undefined" || !url) return Promise.resolve();
-  const targetUrl = getOptimizedImageUrl(url, 1600, 82);
-  if (!targetUrl || decodedUrlCache.has(targetUrl)) return Promise.resolve();
+function retainDecodedImage(url: string, img: HTMLImageElement) {
+  if (decodedImages.has(url)) decodedImages.delete(url);
+  decodedImages.set(url, img);
+  if (decodedImages.size > MAX_CACHED_IMAGES) {
+    const oldest = decodedImages.keys().next().value;
+    if (oldest) decodedImages.delete(oldest);
+  }
+}
 
-  return new Promise((resolve) => {
+export function isBackdropUrlReady(url: string): boolean {
+  return Boolean(url && decodedImages.has(url));
+}
+
+function loadAndDecodeImage(
+  optimizedUrl: string,
+  timeoutMs = 7000
+): Promise<boolean> {
+  if (typeof window === "undefined" || !optimizedUrl) {
+    return Promise.resolve(false);
+  }
+  if (decodedImages.has(optimizedUrl)) {
+    return Promise.resolve(true);
+  }
+  const existing = inflightLoads.get(optimizedUrl);
+  if (existing) return existing;
+
+  const promise = new Promise<boolean>((resolve) => {
     const img = new window.Image();
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      decodedUrlCache.add(targetUrl);
-      resolve();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      inflightLoads.delete(optimizedUrl);
+      if (ok) retainDecodedImage(optimizedUrl, img);
+      resolve(ok);
     };
-    const timer = window.setTimeout(finish, 1400);
+
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
     img.onload = () => {
       window.clearTimeout(timer);
       if (typeof img.decode === "function") {
-        img.decode().catch(() => {}).finally(finish);
+        img
+          .decode()
+          .then(() => finish(true))
+          .catch(() => finish(true));
       } else {
-        finish();
+        finish(true);
       }
     };
     img.onerror = () => {
       window.clearTimeout(timer);
-      finish();
+      finish(false);
     };
     img.decoding = "async";
-    img.src = targetUrl;
+    img.src = optimizedUrl;
   });
+
+  inflightLoads.set(optimizedUrl, promise);
+  return promise;
+}
+
+function warmSceneAssets(rawUrl: string): Promise<boolean> {
+  if (!rawUrl) return Promise.resolve(false);
+  const fullUrl = getOptimizedImageUrl(
+    rawUrl,
+    BACKDROP_FULL_WIDTH,
+    BACKDROP_FULL_QUALITY
+  );
+  const thumbUrl = getOptimizedImageUrl(
+    rawUrl,
+    BACKDROP_THUMB_WIDTH,
+    BACKDROP_THUMB_QUALITY
+  );
+  // Warm both the 320px viewfinder thumb and the 1280px fullscreen WebP in parallel
+  void loadAndDecodeImage(thumbUrl, 5000);
+  return loadAndDecodeImage(fullUrl, 7000);
 }
 
 export function BackgroundProvider({
@@ -107,17 +171,25 @@ export function BackgroundProvider({
   const [activeIndex, setActiveIndex] = useState(0);
   const [userPinned, setUserPinned] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
+  const [loadingSceneId, setLoadingSceneId] = useState<string | null>(null);
   const [transition, setTransition] = useState<BackdropTransition | null>(null);
 
   const activeIndexRef = useRef(0);
+  const displayIndexRef = useRef(0);
   const userPinnedRef = useRef(false);
   const backgroundsRef = useRef(backgrounds);
+  const transitionRef = useRef<BackdropTransition | null>(null);
   const switchTimerRef = useRef<number | null>(null);
   const switchSeqRef = useRef(0);
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
   }, [activeIndex]);
+
+  useEffect(() => {
+    transitionRef.current = transition;
+    displayIndexRef.current = transition ? transition.toIndex : activeIndex;
+  }, [transition, activeIndex]);
 
   useEffect(() => {
     userPinnedRef.current = userPinned;
@@ -136,6 +208,7 @@ export function BackgroundProvider({
         if (idx >= 0) {
           setActiveIndex(idx);
           activeIndexRef.current = idx;
+          displayIndexRef.current = idx;
           setUserPinned(true);
           userPinnedRef.current = true;
         }
@@ -145,17 +218,61 @@ export function BackgroundProvider({
     }
   }, []);
 
-  // Passively warm the next scene after mount so the very first click is instant
+  // Proactive 2-concurrency background preloader for ALL scenes (thumbs first, then fullscreen 1280px)
+  // Staggered slightly after mount so it never competes with first-paint Hero assets.
   useEffect(() => {
-    if (backgrounds.length < 2) return;
-    const nextIdx = (activeIndex + 1) % backgrounds.length;
-    const nextUrl = backgrounds[nextIdx]?.url;
-    if (!nextUrl) return;
-    const id = window.setTimeout(() => {
-      void preloadOptimizedBackdrop(nextUrl);
-    }, 900);
-    return () => window.clearTimeout(id);
-  }, [activeIndex, backgrounds]);
+    if (backgrounds.length === 0) return;
+    let cancelled = false;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+
+      // Build priority order starting from activeIndex, then next, then rest
+      const total = backgrounds.length;
+      const start = Math.min(activeIndexRef.current, total - 1);
+      const ordered: BackgroundScene[] = [];
+      for (let offset = 0; offset < total; offset++) {
+        ordered.push(backgrounds[(start + offset) % total]);
+      }
+
+      // Queue: all tiny 320px thumbs first (~8KB each), then 1280px fullscreen WebP backdrops
+      const queue: string[] = [
+        ...ordered.map((b) =>
+          getOptimizedImageUrl(
+            b.url,
+            BACKDROP_THUMB_WIDTH,
+            BACKDROP_THUMB_QUALITY
+          )
+        ),
+        ...ordered.map((b) =>
+          getOptimizedImageUrl(
+            b.url,
+            BACKDROP_FULL_WIDTH,
+            BACKDROP_FULL_QUALITY
+          )
+        ),
+      ].filter((u) => Boolean(u) && !decodedImages.has(u));
+
+      let cursor = 0;
+      const runWorker = async () => {
+        while (!cancelled && cursor < queue.length) {
+          const url = queue[cursor++];
+          if (!url || decodedImages.has(url)) continue;
+          await loadAndDecodeImage(url, 8000);
+        }
+      };
+
+      const concurrency = Math.min(2, queue.length);
+      for (let w = 0; w < concurrency; w++) {
+        void runWorker();
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [backgrounds]);
 
   const refreshBackgrounds = useCallback(async () => {
     try {
@@ -165,7 +282,11 @@ export function BackgroundProvider({
         ok?: boolean;
         backgrounds?: BackgroundScene[];
       };
-      if (data.ok && Array.isArray(data.backgrounds) && data.backgrounds.length > 0) {
+      if (
+        data.ok &&
+        Array.isArray(data.backgrounds) &&
+        data.backgrounds.length > 0
+      ) {
         const nextList = data.backgrounds;
         setBackgrounds(nextList);
         backgroundsRef.current = nextList;
@@ -182,6 +303,7 @@ export function BackgroundProvider({
         const clamped = foundIdx >= 0 ? foundIdx : 0;
         setActiveIndex(clamped);
         activeIndexRef.current = clamped;
+        displayIndexRef.current = clamped;
       }
     } catch {
       // ignore transient network errors
@@ -208,8 +330,74 @@ export function BackgroundProvider({
   }, []);
 
   const preloadScene = useCallback((url: string) => {
-    void preloadOptimizedBackdrop(url);
+    void warmSceneAssets(url);
   }, []);
+
+  const launchTransition = useCallback(
+    (
+      fromScene: BackgroundScene,
+      toScene: BackgroundScene,
+      targetIdx: number,
+      origin?: { x: number; y: number }
+    ) => {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      const ox = origin ? Math.round(origin.x) : Math.round(vw * 0.78);
+      const oy = origin ? Math.round(origin.y) : Math.round(vh * 0.34);
+      const maxRadius =
+        Math.ceil(Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy))) +
+        120;
+
+      const prefersReduced =
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
+        false;
+
+      window.dispatchEvent(
+        new CustomEvent("yukilog:backdrop-ripple", {
+          detail: { x: ox, y: oy },
+        })
+      );
+
+      if (switchTimerRef.current !== null) {
+        window.clearTimeout(switchTimerRef.current);
+        switchTimerRef.current = null;
+      }
+
+      if (prefersReduced) {
+        setActiveIndex(targetIdx);
+        activeIndexRef.current = targetIdx;
+        displayIndexRef.current = targetIdx;
+        setTransition(null);
+        transitionRef.current = null;
+        setIsSwitching(false);
+        return;
+      }
+
+      const nextTransition: BackdropTransition = {
+        key: Date.now() + Math.random(),
+        fromScene,
+        toScene,
+        toIndex: targetIdx,
+        originX: ox,
+        originY: oy,
+        maxRadius,
+      };
+      setTransition(nextTransition);
+      transitionRef.current = nextTransition;
+      displayIndexRef.current = targetIdx;
+
+      switchTimerRef.current = window.setTimeout(() => {
+        setActiveIndex(targetIdx);
+        activeIndexRef.current = targetIdx;
+        displayIndexRef.current = targetIdx;
+        setTransition(null);
+        transitionRef.current = null;
+        setIsSwitching(false);
+        switchTimerRef.current = null;
+      }, 820);
+    },
+    []
+  );
 
   const selectScene = useCallback(
     (rawIndex: number, origin?: { x: number; y: number }) => {
@@ -217,8 +405,12 @@ export function BackgroundProvider({
       if (list.length === 0) return;
 
       const targetIdx = ((rawIndex % list.length) + list.length) % list.length;
-      const currIdx = Math.min(activeIndexRef.current, list.length - 1);
-      const fromScene = list[currIdx] || FALLBACK_SCENE;
+      const inFlight = transitionRef.current;
+      const currentVisualIdx = inFlight
+        ? inFlight.toIndex
+        : Math.min(activeIndexRef.current, list.length - 1);
+      const fromScene =
+        inFlight?.toScene || list[currentVisualIdx] || FALLBACK_SCENE;
       const toScene = list[targetIdx] || FALLBACK_SCENE;
 
       const wasPinned = userPinnedRef.current;
@@ -230,8 +422,7 @@ export function BackgroundProvider({
         // ignore storage errors
       }
 
-      if (targetIdx === currIdx && wasPinned) {
-        // Still dispatch a subtle sparkle burst if user taps the active scene
+      if (targetIdx === currentVisualIdx && wasPinned) {
         if (origin) {
           window.dispatchEvent(
             new CustomEvent("yukilog:backdrop-ripple", { detail: origin })
@@ -240,68 +431,62 @@ export function BackgroundProvider({
         return;
       }
 
+      // Immediately pre-warm the scene AFTER the target so rapid next clicks are 0ms too!
+      if (list.length > 1) {
+        const afterNext = list[(targetIdx + 1) % list.length];
+        if (afterNext?.url) void warmSceneAssets(afterNext.url);
+      }
+
+      const targetFullUrl = getOptimizedImageUrl(
+        toScene.url,
+        BACKDROP_FULL_WIDTH,
+        BACKDROP_FULL_QUALITY
+      );
+
+      // Fast path: already decoded in memory -> 0ms synchronous transition launch!
+      if (decodedImages.has(targetFullUrl)) {
+        switchSeqRef.current++;
+        setLoadingSceneId(null);
+        setIsSwitching(true);
+        // Commit previous in-flight target as steady base if rapid-clicking mid-wave
+        if (inFlight) {
+          setActiveIndex(inFlight.toIndex);
+          activeIndexRef.current = inFlight.toIndex;
+        }
+        launchTransition(fromScene, toScene, targetIdx, origin);
+        return;
+      }
+
+      // Slow path (uncached newly-uploaded wallpaper): strict ready-gate until decoded
       const seq = ++switchSeqRef.current;
       setIsSwitching(true);
+      setLoadingSceneId(toScene.id);
 
-      void preloadOptimizedBackdrop(toScene.url).then(() => {
+      void warmSceneAssets(toScene.url).then(() => {
         if (seq !== switchSeqRef.current) return;
-
-        const vw = window.innerWidth || 1280;
-        const vh = window.innerHeight || 800;
-        const ox = origin ? Math.round(origin.x) : Math.round(vw * 0.78);
-        const oy = origin ? Math.round(origin.y) : Math.round(vh * 0.34);
-        const maxRadius =
-          Math.ceil(Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy))) +
-          120;
-
-        const prefersReduced =
-          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-          false;
-
-        window.dispatchEvent(
-          new CustomEvent("yukilog:backdrop-ripple", {
-            detail: { x: ox, y: oy },
-          })
-        );
-
-        if (prefersReduced) {
-          setActiveIndex(targetIdx);
-          activeIndexRef.current = targetIdx;
-          setTransition(null);
-          setIsSwitching(false);
-          return;
+        setLoadingSceneId(null);
+        const latestBase =
+          transitionRef.current?.toScene ||
+          backgroundsRef.current[
+            Math.min(activeIndexRef.current, backgroundsRef.current.length - 1)
+          ] ||
+          fromScene;
+        if (transitionRef.current) {
+          setActiveIndex(transitionRef.current.toIndex);
+          activeIndexRef.current = transitionRef.current.toIndex;
         }
-
-        if (switchTimerRef.current !== null) {
-          window.clearTimeout(switchTimerRef.current);
-        }
-
-        setTransition({
-          key: Date.now(),
-          fromScene,
-          toScene,
-          originX: ox,
-          originY: oy,
-          maxRadius,
-        });
-
-        switchTimerRef.current = window.setTimeout(() => {
-          setActiveIndex(targetIdx);
-          activeIndexRef.current = targetIdx;
-          setTransition(null);
-          setIsSwitching(false);
-          switchTimerRef.current = null;
-        }, 860);
+        launchTransition(latestBase, toScene, targetIdx, origin);
       });
     },
-    [userPinned]
+    [launchTransition]
   );
 
   const cycleNext = useCallback(
     (origin?: { x: number; y: number }) => {
       const list = backgroundsRef.current;
       if (list.length === 0) return;
-      const nextIdx = (activeIndexRef.current + 1) % list.length;
+      const baseIdx = displayIndexRef.current;
+      const nextIdx = (baseIdx + 1) % list.length;
       selectScene(nextIdx, origin);
     },
     [selectScene]
@@ -309,6 +494,11 @@ export function BackgroundProvider({
 
   const safeIndex = Math.min(activeIndex, Math.max(0, backgrounds.length - 1));
   const activeScene = backgrounds[safeIndex] || FALLBACK_SCENE;
+  const safeDisplayIndex = transition
+    ? Math.min(transition.toIndex, Math.max(0, backgrounds.length - 1))
+    : safeIndex;
+  const displayScene =
+    transition?.toScene || backgrounds[safeDisplayIndex] || activeScene;
 
   return (
     <BackgroundContext.Provider
@@ -316,8 +506,11 @@ export function BackgroundProvider({
         backgrounds,
         activeIndex: safeIndex,
         activeScene,
+        displayIndex: safeDisplayIndex,
+        displayScene,
         userPinned,
         isSwitching,
+        loadingSceneId,
         transition,
         selectScene,
         cycleNext,

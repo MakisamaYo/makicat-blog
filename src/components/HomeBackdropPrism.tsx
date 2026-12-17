@@ -2,24 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, LayoutGrid, Sparkles, Wand2, X } from "lucide-react";
-import { useBackground } from "./BackgroundProvider";
+import { Check, LayoutGrid, Loader2, Sparkles, Wand2, X } from "lucide-react";
+import { getOptimizedImageUrl } from "@/lib/media";
+import {
+  BACKDROP_THUMB_QUALITY,
+  BACKDROP_THUMB_WIDTH,
+  isBackdropUrlReady,
+  useBackground,
+} from "./BackgroundProvider";
 import { CrystalImage } from "./CrystalImage";
 
 /**
  * Creative Clock-Side Background Switcher ("Crystal Prism Viewfinder")
  * - Paired right beside HomeClockCard in the Hero column
+ * - Uses lockstep displayScene + dual-layer crossfade thumbnail so switching
+ *   NEVER flashes blank or stalls behind a loading spinner
  * - Single click on the live mini viewfinder fires an origin-anchored
  *   Crystal Prism Iris-Ripple transition across the entire screen
- * - Clicking the gallery button opens a frosted Crystal Scene Deck popover
- *   where visitors can preview and select any admin-configured backdrop
  */
 export function HomeBackdropPrism() {
   const {
     backgrounds,
-    activeIndex,
-    activeScene,
+    displayIndex,
+    displayScene,
     isSwitching,
+    loadingSceneId,
     cycleNext,
     selectScene,
     preloadScene,
@@ -30,9 +37,28 @@ export function HomeBackdropPrism() {
   const [spinDeg, setSpinDeg] = useState(0);
   const [mounted, setMounted] = useState(false);
 
+  // Dual-layer zero-blink thumbnail crossfade state
+  const currentThumbUrl = getOptimizedImageUrl(
+    displayScene.url,
+    BACKDROP_THUMB_WIDTH,
+    BACKDROP_THUMB_QUALITY
+  );
+  const [shownThumbUrl, setShownThumbUrl] = useState(currentThumbUrl);
+  const [pendingThumbUrl, setPendingThumbUrl] = useState<string | null>(null);
+
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!currentThumbUrl || currentThumbUrl === shownThumbUrl) return;
+    if (isBackdropUrlReady(currentThumbUrl)) {
+      setShownThumbUrl(currentThumbUrl);
+      setPendingThumbUrl(null);
+      return;
+    }
+    setPendingThumbUrl(currentThumbUrl);
+  }, [currentThumbUrl, shownThumbUrl]);
 
   useEffect(() => {
     if (!deckOpen) return;
@@ -45,8 +71,8 @@ export function HomeBackdropPrism() {
 
   const nextScene =
     backgrounds.length > 1
-      ? backgrounds[(activeIndex + 1) % backgrounds.length]
-      : activeScene;
+      ? backgrounds[(displayIndex + 1) % backgrounds.length]
+      : displayScene;
 
   const handlePrismCycle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -72,8 +98,9 @@ export function HomeBackdropPrism() {
     setDeckOpen(false);
   };
 
-  const displayIdx = String(activeIndex + 1).padStart(2, "0");
+  const displayIdx = String(displayIndex + 1).padStart(2, "0");
   const displayTotal = String(backgrounds.length).padStart(2, "0");
+  const isWaitingNetwork = Boolean(loadingSceneId);
 
   return (
     <>
@@ -102,20 +129,33 @@ export function HomeBackdropPrism() {
           onMouseEnter={() => {
             if (nextScene?.url) preloadScene(nextScene.url);
           }}
-          aria-label={`点击切换下一张背景（当前：${activeScene.title}）`}
+          aria-label={`点击切换下一张背景（当前：${displayScene.title}）`}
           title={`点击棱镜折射切换背景 · 下一张：${nextScene.title}`}
           className="group relative mt-2 flex h-20 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/65 bg-sky-100/40 shadow-inner transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/80 hover:shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)] active:scale-[0.97] sm:h-[78px] dark:border-sky-300/30 dark:bg-slate-900/50"
         >
-          <CrystalImage
-            key={activeScene.url}
-            src={activeScene.url}
-            alt={activeScene.title}
-            thumbWidth={320}
-            quality={78}
-            priority
-            wrapperClassName="relative h-full w-full overflow-hidden"
+          {/* Persistent Base Layer — never unmounts, zero blank flash */}
+          <img
+            src={shownThumbUrl}
+            alt={displayScene.title}
+            decoding="async"
+            fetchPriority="high"
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
           />
+
+          {/* Incoming Crossfade Layer — swaps in only once decoded */}
+          {pendingThumbUrl && pendingThumbUrl !== shownThumbUrl && (
+            <img
+              src={pendingThumbUrl}
+              alt=""
+              decoding="async"
+              onLoad={() => {
+                setShownThumbUrl(pendingThumbUrl);
+                setPendingThumbUrl(null);
+              }}
+              onError={() => setPendingThumbUrl(null)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0"
+            />
+          )}
 
           {/* Soft Frost Vignette for Readability */}
           <div
@@ -155,23 +195,27 @@ export function HomeBackdropPrism() {
             className="pointer-events-none absolute flex h-8 w-8 items-center justify-center rounded-full border border-white/75 bg-white/25 text-white shadow-[0_0_18px_rgba(125,211,252,0.75)] backdrop-blur-md transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-sky-400/45"
             style={{ transform: `rotate(${spinDeg}deg)` }}
           >
-            <svg
-              viewBox="0 0 24 24"
-              className={`h-4 w-4 ${isSwitching ? "animate-spin" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polygon points="12 2 15.8 8.2 22 12 15.8 15.8 12 22 8.2 15.8 2 12 8.2 8.2 12 2" />
-              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-            </svg>
+            {isWaitingNetwork ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <svg
+                viewBox="0 0 24 24"
+                className={`h-4 w-4 ${isSwitching ? "animate-spin" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="12 2 15.8 8.2 22 12 15.8 15.8 12 22 8.2 15.8 2 12 8.2 8.2 12 2" />
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              </svg>
+            )}
           </span>
 
           {/* Bottom Scene Caption Inside Lens */}
           <span className="pointer-events-none absolute inset-x-2 bottom-1.5 truncate text-center text-[10px] font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
-            {activeScene.title}
+            {isWaitingNetwork ? "折射载入中..." : displayScene.title}
           </span>
         </button>
 
@@ -182,7 +226,7 @@ export function HomeBackdropPrism() {
             aria-label="背景切换进度"
           >
             {backgrounds.slice(0, 5).map((bg, idx) => {
-              const isCurrent = idx === activeIndex;
+              const isCurrent = idx === displayIndex;
               return (
                 <button
                   key={bg.id}
@@ -261,7 +305,7 @@ export function HomeBackdropPrism() {
 
               <div className="mt-4 grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                 {backgrounds.map((bg, idx) => {
-                  const isCurrent = idx === activeIndex;
+                  const isCurrent = idx === displayIndex;
                   return (
                     <button
                       key={bg.id}
@@ -278,8 +322,8 @@ export function HomeBackdropPrism() {
                         <CrystalImage
                           src={bg.url}
                           alt={bg.title}
-                          thumbWidth={480}
-                          quality={80}
+                          thumbWidth={BACKDROP_THUMB_WIDTH}
+                          quality={BACKDROP_THUMB_QUALITY}
                           priority
                           wrapperClassName="relative h-full w-full overflow-hidden"
                           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"

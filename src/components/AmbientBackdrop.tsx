@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useYukiTheme } from "./ThemeProvider";
-import { useBackground } from "./BackgroundProvider";
+import {
+  BACKDROP_FULL_QUALITY,
+  BACKDROP_FULL_WIDTH,
+  useBackground,
+} from "./BackgroundProvider";
 import { getOptimizedImageUrl } from "@/lib/media";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
@@ -1129,9 +1133,17 @@ export function AmbientBackdrop() {
 
   const baseScene = transition ? transition.fromScene : activeScene;
   const showNightSvg = isDark && !userPinned && !transition;
-  const baseBackdropUrl = getOptimizedImageUrl(baseScene.url, 1600, 82);
+  const baseBackdropUrl = getOptimizedImageUrl(
+    baseScene.url,
+    BACKDROP_FULL_WIDTH,
+    BACKDROP_FULL_QUALITY
+  );
   const incomingBackdropUrl = transition
-    ? getOptimizedImageUrl(transition.toScene.url, 1600, 82)
+    ? getOptimizedImageUrl(
+        transition.toScene.url,
+        BACKDROP_FULL_WIDTH,
+        BACKDROP_FULL_QUALITY
+      )
     : null;
 
   return (
