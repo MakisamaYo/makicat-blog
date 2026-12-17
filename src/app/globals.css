@@ -1140,6 +1140,67 @@ img[data-zoomable="true"]:hover {
   will-change: transform, opacity;
 }
 
+/* =========================================================
+   Crystal Prism Iris-Ripple Backdrop Transition
+   ========================================================= */
+@keyframes crystalIrisReveal {
+  0% {
+    clip-path: circle(0px at var(--prism-x, 78%) var(--prism-y, 34%));
+    transform: scale(1.06);
+    filter: brightness(1.14) saturate(1.15);
+  }
+  55% {
+    filter: brightness(1.05) saturate(1.06);
+  }
+  100% {
+    clip-path: circle(var(--prism-r, 1800px) at var(--prism-x, 78%) var(--prism-y, 34%));
+    transform: scale(1);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes crystalWavefrontRing {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.02);
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes crystalShutterSweep {
+  0% {
+    transform: translateX(-120%) skewX(-22deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.prism-iris-reveal {
+  animation: crystalIrisReveal 0.86s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: clip-path, transform, filter;
+}
+
+.prism-wavefront-ring {
+  animation: crystalWavefrontRing 0.86s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.prism-shutter-sweep {
+  animation: crystalShutterSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mascot-live-breathe,
   .mascot-music-sway,
@@ -1149,7 +1210,10 @@ img[data-zoomable="true"]:hover {
   .mascot-idle-hop,
   .mascot-star-float,
   .mascot-emote-bob,
-  .music-ambient-note {
+  .music-ambient-note,
+  .prism-iris-reveal,
+  .prism-wavefront-ring,
+  .prism-shutter-sweep {
     animation: none;
   }
 }

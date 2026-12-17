@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, LayoutGrid, Sparkles, Wand2, X } from "lucide-react";
+import { useBackground } from "./BackgroundProvider";
+import { CrystalImage } from "./CrystalImage";
+
+/**
+ * Creative Clock-Side Background Switcher ("Crystal Prism Viewfinder")
+ * - Paired right beside HomeClockCard in the Hero column
+ * - Single click on the live mini viewfinder fires an origin-anchored
+ *   Crystal Prism Iris-Ripple transition across the entire screen
+ * - Clicking the gallery button opens a frosted Crystal Scene Deck popover
+ *   where visitors can preview and select any admin-configured backdrop
+ */
+export function HomeBackdropPrism() {
+  const {
+    backgrounds,
+    activeIndex,
+    activeScene,
+    isSwitching,
+    cycleNext,
+    selectScene,
+    preloadScene,
+  } = useBackground();
+
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [shutterTick, setShutterTick] = useState(0);
+  const [spinDeg, setSpinDeg] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!deckOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDeckOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deckOpen]);
+
+  const nextScene =
+    backgrounds.length > 1
+      ? backgrounds[(activeIndex + 1) % backgrounds.length]
+      : activeScene;
+
+  const handlePrismCycle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setShutterTick((n) => n + 1);
+    setSpinDeg((d) => d + 180);
+    cycleNext({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+  };
+
+  const handlePickScene = (
+    idx: number,
+    e: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setShutterTick((n) => n + 1);
+    setSpinDeg((d) => d + 180);
+    selectScene(idx, {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+    setDeckOpen(false);
+  };
+
+  const displayIdx = String(activeIndex + 1).padStart(2, "0");
+  const displayTotal = String(backgrounds.length).padStart(2, "0");
+
+  return (
+    <>
+      <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-3 sm:p-3.5">
+        {/* Matching Pastel Cyan-to-Sakura Top Hairline */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300 via-sky-400 to-pink-300"
+        />
+
+        {/* Header Row: Prism Indicator + Scene Counter */}
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--fg-primary)]">
+            <Sparkles className="h-3 w-3 text-sky-500" />
+            <span>棱镜换景</span>
+          </span>
+          <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-200">
+            {displayIdx}/{displayTotal}
+          </span>
+        </div>
+
+        {/* Main Interactive Crystal Viewfinder (Click = Instant Iris-Ripple Switch) */}
+        <button
+          type="button"
+          onClick={handlePrismCycle}
+          onMouseEnter={() => {
+            if (nextScene?.url) preloadScene(nextScene.url);
+          }}
+          aria-label={`点击切换下一张背景（当前：${activeScene.title}）`}
+          title={`点击棱镜折射切换背景 · 下一张：${nextScene.title}`}
+          className="group relative mt-2 flex h-20 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/65 bg-sky-100/40 shadow-inner transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/80 hover:shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)] active:scale-[0.97] sm:h-[78px] dark:border-sky-300/30 dark:bg-slate-900/50"
+        >
+          <CrystalImage
+            key={activeScene.url}
+            src={activeScene.url}
+            alt={activeScene.title}
+            thumbWidth={320}
+            quality={78}
+            priority
+            wrapperClassName="relative h-full w-full overflow-hidden"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+          />
+
+          {/* Soft Frost Vignette for Readability */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-900/10 to-sky-900/15 transition-opacity duration-300 group-hover:from-slate-950/75"
+          />
+
+          {/* Anime Viewfinder Corner Brackets */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1.5 top-1.5 h-2.5 w-2.5 rounded-tl-[4px] border-l-[1.5px] border-t-[1.5px] border-white/85"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-tr-[4px] border-r-[1.5px] border-t-[1.5px] border-white/85"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1.5 left-1.5 h-2.5 w-2.5 rounded-bl-[4px] border-b-[1.5px] border-l-[1.5px] border-white/85"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-br-[4px] border-b-[1.5px] border-r-[1.5px] border-white/85"
+          />
+
+          {/* Tactile Crystal Prism Shutter Sweep Flash */}
+          {shutterTick > 0 && (
+            <span
+              key={shutterTick}
+              aria-hidden="true"
+              className="prism-shutter-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+            />
+          )}
+
+          {/* Center Faceted Crystal Aperture Badge */}
+          <span
+            className="pointer-events-none absolute flex h-8 w-8 items-center justify-center rounded-full border border-white/75 bg-white/25 text-white shadow-[0_0_18px_rgba(125,211,252,0.75)] backdrop-blur-md transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:bg-sky-400/45"
+            style={{ transform: `rotate(${spinDeg}deg)` }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className={`h-4 w-4 ${isSwitching ? "animate-spin" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polygon points="12 2 15.8 8.2 22 12 15.8 15.8 12 22 8.2 15.8 2 12 8.2 8.2 12 2" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+            </svg>
+          </span>
+
+          {/* Bottom Scene Caption Inside Lens */}
+          <span className="pointer-events-none absolute inset-x-2 bottom-1.5 truncate text-center text-[10px] font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+            {activeScene.title}
+          </span>
+        </button>
+
+        {/* Footer Controls: Progress Pips + Open Scene Deck Popover */}
+        <div className="mt-2 flex items-center justify-between gap-1.5">
+          <div
+            className="flex items-center gap-1 overflow-hidden"
+            aria-label="背景切换进度"
+          >
+            {backgrounds.slice(0, 5).map((bg, idx) => {
+              const isCurrent = idx === activeIndex;
+              return (
+                <button
+                  key={bg.id}
+                  type="button"
+                  onClick={(e) => handlePickScene(idx, e)}
+                  onMouseEnter={() => preloadScene(bg.url)}
+                  aria-label={`切换到背景：${bg.title}`}
+                  title={bg.title}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    isCurrent
+                      ? "w-4 bg-gradient-to-r from-sky-400 to-pink-300 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
+                      : "w-1.5 bg-sky-400/35 hover:bg-sky-400/75"
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDeckOpen(true)}
+            onMouseEnter={() => {
+              backgrounds.forEach((bg) => preloadScene(bg.url));
+            }}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/45 bg-white/65 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition duration-300 hover:border-sky-400 hover:bg-sky-500/15 active:scale-95 dark:bg-slate-900/55 dark:text-sky-200"
+          >
+            <LayoutGrid className="h-2.5 w-2.5" />
+            <span>画布</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Frosted Crystal Scene Deck Modal (Portaled to body so HolographicCard never clips it) */}
+      {mounted &&
+        deckOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="雪境背景棱镜画布"
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/38 p-4 backdrop-blur-sm"
+            onClick={() => setDeckOpen(false)}
+          >
+            <div
+              className="ice-glass-strong relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white/70 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
+              />
+
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-200">
+                    <Wand2 className="h-3 w-3 text-sky-500" />
+                    <span>CRYSTAL PRISM BACKDROP</span>
+                  </div>
+                  <h3 className="mt-1.5 text-lg font-extrabold text-[var(--fg-primary)]">
+                    雪境棱镜 · 挑选主页背景画布
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                    点击任意画布将从指尖绽放冰晶虹膜折射波纹；背景列表可在后台自由增删更换。
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDeckOpen(false)}
+                  aria-label="关闭画布选择器"
+                  className="rounded-full border border-sky-300/40 bg-white/60 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/60"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                {backgrounds.map((bg, idx) => {
+                  const isCurrent = idx === activeIndex;
+                  return (
+                    <button
+                      key={bg.id}
+                      type="button"
+                      onClick={(e) => handlePickScene(idx, e)}
+                      onMouseEnter={() => preloadScene(bg.url)}
+                      className={`group relative overflow-hidden rounded-2xl border text-left transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+                        isCurrent
+                          ? "border-sky-400 ring-2 ring-sky-400/40 shadow-[0_12px_28px_-12px_rgba(56,189,248,0.65)]"
+                          : "border-sky-300/35 hover:border-sky-400/75"
+                      }`}
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-100/40 dark:bg-slate-900/50">
+                        <CrystalImage
+                          src={bg.url}
+                          alt={bg.title}
+                          thumbWidth={480}
+                          quality={80}
+                          priority
+                          wrapperClassName="relative h-full w-full overflow-hidden"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/72 via-slate-900/15 to-transparent"
+                        />
+                        <span className="absolute left-2.5 top-2 rounded-full bg-slate-950/55 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-100 backdrop-blur-md">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {isCurrent && (
+                          <span className="absolute right-2.5 top-2 inline-flex items-center gap-1 rounded-full bg-sky-500/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                            <Check className="h-3 w-3" />
+                            当前画布
+                          </span>
+                        )}
+                        <div className="absolute inset-x-3 bottom-2.5">
+                          <p className="truncate text-sm font-bold text-white drop-shadow">
+                            {bg.title}
+                          </p>
+                          <p className="truncate font-mono text-[10px] text-sky-100/85">
+                            {bg.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-300/25 pt-3 text-[11px] text-[var(--fg-muted)]">
+                <span>✨ 提示：直接点击时钟旁的棱镜取景窗可一键循环切景</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setShutterTick((n) => n + 1);
+                    setSpinDeg((d) => d + 180);
+                    cycleNext({
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    });
+                    setDeckOpen(false);
+                  }}
+                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>棱镜切换下一张</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}

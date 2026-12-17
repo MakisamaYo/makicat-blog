@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useYukiTheme } from "./ThemeProvider";
+import { useBackground } from "./BackgroundProvider";
 import { getOptimizedImageUrl } from "@/lib/media";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
@@ -111,6 +112,7 @@ const NOTE_GLYPHS = ["♪", "♫", "♬", "✦", "♩"];
 
 export function AmbientBackdrop() {
   const { theme } = useYukiTheme();
+  const { activeScene, userPinned, transition } = useBackground();
   const isDark = theme === "dark";
 
   const [dayPhase, setDayPhase] = useState<DayPhase>("day");
@@ -304,6 +306,30 @@ export function AmbientBackdrop() {
       spawnRipple(e.clientX, e.clientY, 68, "sakura", 1.4);
     };
 
+    const onBackdropRipple = (e: Event) => {
+      const detail = (e as CustomEvent<{ x?: number; y?: number }>).detail;
+      const rx = typeof detail?.x === "number" ? detail.x : width * 0.78;
+      const ry = typeof detail?.y === "number" ? detail.y : height * 0.34;
+      spawnRipple(rx, ry, 240, "ice", 2.6);
+      spawnRipple(rx, ry, 165, "white", 1.8);
+      spawnRipple(rx, ry, 110, "sakura", 1.6);
+      for (let k = 0; k < 14; k++) {
+        const ang = (k / 14) * Math.PI * 2 + Math.random() * 0.25;
+        const speed = 1.6 + Math.random() * 2.6;
+        if (cursorSparks.length > 48) cursorSparks.shift();
+        cursorSparks.push({
+          x: rx,
+          y: ry,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          size: 3.4 + Math.random() * 4.2,
+          life: 0,
+          maxLife: 42 + Math.random() * 20,
+          tint: k % 3 === 0 ? "sakura" : k % 2 === 0 ? "ice" : "white",
+        });
+      }
+    };
+
     const onMouseLeave = () => {
       targetMx = 0;
       targetMy = 0;
@@ -312,6 +338,7 @@ export function AmbientBackdrop() {
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mousedown", onClick, { passive: true });
+    window.addEventListener("yukilog:backdrop-ripple", onBackdropRipple);
     document.addEventListener("mouseleave", onMouseLeave);
 
     const freqData = new Uint8Array(64);
@@ -1095,9 +1122,17 @@ export function AmbientBackdrop() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("yukilog:backdrop-ripple", onBackdropRipple);
       document.removeEventListener("mouseleave", onMouseLeave);
     };
   }, []);
+
+  const baseScene = transition ? transition.fromScene : activeScene;
+  const showNightSvg = isDark && !userPinned && !transition;
+  const baseBackdropUrl = getOptimizedImageUrl(baseScene.url, 1600, 82);
+  const incomingBackdropUrl = transition
+    ? getOptimizedImageUrl(transition.toScene.url, 1600, 82)
+    : null;
 
   return (
     <div
@@ -1110,24 +1145,73 @@ export function AmbientBackdrop() {
         className="absolute inset-0 will-change-transform"
         style={{ transform: "scale(1.055)" }}
       >
-        {/* Ice Crystal Water Day (冰晶水昼) Full-bleed Anime Artwork */}
+        {/* Active Scene Artwork (Visible in Day Mode, and in Dark Mode with Twilight Glaze when user switches scenes) */}
         <img
-          src={getOptimizedImageUrl("/images/ice-water-day.jpg", 1280, 82)}
+          src={baseBackdropUrl}
           alt=""
           decoding="async"
           fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-[50%_28%] transition-opacity duration-700"
-          style={{ opacity: isDark ? 0 : 1 }}
+          className="absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-700"
+          style={{
+            objectPosition: baseScene.focalPoint || "50% 28%",
+            opacity: showNightSvg ? 0 : 1,
+            filter: isDark ? "brightness(0.54) saturate(1.08) contrast(1.04)" : "none",
+          }}
         />
 
-        {/* Aurora Night (极光雪夜) Artwork */}
+        {/* Default Aurora Night (极光雪夜) SVG when user has not pinned a custom wallpaper */}
         <img
           src="/images/maki-bg-night.svg"
           alt=""
           className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700"
-          style={{ opacity: isDark ? 0.98 : 0 }}
+          style={{ opacity: showNightSvg ? 0.98 : 0 }}
         />
+
+        {/* Incoming Crystal Prism Iris-Ripple Reveal Layer */}
+        {transition && incomingBackdropUrl && (
+          <div
+            key={transition.key}
+            className="prism-iris-reveal absolute inset-0"
+            style={
+              {
+                "--prism-x": `${transition.originX}px`,
+                "--prism-y": `${transition.originY}px`,
+                "--prism-r": `${transition.maxRadius}px`,
+              } as CSSProperties
+            }
+          >
+            <img
+              src={incomingBackdropUrl}
+              alt=""
+              decoding="async"
+              className="h-full w-full object-cover"
+              style={{
+                objectPosition: transition.toScene.focalPoint || "50% 28%",
+                filter: isDark
+                  ? "brightness(0.54) saturate(1.08) contrast(1.04)"
+                  : "none",
+              }}
+            />
+          </div>
+        )}
       </div>
+
+      {/* Synchronized Iridescent Crystal Refraction Wavefront Ring */}
+      {transition && (
+        <div
+          key={`ring-${transition.key}`}
+          className="prism-wavefront-ring pointer-events-none fixed rounded-full"
+          style={{
+            left: `${transition.originX}px`,
+            top: `${transition.originY}px`,
+            width: `${transition.maxRadius * 2}px`,
+            height: `${transition.maxRadius * 2}px`,
+            border: "2.5px solid rgba(186, 230, 253, 0.9)",
+            boxShadow:
+              "0 0 38px rgba(56, 189, 248, 0.55), inset 0 0 34px rgba(249, 168, 212, 0.42)",
+          }}
+        />
+      )}
 
       {/* Creative Living ACG Canvas: Static Astrolabe + Water Ripples -> Playing Soundwave Curtain + Notes + Beat Halos */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />

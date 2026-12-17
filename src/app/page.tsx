@@ -26,6 +26,7 @@ import { FortuneCard } from "@/components/FortuneCard";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
 import { HomeClockCard } from "@/components/HomeClockCard";
+import { HomeBackdropPrism } from "@/components/HomeBackdropPrism";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
@@ -231,10 +232,15 @@ export default async function HomePage() {
             </div>
           </HolographicCard>
 
-          {/* Standalone Cute Live Clock Card directly below Profile */}
-          <HolographicCard maxTilt={4} className="rounded-3xl">
-            <HomeClockCard />
-          </HolographicCard>
+          {/* Standalone Cute Live Clock Card + Creative Crystal Prism Backdrop Switcher side-by-side */}
+          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px]">
+            <HolographicCard maxTilt={4} className="h-full rounded-3xl">
+              <HomeClockCard />
+            </HolographicCard>
+            <HolographicCard maxTilt={6} className="h-full rounded-3xl">
+              <HomeBackdropPrism />
+            </HolographicCard>
+          </div>
         </div>
       </section>
 

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { siteConfig } from "@/lib/site-config";
+import {
+  DEFAULT_BACKGROUND_SCENES,
+  getSiteSettingsAsync,
+} from "@/lib/site-settings";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { BackgroundProvider } from "@/components/BackgroundProvider";
 import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import { Navbar } from "@/components/Navbar";
@@ -56,11 +61,21 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
+  try {
+    const settings = await getSiteSettingsAsync();
+    if (settings.backgrounds && settings.backgrounds.length > 0) {
+      initialBackgrounds = settings.backgrounds;
+    }
+  } catch {
+    initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
+  }
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -74,24 +89,26 @@ export default function RootLayout({
           跳转到正文
         </a>
         <ThemeProvider>
-          <ImageZoomProvider>
-            <EntranceSplash />
-            <AmbientBackdrop />
-            <SnowfallCanvas />
-            <ClickSparkleLayer />
-            <Navbar />
-            <main
-              id="main-content"
-              className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
-            >
-              <PageTransition>{children}</PageTransition>
-            </main>
-            <Footer />
-            <MakiMascot />
-            <BackToTopButton />
-            <GlobalLyricsBar />
-            <BgmPlayer />
-          </ImageZoomProvider>
+          <BackgroundProvider initialBackgrounds={initialBackgrounds}>
+            <ImageZoomProvider>
+              <EntranceSplash />
+              <AmbientBackdrop />
+              <SnowfallCanvas />
+              <ClickSparkleLayer />
+              <Navbar />
+              <main
+                id="main-content"
+                className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
+              >
+                <PageTransition>{children}</PageTransition>
+              </main>
+              <Footer />
+              <MakiMascot />
+              <BackToTopButton />
+              <GlobalLyricsBar />
+              <BgmPlayer />
+            </ImageZoomProvider>
+          </BackgroundProvider>
         </ThemeProvider>
       </body>
     </html>

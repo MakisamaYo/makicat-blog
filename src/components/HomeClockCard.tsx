@@ -56,7 +56,7 @@ export function HomeClockCard() {
   }, []);
 
   return (
-    <div className="ice-glass relative overflow-hidden rounded-3xl px-5 py-4 sm:px-6 sm:py-5">
+    <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl px-4 py-4 sm:px-5 sm:py-4">
       {/* Pastel ice-to-sakura top ribbon */}
       <div
         aria-hidden="true"
@@ -70,33 +70,33 @@ export function HomeClockCard() {
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fg-primary)]">
           <Clock3 className="h-3.5 w-3.5 text-sky-500" />
-          <span>🌸 雪境时光 · 当前时间</span>
+          <span>🌸 雪境时光</span>
         </span>
-        <span className="ice-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-200">
-          <Sparkles className="h-3 w-3 text-pink-400" />
-          <span>{snap ? snap.greeting : "同步时间中..."}</span>
+        <span className="ice-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-200">
+          <Sparkles className="h-2.5 w-2.5 text-pink-400" />
+          <span>{snap ? snap.greeting : "同步中..."}</span>
         </span>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="ice-text-gradient font-mono text-3xl font-bold tracking-wider">
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <div className="ice-text-gradient font-mono text-[26px] font-bold leading-none tracking-wider xl:text-[28px]">
           {snap ? snap.timeStr : "--:--:--"}
         </div>
         <div className="text-right">
-          <p className="text-xs font-bold text-[var(--fg-primary)]">
+          <p className="text-[11px] font-bold text-[var(--fg-primary)]">
             {snap ? `${snap.dateStr} · ${snap.weekday}` : "加载雪境日历..."}
           </p>
-          <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+          <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
             {snap ? snap.tip : "🐾 Maki Cat 正在对表"}
           </p>
         </div>
       </div>
 
       {/* Cute Day Progress Bar + Focus Studio Quick Entry */}
-      <div className="mt-3">
+      <div className="mt-2.5">
         <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[var(--fg-muted)]">
-          <span>✨ 今日时光进度</span>
-          <div className="flex items-center gap-2.5">
+          <span>✨ 今日进度</span>
+          <div className="flex items-center gap-2">
             <span className="font-mono text-sky-600 dark:text-sky-300">
               {snap ? `${snap.dayProgress.toFixed(1)}% ♡` : "--%"}
             </span>

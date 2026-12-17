@@ -28,7 +28,7 @@ import {
   Tv,
   X,
 } from "lucide-react";
-import { detectMediaKind } from "@/lib/media";
+import { detectMediaKind, getOptimizedImageUrl } from "@/lib/media";
 import { CoverCarousel } from "./CoverCarousel";
 import type {
   AcgItem,
@@ -83,7 +83,8 @@ function simpleMarkdownPreview(md: string): string {
     )
     .replace(
       /!\[([^\]]*)\]\(([^)]+)\)/g,
-      '<img src="$2" alt="$1" class="my-4 max-h-72 rounded-2xl border border-sky-300/35 object-cover" />'
+      (_m, alt: string, url: string) =>
+        `<img src="${getOptimizedImageUrl(url, 960, 80)}" alt="${alt}" loading="lazy" decoding="async" class="my-4 max-h-72 rounded-2xl border border-sky-300/35 object-cover" />`
     )
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(
@@ -1349,8 +1350,10 @@ export function StudioEditor({
                     className="group/cover relative overflow-hidden rounded-xl border border-sky-300/50 bg-slate-950/15 shadow-sm"
                   >
                     <img
-                      src={src}
+                      src={getOptimizedImageUrl(src, 320, 78)}
                       alt={`封面 ${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       className="h-16 w-28 object-cover"
                     />
                     <span className="pointer-events-none absolute left-1 top-1 rounded-md bg-slate-950/65 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white backdrop-blur-sm">
@@ -1701,8 +1704,10 @@ export function StudioEditor({
                         />
                       ) : (
                         <img
-                          src={src}
+                          src={getOptimizedImageUrl(src, 320, 78)}
                           alt="配图预览"
+                          loading="lazy"
+                          decoding="async"
                           className="h-16 w-24 rounded-xl border border-sky-300/50 object-cover"
                         />
                       )}
@@ -2062,8 +2067,10 @@ export function StudioEditor({
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <img
-                            src={post.cover}
+                            src={getOptimizedImageUrl(post.cover, 320, 78)}
                             alt={post.title}
+                            loading="lazy"
+                            decoding="async"
                             className="h-14 w-22 shrink-0 rounded-xl object-cover border border-white/60"
                           />
                           <div className="min-w-0">
@@ -2219,8 +2226,10 @@ export function StudioEditor({
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <img
-                            src={item.cover}
+                            src={getOptimizedImageUrl(item.cover, 320, 78)}
                             alt={item.title}
+                            loading="lazy"
+                            decoding="async"
                             className="h-14 w-22 shrink-0 rounded-xl object-cover border border-white/60"
                           />
                           <div className="min-w-0">
@@ -2387,8 +2396,10 @@ export function StudioEditor({
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <img
-                              src={f.avatar}
+                              src={getOptimizedImageUrl(f.avatar, 320, 78)}
                               alt={f.name}
+                              loading="lazy"
+                              decoding="async"
                               className="h-12 w-12 shrink-0 rounded-xl object-cover border border-white/60"
                             />
                             <div className="min-w-0">
@@ -2568,8 +2579,10 @@ export function StudioEditor({
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <img
-                              src={b.cover}
+                              src={getOptimizedImageUrl(b.cover, 320, 78)}
                               alt={b.title}
+                              loading="lazy"
+                              decoding="async"
                               className="h-12 w-12 shrink-0 rounded-xl object-cover border border-white/60"
                             />
                             <div className="min-w-0">

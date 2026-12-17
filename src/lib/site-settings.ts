@@ -13,6 +13,14 @@ export interface GameUidEntry {
   accent: string;
 }
 
+export interface BackgroundScene {
+  id: string;
+  title: string;
+  subtitle: string;
+  url: string;
+  focalPoint?: string;
+}
+
 export interface SiteSettings {
   tagline: string;
   authorName: string;
@@ -24,10 +32,83 @@ export interface SiteSettings {
   authorEmail: string;
   authorGithub: string;
   gameUids: GameUidEntry[];
+  backgrounds: BackgroundScene[];
 }
 
 const SETTINGS_BLOB_KEY = "site-settings-v1";
 const SETTINGS_LOCAL_FILE = "site-settings.json";
+
+export const DEFAULT_BACKGROUND_SCENES: BackgroundScene[] = [
+  {
+    id: "bg-ice-water",
+    title: "冰晶水昼",
+    subtitle: "Ice Crystal Pool",
+    url: "/images/ice-water-day.jpg",
+    focalPoint: "50% 28%",
+  },
+  {
+    id: "bg-snow-entrance",
+    title: "初雪蓝调",
+    subtitle: "Winter Prelude",
+    url: "/images/entrance-bg.jpg",
+    focalPoint: "50% 28%",
+  },
+  {
+    id: "bg-frieren-bloom",
+    title: "北境苍月草",
+    subtitle: "Frieren Snowfield",
+    url: "/uploads/anime-frieren.jpg",
+    focalPoint: "50% 28%",
+  },
+  {
+    id: "bg-genshin-snow",
+    title: "雪原星光",
+    subtitle: "Dragonspine Vista",
+    url: "/uploads/game-genshin-custom.jpg",
+    focalPoint: "50% 28%",
+  },
+];
+
+export function normalizeBackgroundScenes(
+  input: unknown
+): BackgroundScene[] {
+  if (!Array.isArray(input) || input.length === 0) {
+    return DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item }));
+  }
+  const cleaned: BackgroundScene[] = [];
+  const seen = new Set<string>();
+  input.forEach((raw, idx) => {
+    if (!raw || typeof raw !== "object") return;
+    const item = raw as Partial<BackgroundScene>;
+    const url = typeof item.url === "string" ? item.url.trim() : "";
+    if (!url) return;
+    const rawId =
+      typeof item.id === "string" && item.id.trim()
+        ? item.id.trim()
+        : `bg-custom-${idx + 1}`;
+    const id = seen.has(rawId) ? `${rawId}-${idx + 1}` : rawId;
+    seen.add(id);
+    cleaned.push({
+      id,
+      title:
+        typeof item.title === "string" && item.title.trim()
+          ? item.title.trim().slice(0, 28)
+          : `雪境画布 #${idx + 1}`,
+      subtitle:
+        typeof item.subtitle === "string" && item.subtitle.trim()
+          ? item.subtitle.trim().slice(0, 40)
+          : "Crystal Backdrop",
+      url,
+      focalPoint:
+        typeof item.focalPoint === "string" && item.focalPoint.trim()
+          ? item.focalPoint.trim().slice(0, 24)
+          : "50% 28%",
+    });
+  });
+  return cleaned.length > 0
+    ? cleaned
+    : DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item }));
+}
 
 export function getDefaultSiteSettings(): SiteSettings {
   return {
@@ -41,6 +122,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     authorEmail: siteConfig.author.email,
     authorGithub: siteConfig.author.github,
     gameUids: siteConfig.gameUids.map((item) => ({ ...item })),
+    backgrounds: DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item })),
   };
 }
 
@@ -79,6 +161,7 @@ export async function getSiteSettingsAsync(): Promise<SiteSettings> {
             };
           })
         : defaults.gameUids,
+    backgrounds: normalizeBackgroundScenes(stored.backgrounds),
   };
 }
 
@@ -87,6 +170,6 @@ export async function saveSiteSettingsAsync(next: SiteSettings) {
     SETTINGS_BLOB_KEY,
     SETTINGS_LOCAL_FILE,
     next,
-    "feat(settings): update site profile and game UIDs"
+    "feat(settings): update site profile, backgrounds, and game UIDs"
   );
 }

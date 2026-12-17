@@ -49,7 +49,13 @@ import type {
   MomentComment,
   MomentCommentsMap,
 } from "@/lib/moment-comments";
-import type { GameUidEntry, SiteSettings } from "@/lib/site-settings";
+import type {
+  BackgroundScene,
+  GameUidEntry,
+  SiteSettings,
+} from "@/lib/site-settings";
+import { getOptimizedImageUrl } from "@/lib/media";
+import { CrystalImage } from "@/components/CrystalImage";
 
 type TabKey =
   | "overview"
@@ -316,6 +322,10 @@ export function AdminConsole() {
   const [galTags, setGalTags] = useState("二次元, 收藏");
   const [galCaption, setGalCaption] = useState("");
   const [galFeatured, setGalFeatured] = useState(false);
+
+  // 7) Background Wallpaper Quick-Add State
+  const [newBgUrl, setNewBgUrl] = useState("");
+  const [newBgTitle, setNewBgTitle] = useState("");
 
   const showToast = useCallback(
     (type: "ok" | "err", text: string, href?: string) => {
@@ -958,10 +968,80 @@ export function AdminConsole() {
         return;
       }
       if (data.siteSettings) setSettings(data.siteSettings);
-      showToast("ok", data.message || "站点资料与游戏 UID 名片已同步全站！", "/about");
+      window.dispatchEvent(new Event("yukilog:backgrounds-updated"));
+      showToast(
+        "ok",
+        data.message || "站点资料、首页壁纸与游戏 UID 名片已同步全站！",
+        "/"
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateBackgroundScene = (
+    idx: number,
+    field: keyof BackgroundScene,
+    value: string
+  ) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const list = prev.backgrounds || [];
+      return {
+        ...prev,
+        backgrounds: list.map((bg, i) =>
+          i === idx ? { ...bg, [field]: value } : bg
+        ),
+      };
+    });
+  };
+
+  const moveBackgroundScene = (idx: number, delta: -1 | 1) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const list = [...(prev.backgrounds || [])];
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= list.length) return prev;
+      [list[idx], list[nextIdx]] = [list[nextIdx], list[idx]];
+      return { ...prev, backgrounds: list };
+    });
+  };
+
+  const removeBackgroundScene = (idx: number) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const list = prev.backgrounds || [];
+      if (list.length <= 1) {
+        showToast("err", "至少需要保留 1 张主页背景壁纸哦");
+        return prev;
+      }
+      return {
+        ...prev,
+        backgrounds: list.filter((_, i) => i !== idx),
+      };
+    });
+  };
+
+  const appendBackgroundScenes = (
+    entries: Array<{ url: string; title?: string; subtitle?: string }>
+  ) => {
+    if (entries.length === 0) return;
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const existing = prev.backgrounds || [];
+      const additions: BackgroundScene[] = entries.map((item, i) => ({
+        id: `bg-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+        title:
+          item.title?.trim() || `雪境画布 #${existing.length + i + 1}`,
+        subtitle: item.subtitle?.trim() || "Crystal Backdrop",
+        url: item.url.trim(),
+        focalPoint: "50% 28%",
+      }));
+      return {
+        ...prev,
+        backgrounds: [...existing, ...additions],
+      };
+    });
   };
 
   const updateGameUid = (
@@ -1063,7 +1143,12 @@ export function AdminConsole() {
       icon: Music2,
       count: friends.length + bgmList.length,
     },
-    { key: "settings", label: "站点 & UID", icon: Settings },
+    {
+      key: "settings",
+      label: "站点 & 壁纸",
+      icon: Settings,
+      count: settings?.backgrounds?.length,
+    },
   ];
 
   return (
@@ -1320,8 +1405,8 @@ export function AdminConsole() {
                     onClick: () => setActiveTab("comments"),
                   },
                   {
-                    title: "修改游戏 UID 名片",
-                    desc: "原神/星铁/绝区零/鸣潮",
+                    title: "更换主页背景壁纸",
+                    desc: `已配 ${settings?.backgrounds?.length || 0} 张 · 时钟旁棱镜切换`,
                     onClick: () => setActiveTab("settings"),
                   },
                 ].map((act) => (
@@ -1556,8 +1641,11 @@ export function AdminConsole() {
                       className="flex items-center gap-2.5 rounded-xl border border-sky-300/35 bg-white/65 p-2 dark:bg-slate-900/55"
                     >
                       <img
-                        src={url}
+                        src={getOptimizedImageUrl(url, 320, 78)}
                         alt={`封面 ${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        data-zoom-src={url}
                         className="h-12 w-16 shrink-0 rounded-lg object-cover"
                       />
                       <div className="min-w-0 flex-1">
@@ -1706,8 +1794,10 @@ export function AdminConsole() {
                 >
                   <div className="flex items-start gap-2.5">
                     <img
-                      src={post.cover}
+                      src={getOptimizedImageUrl(post.cover, 320, 78)}
                       alt={post.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-12 w-16 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">
@@ -1919,8 +2009,10 @@ export function AdminConsole() {
                         />
                       ) : (
                         <img
-                          src={url}
+                          src={getOptimizedImageUrl(url, 320, 78)}
                           alt={`附件 ${idx + 1}`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-24 w-full object-cover"
                         />
                       )}
@@ -2255,7 +2347,13 @@ export function AdminConsole() {
                   {isVideoUrl(galUrl) ? (
                     <video src={galUrl} controls className="max-h-48 w-full object-cover" />
                   ) : (
-                    <img src={galUrl} alt="预览" className="max-h-48 w-full object-cover" />
+                    <img
+                      src={getOptimizedImageUrl(galUrl, 640, 80)}
+                      alt="预览"
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-48 w-full object-cover"
+                    />
                   )}
                 </div>
               )}
@@ -2305,8 +2403,10 @@ export function AdminConsole() {
                   className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
                 >
                   <img
-                    src={photo.url}
+                    src={getOptimizedImageUrl(photo.url, 320, 78)}
                     alt={photo.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-14 w-20 shrink-0 rounded-xl object-cover"
                   />
                   <div className="min-w-0 flex-1">
@@ -2517,8 +2617,10 @@ export function AdminConsole() {
                   className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
                 >
                   <img
-                    src={item.cover}
+                    src={getOptimizedImageUrl(item.cover, 320, 78)}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-14 w-20 shrink-0 rounded-xl object-cover"
                   />
                   <div className="min-w-0 flex-1">
@@ -2645,8 +2747,10 @@ export function AdminConsole() {
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <img
-                      src={f.avatar}
+                      src={getOptimizedImageUrl(f.avatar, 320, 78)}
                       alt={f.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-9 w-9 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0">
@@ -2894,8 +2998,10 @@ export function AdminConsole() {
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <img
-                      src={b.cover}
+                      src={getOptimizedImageUrl(b.cover, 320, 78)}
                       alt={b.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-9 w-9 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0">
@@ -2939,12 +3045,243 @@ export function AdminConsole() {
         </div>
       )}
 
-      {/* ===================== TAB 7: SITE SETTINGS & GAME UIDS ===================== */}
+      {/* ===================== TAB 7: SITE SETTINGS, BACKDROPS & GAME UIDS ===================== */}
       {activeTab === "settings" && settings && (
         <form
           onSubmit={(e) => void handleSaveSettings(e)}
           className="space-y-6"
         >
+          {/* Homepage / Site Background Wallpapers Manager */}
+          <div
+            id="admin-backgrounds-section"
+            className="ice-glass space-y-4 rounded-[2rem] p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                  <Sparkles className="h-4 w-4 text-sky-500" />
+                  <span>
+                    🖼️ 首页背景壁纸管理（时钟旁棱镜切换 · 共{" "}
+                    {(settings.backgrounds || []).length} 张）
+                  </span>
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                  支持多图上传、粘贴链接、调整顺序与取景焦点；第 1 张为默认首屏背景，保存后前台棱镜即刻同步并自动 WebP 极速加载。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/12 px-3.5 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>{uploading ? "上传中..." : "上传新壁纸"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={uploading}
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files.length > 0) {
+                        const files = Array.from(e.target.files);
+                        const names = files.map((f) =>
+                          f.name.replace(/\.[^.]+$/, "").slice(0, 24)
+                        );
+                        void uploadBatchFiles(files, (urls) => {
+                          appendBackgroundScenes(
+                            urls.map((u, idx) => ({
+                              url: u,
+                              title: names[idx] || undefined,
+                            }))
+                          );
+                        });
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+                >
+                  {saving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  保存壁纸与全部配置
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Add by URL */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <input
+                value={newBgTitle}
+                onChange={(e) => setNewBgTitle(e.target.value)}
+                placeholder="场景名称（如：冬日樱花雪）"
+                className={`${INPUT_CLASS} sm:col-span-4`}
+              />
+              <input
+                value={newBgUrl}
+                onChange={(e) => setNewBgUrl(e.target.value)}
+                placeholder="图片链接（/uploads/... /images/... 或 https://...）"
+                className={`${INPUT_CLASS} sm:col-span-6`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const u = newBgUrl.trim();
+                  if (!u) return;
+                  appendBackgroundScenes([
+                    { url: u, title: newBgTitle.trim() || undefined },
+                  ]);
+                  setNewBgUrl("");
+                  setNewBgTitle("");
+                }}
+                className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-400/50 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/25 sm:col-span-2 dark:text-sky-200"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                添加画布
+              </button>
+            </div>
+
+            {/* Wallpaper Cards Grid */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {(settings.backgrounds || []).map((bg, idx) => (
+                <div
+                  key={bg.id}
+                  className="space-y-3 rounded-2xl border border-sky-300/35 bg-white/50 p-3.5 dark:bg-slate-900/45"
+                >
+                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-sky-300/30 bg-sky-100/40 dark:bg-slate-900/60">
+                    <CrystalImage
+                      src={bg.url}
+                      alt={bg.title}
+                      thumbWidth={480}
+                      quality={80}
+                      zoomable
+                      wrapperClassName="relative h-full w-full overflow-hidden"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-slate-950/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                      {idx === 0
+                        ? "★ #01 默认首屏背景"
+                        : `#${String(idx + 1).padStart(2, "0")} 棱镜画布`}
+                    </span>
+                    <div className="absolute right-2 top-2 flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveBackgroundScene(idx, -1)}
+                        title="上移顺序"
+                        className="rounded-lg bg-slate-950/60 p-1 text-white backdrop-blur-md transition hover:bg-sky-500/80 disabled:opacity-35"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === (settings.backgrounds || []).length - 1}
+                        onClick={() => moveBackgroundScene(idx, 1)}
+                        title="下移顺序"
+                        className="rounded-lg bg-slate-950/60 p-1 text-white backdrop-blur-md transition hover:bg-sky-500/80 disabled:opacity-35"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeBackgroundScene(idx)}
+                        title="删除这张壁纸"
+                        className="rounded-lg bg-rose-500/80 p-1 text-white backdrop-blur-md transition hover:bg-rose-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className={LABEL_CLASS}>画布名称</label>
+                      <input
+                        value={bg.title}
+                        onChange={(e) =>
+                          updateBackgroundScene(idx, "title", e.target.value)
+                        }
+                        className={`${INPUT_CLASS} text-xs`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>英文副标题</label>
+                      <input
+                        value={bg.subtitle}
+                        onChange={(e) =>
+                          updateBackgroundScene(idx, "subtitle", e.target.value)
+                        }
+                        className={`${INPUT_CLASS} text-xs`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-8">
+                      <label className={LABEL_CLASS}>图片地址（或右侧直接换图）</label>
+                      <div className="flex gap-1.5">
+                        <input
+                          value={bg.url}
+                          onChange={(e) =>
+                            updateBackgroundScene(idx, "url", e.target.value)
+                          }
+                          className={`${INPUT_CLASS} font-mono text-[11px]`}
+                        />
+                        <label
+                          title="上传本地图片替换"
+                          className="flex shrink-0 cursor-pointer items-center rounded-xl border border-sky-300/45 bg-white/70 px-2.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:bg-slate-900/60 dark:text-sky-200"
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={uploading}
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                void uploadBatchFiles([e.target.files[0]], (urls) => {
+                                  if (urls[0]) {
+                                    updateBackgroundScene(idx, "url", urls[0]);
+                                  }
+                                });
+                                e.target.value = "";
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-4">
+                      <label className={LABEL_CLASS}>取景焦点</label>
+                      <select
+                        value={bg.focalPoint || "50% 28%"}
+                        onChange={(e) =>
+                          updateBackgroundScene(
+                            idx,
+                            "focalPoint",
+                            e.target.value
+                          )
+                        }
+                        className={`${INPUT_CLASS} text-xs`}
+                      >
+                        <option value="50% 15%">偏顶天空</option>
+                        <option value="50% 28%">中上构图</option>
+                        <option value="50% 50%">正中构图</option>
+                        <option value="50% 72%">偏下场景</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Author Profile & Site Tagline */}
           <div className="ice-glass space-y-4 rounded-[2rem] p-6">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
@@ -3073,8 +3410,10 @@ export function AdminConsole() {
                 >
                   <div className="flex items-center gap-3">
                     <img
-                      src={card.cover}
+                      src={getOptimizedImageUrl(card.cover, 320, 78)}
                       alt={card.game}
+                      loading="lazy"
+                      decoding="async"
                       className="h-12 w-16 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">

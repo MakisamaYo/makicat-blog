@@ -7,7 +7,7 @@ import { readMediaEntryFromNetlifyBlob } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_WIDTHS = [320, 480, 640, 960, 1280] as const;
+const ALLOWED_WIDTHS = [320, 480, 640, 960, 1280, 1600] as const;
 const RASTER_EXTS = new Set([
   ".jpg",
   ".jpeg",

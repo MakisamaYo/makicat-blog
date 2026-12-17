@@ -23,6 +23,7 @@ import {
 } from "@/lib/moment-comments";
 import {
   getSiteSettingsAsync,
+  normalizeBackgroundScenes,
   saveSiteSettingsAsync,
   type SiteSettings,
 } from "@/lib/site-settings";
@@ -479,11 +480,15 @@ export async function POST(request: Request) {
               };
             })
           : current.gameUids,
+        backgrounds: Array.isArray(input.backgrounds)
+          ? normalizeBackgroundScenes(input.backgrounds)
+          : current.backgrounds,
       };
 
       const result = await saveSiteSettingsAsync(next);
       revalidatePath("/");
       revalidatePath("/about");
+      revalidatePath("/api/backgrounds");
 
       return NextResponse.json({
         ok: true,
