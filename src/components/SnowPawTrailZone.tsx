@@ -430,11 +430,7 @@ export function SnowPawTrailZone() {
       role="presentation"
       aria-label="雪地猫猫爪印互动区"
       title="划过踩出一串会慢慢融化的雪地猫爪印 · 点击召唤小雪猫跑过"
-      className="group relative -my-8 flex h-[84px] w-full cursor-pointer select-none items-center justify-center overflow-hidden rounded-full"
-      style={{
-        background:
-          "radial-gradient(ellipse 68% 72% at 50% 50%, rgba(255, 255, 255, 0.26) 0%, rgba(186, 230, 253, 0.1) 52%, transparent 80%)",
-      }}
+      className="group relative -my-8 flex h-[84px] w-full cursor-pointer select-none items-center justify-center overflow-visible bg-transparent"
     >
       <canvas ref={canvasRef} className="h-[84px] w-full" />
       <span className="pointer-events-none absolute bottom-1 rounded-full bg-white/65 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-sky-700/90 opacity-0 backdrop-blur-md transition-opacity duration-500 group-hover:opacity-100 dark:bg-slate-900/65 dark:text-sky-200/90">
