@@ -36,6 +36,7 @@ export function PostsExplorer({
   const [selectedTag, setSelectedTag] = useState(initialTag);
   const [selectedMonth, setSelectedMonth] = useState("");
   const [keyword, setKeyword] = useState("");
+  const [tagsExpanded, setTagsExpanded] = useState(Boolean(initialTag));
   const [activeSlug, setActiveSlug] = useState<string>(posts[0]?.slug || "");
   const [highlightSlug, setHighlightSlug] = useState<string | null>(null);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
@@ -347,37 +348,80 @@ export function PostsExplorer({
           </div>
         </div>
 
-        {/* Tags row */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-sky-300/25 pt-3.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--fg-muted)]">
-            <Filter className="h-3.5 w-3.5" /> 标签：
-          </span>
-          {tags.map((t) => {
-            const active = selectedTag === t.name;
-            return (
+        {/* Collapsible Tags Drawer (clean 1-line collapsed by default) */}
+        <div className="border-t border-sky-300/25 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={t.name}
                 type="button"
-                onClick={() => setSelectedTag(active ? "" : t.name)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                  active
-                    ? "bg-sky-500 text-white shadow-sm"
-                    : "ice-pill text-sky-700 hover:border-sky-400 dark:text-sky-200"
-                }`}
+                onClick={() => setTagsExpanded((v) => !v)}
+                aria-expanded={tagsExpanded}
+                className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/40 bg-white/55 px-3 py-1 text-xs font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-sky-700 dark:bg-slate-900/45 dark:hover:text-sky-200"
               >
-                # {t.name}
+                <Filter className="h-3.5 w-3.5 text-sky-500" />
+                <span>标签筛选</span>
+                <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                  {tags.length}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                    tagsExpanded ? "rotate-180" : ""
+                  }`}
+                />
               </button>
-            );
-          })}
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="ml-auto inline-flex items-center gap-1 text-xs text-sky-600 hover:underline dark:text-sky-300"
-            >
-              <X className="h-3.5 w-3.5" />
-              重置筛选
-            </button>
+
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTag("")}
+                  title="点击清除当前标签"
+                  className="inline-flex items-center gap-1 rounded-full bg-sky-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-sky-600"
+                >
+                  <span># {selectedTag}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              {!tagsExpanded && tags.length > 0 && (
+                <span className="hidden text-[11px] text-[var(--fg-muted)] sm:inline">
+                  点击展开 {tags.length} 个主题标签
+                </span>
+              )}
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-300"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  重置筛选
+                </button>
+              )}
+            </div>
+          </div>
+
+          {tagsExpanded && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {tags.map((t) => {
+                const active = selectedTag === t.name;
+                return (
+                  <button
+                    key={t.name}
+                    type="button"
+                    onClick={() => setSelectedTag(active ? "" : t.name)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                      active
+                        ? "bg-sky-500 text-white shadow-sm"
+                        : "ice-pill text-sky-700 hover:border-sky-400 dark:text-sky-200"
+                    }`}
+                  >
+                    # {t.name}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

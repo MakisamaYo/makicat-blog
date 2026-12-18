@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  BookOpen,
   Calendar,
   Camera,
   Check,
@@ -27,6 +28,7 @@ import type { GalleryPhoto } from "@/lib/content";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalLikeButton } from "./CrystalLikeButton";
 import { CrystalImage } from "./CrystalImage";
+import { PhysicalPhotoAlbum } from "./PhysicalPhotoAlbum";
 
 function isVideoUrl(url: string): boolean {
   return /\.(mp4|webm|mov|ogv|m4v|mkv)(\?.*)?$/i.test(url);
@@ -177,7 +179,7 @@ function getBentoSpanClass(index: number, total: number): string {
 export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
   const [selectedAlbum, setSelectedAlbum] = useState("全部");
   const [query, setQuery] = useState("");
-  const [layout, setLayout] = useState<"bento" | "cinema">("bento");
+  const [layout, setLayout] = useState<"book" | "bento" | "cinema">("book");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   // Lightbox Curatorial States
@@ -191,13 +193,30 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
   const [slideshow, setSlideshow] = useState(false);
 
   const albums = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, { count: number; covers: string[] }>();
     for (const p of photos) {
-      map.set(p.album, (map.get(p.album) ?? 0) + 1);
+      const cur = map.get(p.album);
+      if (cur) {
+        cur.count += 1;
+        if (cur.covers.length < 2 && !isVideoUrl(p.url)) cur.covers.push(p.url);
+      } else {
+        map.set(p.album, {
+          count: 1,
+          covers: isVideoUrl(p.url) ? [] : [p.url],
+        });
+      }
     }
+    const allCovers = photos
+      .filter((p) => !isVideoUrl(p.url))
+      .slice(0, 2)
+      .map((p) => p.url);
     return [
-      { name: "全部", count: photos.length },
-      ...Array.from(map.entries()).map(([name, count]) => ({ name, count })),
+      { name: "全部", count: photos.length, covers: allCovers },
+      ...Array.from(map.entries()).map(([name, info]) => ({
+        name,
+        count: info.count,
+        covers: info.covers,
+      })),
     ];
   }, [photos]);
 
@@ -290,105 +309,165 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
     }, 1600);
   };
 
+  // Grouped sections by category for clear categorized gallery browsing
+  const groupedByAlbum = useMemo(() => {
+    const groups = new Map<
+      string,
+      Array<{ photo: GalleryPhoto; globalIdx: number }>
+    >();
+    filtered.forEach((photo, globalIdx) => {
+      const list = groups.get(photo.album) || [];
+      list.push({ photo, globalIdx });
+      groups.set(photo.album, list);
+    });
+    return Array.from(groups.entries()).map(([album, items]) => ({
+      album,
+      items,
+    }));
+  }, [filtered]);
+
   return (
-    <div className="space-y-6">
-      {/* Filter, Search & Layout Mode Toolbar */}
-      <div className="ice-glass flex flex-col gap-4 rounded-3xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Album Pills */}
-          <div className="flex flex-wrap items-center gap-2">
-            {albums.map((alb) => {
-              const active = selectedAlbum === alb.name;
-              return (
-                <button
-                  key={alb.name}
-                  type="button"
-                  onClick={() => {
-                    setSelectedAlbum(alb.name);
-                    setActiveIndex(null);
-                    setSlideshow(false);
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+    <div className="space-y-7">
+      {/* Visual Hardcover Album Category Shelf */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {albums.map((alb) => {
+          const active = selectedAlbum === alb.name;
+          const cover = alb.covers[0];
+          const secondCover = alb.covers[1];
+          return (
+            <button
+              key={alb.name}
+              type="button"
+              onClick={() => {
+                setSelectedAlbum(alb.name);
+                setActiveIndex(null);
+                setSlideshow(false);
+              }}
+              className={`group relative flex items-center gap-3 overflow-hidden rounded-2xl border p-3 text-left transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+                active
+                  ? "ice-glass-editorial border-sky-400/80 ring-2 ring-sky-400/25 shadow-[0_14px_30px_-14px_rgba(14,165,233,0.45)]"
+                  : "ice-glass-whisper border-white/60 hover:-translate-y-0.5 hover:border-sky-300/75 dark:border-sky-200/15"
+              }`}
+            >
+              {/* Stacked Mini Hardcover Album Sleeve */}
+              <div className="relative h-12 w-16 shrink-0">
+                {secondCover && (
+                  <img
+                    src={getOptimizedImageUrl(secondCover, 320, 75)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full translate-x-1 -translate-y-0.5 rotate-3 rounded-lg object-cover opacity-70 shadow-sm"
+                  />
+                )}
+                {cover ? (
+                  <img
+                    src={getOptimizedImageUrl(cover, 320, 80)}
+                    alt={alb.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="relative z-10 h-full w-full rounded-lg border border-white/75 object-cover shadow-md transition duration-300 group-hover:scale-105 dark:border-sky-200/25"
+                  />
+                ) : (
+                  <span className="relative z-10 flex h-full w-full items-center justify-center rounded-lg bg-sky-500/15 text-sky-500">
+                    <Camera className="h-5 w-5" />
+                  </span>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`truncate text-xs font-bold sm:text-sm ${
                     active
-                      ? "ice-btn-primary shadow-md"
-                      : "border border-sky-300/35 bg-white/45 text-[var(--fg-secondary)] hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/45"
+                      ? "text-sky-700 dark:text-sky-200"
+                      : "text-[var(--fg-primary)]"
                   }`}
                 >
-                  <span>{alb.name}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                      active
-                        ? "bg-white/25 text-white"
-                        : "bg-sky-500/12 text-sky-700 dark:text-sky-300"
-                    }`}
-                  >
-                    {alb.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {alb.name === "全部" ? "全部珍藏" : alb.name}
+                </p>
+                <p className="mt-0.5 font-mono text-[10px] text-[var(--fg-muted)]">
+                  {String(alb.count).padStart(2, "0")} FRAMES
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-          {/* Search, Cinema Slideshow & Editorial Mode Toggle */}
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <div className="relative flex-1 sm:w-52">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sky-500" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActiveIndex(null);
-                }}
-                placeholder="搜标题、地点、标签..."
-                className="w-full rounded-xl border border-sky-300/40 bg-white/65 py-1.5 pl-8 pr-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none dark:bg-slate-900/55"
-              />
-            </div>
+      {/* Compact Search, Slideshow & 3-Mode Layout Switcher */}
+      <div className="ice-glass-whisper flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="relative w-full flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sky-500" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(null);
+            }}
+            placeholder="搜标题、地点、标签..."
+            className="w-full rounded-xl border border-sky-300/40 bg-white/65 py-1.5 pl-8 pr-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none dark:bg-slate-900/55"
+          />
+        </div>
 
-            {filtered.length > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveIndex(0);
-                  setSlideshow(true);
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border border-pink-300/45 bg-pink-400/12 px-3 py-1.5 text-xs font-bold text-pink-600 transition hover:bg-pink-400/20 dark:text-pink-300"
-              >
-                <Play className="h-3 w-3 fill-current" />
-                <span>策展放映</span>
-              </button>
-            )}
+        <div className="flex flex-wrap items-center gap-2">
+          {filtered.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveIndex(0);
+                setSlideshow(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-pink-300/45 bg-pink-400/12 px-3 py-1.5 text-xs font-bold text-pink-600 transition hover:bg-pink-400/20 dark:text-pink-300"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              <span>策展放映</span>
+            </button>
+          )}
 
-            <div className="flex items-center rounded-xl border border-sky-300/35 bg-white/45 p-0.5 dark:bg-slate-900/45">
-              <button
-                type="button"
-                onClick={() => setLayout("bento")}
-                title="杂志策展 Bento 排版"
-                aria-label="杂志策展排版"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  layout === "bento"
-                    ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
-                    : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span>策展</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayout("cinema")}
-                title="宽幅博物馆画框排版"
-                aria-label="宽幅画框排版"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                  layout === "cinema"
-                    ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
-                    : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
-                }`}
-              >
-                <Grid2X2 className="h-3.5 w-3.5" />
-                <span>画框</span>
-              </button>
-            </div>
+          <div className="flex items-center rounded-xl border border-sky-300/35 bg-white/50 p-0.5 dark:bg-slate-900/50">
+            <button
+              type="button"
+              onClick={() => setLayout("book")}
+              title="实体精装 3D 翻页相册"
+              aria-label="实体 3D 翻页相册"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                layout === "book"
+                  ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>实体相册</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout("bento")}
+              title="杂志策展 Bento 排版"
+              aria-label="杂志策展排版"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                layout === "bento"
+                  ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>策展墙</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayout("cinema")}
+              title="按分类整齐陈列画框"
+              aria-label="分类画框排版"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                layout === "cinema"
+                  ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+              }`}
+            >
+              <Grid2X2 className="h-3.5 w-3.5" />
+              <span>分类画框</span>
+            </button>
           </div>
         </div>
       </div>
@@ -404,6 +483,17 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
             试试切换其他分类或清空搜索关键词吧～
           </p>
         </div>
+      ) : layout === "book" ? (
+        /* Mode 0 (Flagship): 3D Physical Hardcover Page-Turning Photo Album */
+        <PhysicalPhotoAlbum
+          photos={filtered}
+          albumTitle={selectedAlbum}
+          lightboxOpen={activeIndex !== null}
+          onInspectPhoto={(idx) => {
+            setSlideshow(false);
+            setActiveIndex(idx);
+          }}
+        />
       ) : layout === "bento" ? (
         /* Mode 1: High-Aesthetic 12-Col Editorial Bento Magazine Wall (Full-Bleed, Zero Jagged Gaps) */
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:auto-rows-[255px]">
@@ -513,89 +603,121 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
           })}
         </div>
       ) : (
-        /* Mode 2: Uniform 16:10 Museum Framed Cinema Grid (Razor-Aligned Rows) */
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((photo, idx) => (
-            <article
-              key={photo.id}
-              className="ice-glass-interactive group flex flex-col overflow-hidden rounded-[1.85rem] border border-white/65 p-2.5 dark:border-sky-300/20"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setSlideshow(false);
-                  setActiveIndex(idx);
-                }}
-                className="relative aspect-[16/10] w-full overflow-hidden rounded-[1.35rem] bg-slate-900/10 text-left"
-              >
-                {isVideoUrl(photo.url) ? (
-                  <video
-                    src={photo.url}
-                    muted
-                    loop
-                    playsInline
-                    autoPlay
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <CrystalImage
-                    src={photo.url}
-                    alt={photo.title}
-                    thumbWidth={640}
-                    quality={82}
-                    priority={idx < 3}
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
+        /* Mode 2: Categorized Museum Framed Cinema Grid (Grouped cleanly by Album Category) */
+        <div className="space-y-10">
+          {groupedByAlbum.map((group) => (
+            <section key={group.album} className="space-y-4">
+              {/* Category Chapter Header */}
+              <div className="flex items-center justify-between gap-3 px-1">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-block h-2 w-2 rotate-45 bg-gradient-to-br from-sky-400 to-pink-400" />
+                  <h3 className="text-base font-bold tracking-tight text-[var(--fg-primary)] sm:text-lg">
+                    {group.album}
+                  </h3>
+                  <span className="rounded-full bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-200">
+                    {String(group.items.length).padStart(2, "0")} FRAMES
+                  </span>
+                </div>
+                {selectedAlbum === "全部" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAlbum(group.album);
+                      setLayout("book");
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>翻阅本册</span>
+                  </button>
                 )}
-
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent opacity-60 transition group-hover:opacity-90" />
-
-                <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
-                  <span className="rounded-full border border-white/40 bg-slate-950/45 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
-                    {photo.album}
-                  </span>
-                  {photo.featured && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-300/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
-                      <Star className="h-2.5 w-2.5 fill-current" />
-                      精选
-                    </span>
-                  )}
-                </div>
-
-                <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/35 bg-slate-950/50 px-2.5 py-0.5 text-[10px] font-bold text-sky-100 opacity-0 backdrop-blur-md transition group-hover:opacity-100">
-                  <Palette className="h-3 w-3 text-pink-200" />
-                  主色 & 大图
-                </span>
-              </button>
-
-              <div className="flex flex-1 flex-col justify-between px-2 pb-1.5 pt-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="truncate text-sm font-extrabold text-[var(--fg-primary)]">
-                      {photo.title}
-                    </h3>
-                    <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
-                      {photo.date}
-                    </span>
-                  </div>
-                  {photo.caption && (
-                    <p className="mt-1 line-clamp-1 text-xs text-[var(--fg-secondary)]">
-                      {photo.caption}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between border-t border-sky-300/20 pt-2 text-[11px] text-[var(--fg-muted)]">
-                  <span className="inline-flex items-center gap-1 truncate">
-                    <MapPin className="h-3 w-3 text-sky-500" />
-                    {photo.location || "雪境观测站"}
-                  </span>
-                  <span className="font-mono text-[10px] text-sky-600 dark:text-sky-300">
-                    {getFormatBadge(photo.url)}
-                  </span>
-                </div>
               </div>
-            </article>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {group.items.map(({ photo, globalIdx }) => (
+                  <article
+                    key={photo.id}
+                    className="ice-glass-interactive group flex flex-col overflow-hidden rounded-[1.85rem] border border-white/65 p-2.5 dark:border-sky-300/20"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlideshow(false);
+                        setActiveIndex(globalIdx);
+                      }}
+                      className="relative aspect-[16/10] w-full overflow-hidden rounded-[1.35rem] bg-slate-900/10 text-left"
+                    >
+                      {isVideoUrl(photo.url) ? (
+                        <video
+                          src={photo.url}
+                          muted
+                          loop
+                          playsInline
+                          autoPlay
+                          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <CrystalImage
+                          src={photo.url}
+                          alt={photo.title}
+                          thumbWidth={640}
+                          quality={82}
+                          priority={globalIdx < 3}
+                          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                        />
+                      )}
+
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent opacity-60 transition group-hover:opacity-90" />
+
+                      <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
+                        <span className="rounded-full border border-white/40 bg-slate-950/45 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                          {photo.album}
+                        </span>
+                        {photo.featured && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-300/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
+                            <Star className="h-2.5 w-2.5 fill-current" />
+                            精选
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/35 bg-slate-950/50 px-2.5 py-0.5 text-[10px] font-bold text-sky-100 opacity-0 backdrop-blur-md transition group-hover:opacity-100">
+                        <Palette className="h-3 w-3 text-pink-200" />
+                        主色 &amp; 大图
+                      </span>
+                    </button>
+
+                    <div className="flex flex-1 flex-col justify-between px-2 pb-1.5 pt-3">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="truncate text-sm font-extrabold text-[var(--fg-primary)]">
+                            {photo.title}
+                          </h3>
+                          <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
+                            {photo.date}
+                          </span>
+                        </div>
+                        {photo.caption && (
+                          <p className="mt-1 line-clamp-1 text-xs text-[var(--fg-secondary)]">
+                            {photo.caption}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between border-t border-sky-300/20 pt-2 text-[11px] text-[var(--fg-muted)]">
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="h-3 w-3 text-sky-500" />
+                          {photo.location || "雪境观测站"}
+                        </span>
+                        <span className="font-mono text-[10px] text-sky-600 dark:text-sky-300">
+                          {getFormatBadge(photo.url)}
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
