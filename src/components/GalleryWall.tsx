@@ -252,6 +252,12 @@ function GalleryMuseumFrame({
               取色 &amp; 原图
             </span>
           </div>
+
+          <div className="mt-2.5 flex justify-end px-0.5">
+            <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--fg-muted)]">
+              {photo.date.replace(/-/g, ".")}
+            </span>
+          </div>
         </button>
       </div>
     </article>

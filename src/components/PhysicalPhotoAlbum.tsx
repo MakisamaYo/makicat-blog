@@ -226,6 +226,12 @@ function AlbumPageView({
           </span>
         </div>
       </button>
+
+      <div className="mt-2 flex justify-end px-0.5">
+        <span className="font-mono text-[10px] tracking-[0.14em] text-[var(--fg-muted)]">
+          {photo.date.replace(/-/g, ".")}
+        </span>
+      </div>
     </div>
   );
 }
