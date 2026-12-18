@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -47,7 +47,51 @@ export function ProfileFlipCard({
   gameUids,
 }: ProfileFlipCardProps) {
   const [flipped, setFlipped] = useState(false);
+  const [isFlipping, setIsFlipping] = useState(false);
+  const [animAngle, setAnimAngle] = useState<0 | 180>(0);
+  const [enableTransition, setEnableTransition] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const flipTimerRef = useRef<number | null>(null);
+  const raf1Ref = useRef<number | null>(null);
+  const raf2Ref = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current !== null) window.clearTimeout(flipTimerRef.current);
+      if (raf1Ref.current !== null) window.cancelAnimationFrame(raf1Ref.current);
+      if (raf2Ref.current !== null) window.cancelAnimationFrame(raf2Ref.current);
+    };
+  }, []);
+
+  const triggerFlip = (nextFlipped: boolean) => {
+    if (isFlipping || nextFlipped === flipped) return;
+
+    if (flipTimerRef.current !== null) window.clearTimeout(flipTimerRef.current);
+    if (raf1Ref.current !== null) window.cancelAnimationFrame(raf1Ref.current);
+    if (raf2Ref.current !== null) window.cancelAnimationFrame(raf2Ref.current);
+
+    const startAngle: 0 | 180 = flipped ? 180 : 0;
+    const endAngle: 0 | 180 = nextFlipped ? 180 : 0;
+
+    setEnableTransition(false);
+    setAnimAngle(startAngle);
+    setIsFlipping(true);
+
+    raf1Ref.current = window.requestAnimationFrame(() => {
+      raf2Ref.current = window.requestAnimationFrame(() => {
+        setEnableTransition(true);
+        setAnimAngle(endAngle);
+      });
+    });
+
+    flipTimerRef.current = window.setTimeout(() => {
+      setFlipped(nextFlipped);
+      setIsFlipping(false);
+      setEnableTransition(false);
+      flipTimerRef.current = null;
+    }, 740);
+  };
 
   const handleCopyUid = async (entry: GameUidEntry) => {
     try {
@@ -76,15 +120,46 @@ export function ProfileFlipCard({
     }
   };
 
+  // Solid-porcelain face styling used ONLY during the 700ms 3D spin so Chromium
+  // never creates an unclipped rectangular backdrop-filter RenderPass inside preserve-3d.
+  const spinningSurfaceClass =
+    "border border-white/85 bg-white/88 shadow-[var(--glass-shadow-editorial)] dark:border-sky-200/20 dark:bg-[#0a1730]/88";
+
+  const frontFaceClass = isFlipping
+    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6 [backface-visibility:hidden]`
+    : !flipped
+      ? "ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6"
+      : "pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6";
+
+  const backFaceClass = isFlipping
+    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]`
+    : flipped
+      ? "ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6"
+      : "pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6";
+
   return (
-    <div className="[perspective:1200px]">
+    <div className={isFlipping ? "[perspective:1200px]" : ""}>
       <div
-        className={`grid transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] ${
-          flipped ? "[transform:rotateY(180deg)]" : ""
+        className={`grid ${
+          isFlipping
+            ? `[transform-style:preserve-3d] ${
+                enableTransition
+                  ? "transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : ""
+              }`
+            : ""
         }`}
+        style={
+          isFlipping
+            ? { transform: `rotateY(${animAngle}deg)` }
+            : undefined
+        }
       >
         {/* ==================== FRONT FACE ==================== */}
-        <div className="ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between rounded-3xl p-6 [backface-visibility:hidden]">
+        <div
+          aria-hidden={!isFlipping && flipped}
+          className={frontFaceClass}
+        >
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
             <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/22 blur-2xl" />
           </div>
@@ -92,7 +167,7 @@ export function ProfileFlipCard({
           {/* Subtle Tactile Flip Trigger */}
           <button
             type="button"
-            onClick={() => setFlipped(true)}
+            onClick={() => triggerFlip(true)}
             aria-label="翻面查看游戏 UID 亚克力通行证"
             title="翻面查看游戏 UID 名片"
             className="group/flip absolute right-4 top-4 z-20 inline-flex items-center gap-1 rounded-full border border-sky-900/10 bg-white/60 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-sky-700 transition duration-200 hover:border-sky-400/70 hover:bg-white/90 active:scale-95 dark:border-sky-200/18 dark:bg-slate-900/55 dark:text-sky-200 dark:hover:bg-slate-900/85"
@@ -171,7 +246,10 @@ export function ProfileFlipCard({
         </div>
 
         {/* ==================== BACK FACE: ACRYLIC GAME UID PASS ==================== */}
-        <div className="ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+        <div
+          aria-hidden={!isFlipping && !flipped}
+          className={backFaceClass}
+        >
           {/* Subtle Pearlescent Acrylic Foil Sheen */}
           <div
             aria-hidden="true"
@@ -200,7 +278,7 @@ export function ProfileFlipCard({
 
             <button
               type="button"
-              onClick={() => setFlipped(false)}
+              onClick={() => triggerFlip(false)}
               aria-label="翻回个人资料正面"
               className="group/back inline-flex items-center gap-1 rounded-full border border-sky-900/12 bg-white/65 px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-white/95 active:scale-95 dark:border-sky-200/20 dark:bg-slate-900/60 dark:text-sky-200"
             >

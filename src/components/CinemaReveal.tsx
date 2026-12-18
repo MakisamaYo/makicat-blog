@@ -19,6 +19,7 @@ export function CinemaReveal({
 }: CinemaRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [shown, setShown] = useState(false);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -29,6 +30,7 @@ export function CinemaReveal({
       typeof IntersectionObserver === "undefined"
     ) {
       setShown(true);
+      setSettled(true);
       return;
     }
 
@@ -46,17 +48,33 @@ export function CinemaReveal({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!shown || settled) return;
+    const timer = window.setTimeout(() => {
+      setSettled(true);
+    }, delayMs + 760);
+    return () => window.clearTimeout(timer);
+  }, [shown, settled, delayMs]);
+
   return (
     <div
       ref={ref}
-      style={{
-        transitionDelay: shown ? `${delayMs}ms` : "0ms",
-        transform: shown
-          ? "translate3d(0, 0, 0) scale(1)"
-          : "translate3d(0, 20px, 0) scale(0.992)",
-        opacity: shown ? 1 : 0,
-      }}
-      className={`transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${className}`}
+      style={
+        settled
+          ? undefined
+          : {
+              transitionDelay: shown ? `${delayMs}ms` : "0ms",
+              transform: shown
+                ? "translate3d(0, 0, 0) scale(1)"
+                : "translate3d(0, 20px, 0) scale(0.992)",
+              opacity: shown ? 1 : 0,
+            }
+      }
+      className={
+        settled
+          ? className
+          : `transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${className}`
+      }
     >
       {children}
     </div>
