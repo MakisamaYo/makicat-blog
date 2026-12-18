@@ -108,21 +108,23 @@ export function FortuneCard() {
   };
 
   return (
-    <div className="ice-glass rounded-3xl p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
-          <Sparkles className="h-4 w-4 text-sky-500" />
-          <span>🐾 今日冰雪运势签筒</span>
-        </h3>
+    <div className="ice-glass-whisper rounded-3xl p-5">
+      <div className="mb-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 text-sky-500" />
+          <h3 className="text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+            冰雪御神签 · OMIKUJI
+          </h3>
+        </div>
         {slip && (
           <button
             type="button"
             onClick={drawFortune}
             disabled={shaking}
-            className="inline-flex items-center gap-1 rounded-full border border-sky-300/40 px-2.5 py-0.5 text-[11px] font-medium text-sky-600 transition hover:bg-sky-500/15 dark:text-sky-300"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-600 transition hover:text-sky-500 dark:text-sky-300"
           >
             <RefreshCw className={`h-3 w-3 ${shaking ? "animate-spin" : ""}`} />
-            再抽一签
+            重抽
           </button>
         )}
       </div>
@@ -132,62 +134,70 @@ export function FortuneCard() {
           type="button"
           onClick={drawFortune}
           disabled={shaking}
-          className={`group flex w-full flex-col items-center justify-center rounded-2xl border border-dashed border-sky-400/55 bg-gradient-to-br from-sky-400/12 via-white/35 to-indigo-400/12 px-4 py-6 text-center transition hover:border-sky-400 hover:from-sky-400/20 dark:via-slate-900/40 ${
+          className={`group flex w-full items-center gap-3.5 rounded-2xl border border-sky-900/10 bg-white/40 px-4 py-4 text-left transition duration-300 hover:border-sky-400/55 hover:bg-white/65 dark:border-sky-200/12 dark:bg-slate-900/35 dark:hover:bg-slate-900/55 ${
             shaking ? "animate-mascot-wiggle" : ""
           }`}
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-lg shadow-sky-400/35 transition group-hover:scale-110">
-            <Snowflake className="h-6 w-6 animate-spin-slow" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/90 to-indigo-500/90 text-white shadow-md shadow-sky-400/25 transition duration-300 group-hover:scale-105">
+            <Snowflake className="h-5 w-5 animate-spin-slow" />
           </span>
-          <p className="mt-3 text-sm font-bold text-[var(--fg-primary)]">
-            {shaking ? "❄️ 摇签中..." : "点击摇一摇 · 抽取今日冰雪签"}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
-            解锁今日幸运色、宜忌与随机二次元台词
-          </p>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[var(--fg-primary)]">
+              {shaking ? "摇签中..." : "摇一摇 · 抽取今日冰雪签"}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+              解锁今日幸运色、宜忌与随机台词
+            </p>
+          </div>
         </button>
       ) : (
         <div
-          className={`space-y-3 rounded-2xl border border-sky-300/40 bg-white/45 p-4 transition dark:bg-slate-900/40 ${
+          className={`space-y-3 border-t border-sky-900/8 pt-3.5 transition duration-300 dark:border-sky-200/10 ${
             shaking ? "scale-95 opacity-60" : "scale-100 opacity-100"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="ice-text-gradient text-xl font-extrabold">
+              <span className="ice-text-gradient text-2xl font-extrabold tracking-tight">
                 {slip.grade}
               </span>
-              <p className="text-[11px] font-medium text-sky-600 dark:text-sky-300">
+              <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-secondary)]">
                 {slip.subtitle}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full border border-white/60 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-[var(--fg-primary)] dark:border-sky-300/25 dark:bg-slate-900/60">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-900/10 bg-white/55 px-2.5 py-1 text-[11px] font-medium text-[var(--fg-primary)] dark:border-sky-200/15 dark:bg-slate-900/50">
               <span
-                className="h-2.5 w-2.5 rounded-full"
+                className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: slip.colorHex }}
               />
               {slip.luckyColor}
             </div>
           </div>
 
-          <div className="space-y-1 text-xs text-[var(--fg-secondary)]">
+          <div className="space-y-1.5 border-y border-sky-900/8 py-2.5 text-xs text-[var(--fg-secondary)] dark:border-sky-200/10">
             <p>
-              <strong className="text-sky-600 dark:text-sky-300">宜：</strong>
+              <span className="mr-1.5 font-mono text-[10px] font-bold text-sky-600 dark:text-sky-300">
+                宜
+              </span>
               {slip.good}
             </p>
             <p>
-              <strong className="text-indigo-500 dark:text-indigo-300">忌：</strong>
+              <span className="mr-1.5 font-mono text-[10px] font-bold text-indigo-500 dark:text-indigo-300">
+                忌
+              </span>
               {slip.avoid}
             </p>
             <p>
-              <strong className="text-cyan-600 dark:text-cyan-300">幸运物：</strong>
+              <span className="mr-1.5 font-mono text-[10px] font-bold text-cyan-600 dark:text-cyan-300">
+                物
+              </span>
               {slip.luckyItem}
             </p>
           </div>
 
-          <blockquote className="rounded-xl border-l-2 border-sky-400 bg-sky-500/8 px-3 py-2 text-[11px] italic leading-relaxed text-[var(--fg-secondary)]">
+          <blockquote className="pl-2.5 text-[11px] italic leading-relaxed text-[var(--fg-secondary)] border-l-2 border-sky-400/70">
             “{slip.quote}”
-            <span className="mt-0.5 block text-right not-italic text-[10px] text-sky-600 dark:text-sky-300">
+            <span className="mt-1 block text-right not-italic text-[10px] text-[var(--fg-muted)]">
               —— {slip.work}
             </span>
           </blockquote>

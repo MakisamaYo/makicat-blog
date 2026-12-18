@@ -98,7 +98,7 @@ export default async function HomePage() {
     }));
 
   return (
-    <div className="space-y-11">
+    <div className="space-y-16 sm:space-y-20">
       {/* Static Zero-Lag 35mm Optical Lens Vignette & Micro Film Grain */}
       <div
         aria-hidden="true"
@@ -110,13 +110,13 @@ export default async function HomePage() {
       />
       <HomeCinemaRail />
 
-      {/* Anime Ice-Crystal Hero with 3D Holographic Tilt */}
+      {/* Anime Ice-Crystal Hero with Tier-1 Optical Quartz Plate */}
       <section
         id="scene-hero"
         className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
       >
         <HolographicCard maxTilt={3.2} className="h-full rounded-3xl lg:col-span-7">
-          <div className="ice-glass relative flex h-full flex-col justify-center overflow-hidden rounded-3xl p-6 sm:p-8">
+          <div className="ice-glass-editorial relative flex h-full flex-col justify-center overflow-hidden rounded-3xl p-6 sm:p-9">
             <div className="ice-pill inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
               <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
               <span>{settings.authorMood}</span>
@@ -161,7 +161,7 @@ export default async function HomePage() {
         {/* Right Hero Column: Anime Character Profile + Standalone Clock Card */}
         <div className="flex flex-col gap-4 lg:col-span-5">
           <HolographicCard maxTilt={4.5} className="rounded-3xl">
-            <div className="ice-glass relative rounded-3xl p-6">
+            <div className="ice-glass-editorial relative rounded-3xl p-6">
               <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
                 <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/25 blur-2xl" />
               </div>
@@ -203,8 +203,8 @@ export default async function HomePage() {
                 {settings.authorBio}
               </p>
 
-              {/* Stats Crystal Grid (Nested radius: rounded-3xl 24px outer -> rounded-xl 12px inner) */}
-              <div className="mt-5 grid grid-cols-4 gap-2">
+              {/* Editorial Hairline Stats Ledger (removes nested box clutter) */}
+              <div className="mt-5 grid grid-cols-4 divide-x divide-sky-900/10 border-t border-sky-900/10 pt-4 dark:divide-sky-200/12 dark:border-sky-200/12">
                 {[
                   { label: "文章", value: stats.postCount, href: "/posts" },
                   { label: "瞬间", value: stats.momentCount, href: "/moments" },
@@ -218,12 +218,12 @@ export default async function HomePage() {
                   <Link
                     key={s.label}
                     href={s.href}
-                    className="rounded-xl border border-sky-300/30 bg-white/45 py-2.5 text-center transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/60 hover:bg-sky-500/12 active:scale-[0.98] dark:bg-slate-900/40"
+                    className="group py-0.5 text-center transition duration-200 hover:text-sky-600 dark:hover:text-sky-300"
                   >
-                    <div className="font-mono text-lg font-semibold text-sky-600 dark:text-sky-300">
+                    <div className="font-mono text-lg font-semibold tracking-tight text-sky-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-sky-300">
                       {s.value}
                     </div>
-                    <div className="text-xs text-[var(--fg-muted)]">
+                    <div className="mt-0.5 text-[11px] font-medium text-[var(--fg-muted)]">
                       {s.label}
                     </div>
                   </Link>
@@ -247,25 +247,24 @@ export default async function HomePage() {
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
         <CinemaReveal>
-          <section id="scene-featured" className="scroll-mt-28 space-y-4">
+          <section id="scene-featured" className="scroll-mt-28 space-y-5">
             <CinemaSceneDivider
               cut="CUT 02"
               title="FEATURED REEL"
               meta="50MM F/1.4 · 00:00:24:00"
+              heading="雪境精选"
+              subtitle="卷首特辑"
+              action={
+                <Link
+                  href="/posts"
+                  className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
+                >
+                  <span>全部文章</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              }
             />
-            <div className="flex items-center justify-between">
-              <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
-                <Snowflake className="h-4 w-4 text-sky-500" />
-                <span>雪境精选</span>
-              </h2>
-              <Link
-                href="/posts"
-                className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
-              >
-                全部文章 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-            <HolographicCard maxTilt={2.6} className="rounded-3xl">
+            <HolographicCard maxTilt={2.4} className="rounded-3xl">
               <PostCard post={featuredPost} featured />
             </HolographicCard>
           </section>
@@ -274,46 +273,87 @@ export default async function HomePage() {
 
       {/* Winter Polaroid Memory Strip */}
       <CinemaReveal>
-        <div id="scene-polaroid" className="scroll-mt-28 space-y-4">
+        <div id="scene-polaroid" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 03"
             title="POLAROID MEMORIES"
             meta="35MM FILM · 00:00:52:12"
+            heading="冬日拍立得"
+            subtitle="一框一碎碎念 · 多图缓显切换"
+            action={
+              <Link
+                href="/moments"
+                className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
+              >
+                <span>更多碎片</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            }
           />
-          <PolaroidStrip photos={polaroids} />
+          <PolaroidStrip photos={polaroids} hideHeader />
         </div>
       </CinemaReveal>
 
       {/* Sound & Gallery Exhibition Showcase (Live Vinyl + Curated Art Bento) */}
       <CinemaReveal>
-        <div id="scene-exhibition" className="scroll-mt-28 space-y-4">
+        <div id="scene-exhibition" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 04"
             title="ACOUSTIC & GALLERY"
             meta="ANAMORPHIC · 00:01:28:06"
+            heading="雪境声画展厅"
+            subtitle="冬夜歌单与冰晶画廊"
+            action={
+              <div className="flex items-center gap-4 text-xs font-semibold text-sky-800 dark:text-sky-200">
+                <Link
+                  href="/music"
+                  className="group inline-flex items-center gap-1 transition hover:text-sky-600 dark:hover:text-sky-100"
+                >
+                  <span>音乐屋</span>
+                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+                <span aria-hidden="true" className="opacity-30">
+                  /
+                </span>
+                <Link
+                  href="/gallery"
+                  className="group inline-flex items-center gap-1 transition hover:text-sky-600 dark:hover:text-sky-100"
+                >
+                  <span>全部相册</span>
+                  <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+            }
           />
-          <HomeMediaBento tracks={allBgm} photos={allGallery} />
+          <HomeMediaBento tracks={allBgm} photos={allGallery} hideHeader />
         </div>
       </CinemaReveal>
 
       {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
       <ScrollTaglineReveal />
 
-      {/* Main Content + Bento Sidebar */}
+      {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>
-        <div id="scene-journal" className="scroll-mt-28 space-y-4">
+        <div id="scene-journal" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 05"
             title="WINTER CHRONICLE"
             meta="24FPS · 00:02:04:18"
+            heading="最新文章与日常观测"
+            subtitle="随笔、碎片与二次元足迹"
+            action={
+              <Link
+                href="/archive"
+                className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
+              >
+                <span>时间线归档</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            }
           />
           <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Latest Articles + Activity Heatmap */}
+        {/* Latest Articles + Calm Footprint Heatmap */}
         <div className="space-y-6 lg:col-span-8">
-          <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
-            <BookOpen className="h-4 w-4 text-sky-500" />
-            <span>最新文章</span>
-          </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {otherPosts.map((post) => (
               <PostCard key={post.slug} post={post} />
@@ -326,38 +366,40 @@ export default async function HomePage() {
           />
         </div>
 
-        {/* Right Sidebar Bento */}
-        <aside className="space-y-6 lg:col-span-4">
+        {/* Right Sidebar: Tier-3 Quiet Mist Monograph Modules (zero nested box clutter) */}
+        <aside className="space-y-5 lg:col-span-4">
           <FortuneCard />
 
-          {/* Moments Preview */}
-          <div className="ice-glass rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
-                <Sparkles className="h-4 w-4 text-cyan-500" />
-                <span>最近碎碎念</span>
+          {/* Moments Preview — Hairline Divided Editorial Feed */}
+          <div className="ice-glass-whisper rounded-3xl p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+                <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
+                <span>最近碎碎念 · MOMENTS</span>
               </h3>
               <Link
                 href="/moments"
-                className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-300"
+                className="text-[11px] font-medium text-sky-600 transition hover:text-sky-500 dark:text-sky-300"
               >
-                更多 →
+                全部 →
               </Link>
             </div>
-            <div className="space-y-3">
+            <div className="divide-y divide-sky-900/8 dark:divide-sky-200/10">
               {moments.map((m) => (
                 <Link
                   key={m.id}
                   href={`/moments#moment-${m.id}`}
-                  className="block rounded-2xl border border-sky-300/25 bg-white/40 p-3.5 transition hover:border-sky-400/50 hover:bg-sky-500/10 dark:bg-slate-900/35"
+                  className="group block py-3 first:pt-1 last:pb-0.5 transition"
                 >
-                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
-                    <span className="font-medium text-sky-600 dark:text-sky-300">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+                    <span className="font-medium text-sky-700/90 dark:text-sky-300/90">
                       {m.mood}
                     </span>
-                    <span>{m.date.slice(5, 16)}</span>
+                    <span className="font-mono text-[10px]">
+                      {m.date.slice(5, 16)}
+                    </span>
                   </div>
-                  <p className="line-clamp-3 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--fg-secondary)] transition group-hover:text-[var(--fg-primary)]">
                     {m.content}
                   </p>
                 </Link>
@@ -365,37 +407,37 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* ACG Corner Mini Widget */}
-          <div className="ice-glass rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
-                <Tv className="h-4 w-4 text-indigo-500" />
-                <span>二次元观测</span>
+          {/* ACG Corner Mini Widget — Hairline Divided List */}
+          <div className="ice-glass-whisper rounded-3xl p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+                <Tv className="h-3.5 w-3.5 text-indigo-500" />
+                <span>二次元观测 · ACG</span>
               </h3>
               <Link
                 href="/acg"
-                className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-300"
+                className="text-[11px] font-medium text-sky-600 transition hover:text-sky-500 dark:text-sky-300"
               >
                 全部 →
               </Link>
             </div>
-            <div className="space-y-3">
+            <div className="divide-y divide-sky-900/8 dark:divide-sky-200/10">
               {acg.map((item) => (
                 <Link
                   key={item.id}
                   href="/acg"
-                  className="flex items-center gap-3 rounded-2xl border border-sky-300/25 bg-white/40 p-2.5 transition hover:border-sky-400/50 dark:bg-slate-900/35"
+                  className="group flex items-center gap-3 py-3 first:pt-1 last:pb-0.5 transition"
                 >
                   <img
                     src={getOptimizedImageUrl(item.cover, 320, 80)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
-                    className="h-12 w-16 shrink-0 rounded-xl bg-sky-100/50 object-cover dark:bg-slate-800/50"
+                    className="h-11 w-16 shrink-0 rounded-lg bg-sky-100/50 object-cover transition duration-300 group-hover:scale-[1.03] dark:bg-slate-800/50"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)] transition group-hover:text-sky-600 dark:group-hover:text-sky-300">
                         {item.title}
                       </p>
                       <span className="shrink-0 font-mono text-[11px] font-semibold text-sky-600 dark:text-sky-300">
@@ -405,7 +447,7 @@ export default async function HomePage() {
                     <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
                       {item.progress}
                     </p>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sky-200/50 dark:bg-slate-800">
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-sky-900/10 dark:bg-slate-800">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400"
                         style={{ width: `${item.progressPercent}%` }}
@@ -417,21 +459,23 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Snow Tag Cloud */}
-          <div className="ice-glass rounded-3xl p-5">
-            <h3 className="mb-3.5 flex items-center gap-1.5 text-sm font-bold text-[var(--fg-primary)]">
-              <Tag className="h-4 w-4 text-sky-500" />
-              <span>冰晶标签云</span>
+          {/* Quiet Typographic Tag Index */}
+          <div className="ice-glass-whisper rounded-3xl p-5">
+            <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+              <Tag className="h-3.5 w-3.5 text-sky-500" />
+              <span>主题索引 · INDEX</span>
             </h3>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-3 gap-y-2">
               {tags.map((t) => (
                 <Link
                   key={t.name}
                   href={`/posts?tag=${encodeURIComponent(t.name)}`}
-                  className="ice-pill rounded-full px-3 py-1 text-xs font-medium text-sky-700 transition hover:scale-105 hover:border-sky-400 dark:text-sky-200"
+                  className="inline-flex items-baseline gap-1 text-xs font-medium text-[var(--fg-secondary)] transition hover:text-sky-600 dark:hover:text-sky-300"
                 >
-                  # {t.name}
-                  <span className="ml-1 opacity-60">{t.count}</span>
+                  <span>#{t.name}</span>
+                  <span className="font-mono text-[10px] text-[var(--fg-muted)] opacity-75">
+                    {t.count}
+                  </span>
                 </Link>
               ))}
             </div>

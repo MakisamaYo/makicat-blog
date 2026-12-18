@@ -90,23 +90,31 @@ function PolaroidMomentCard({
   );
 }
 
-export function PolaroidStrip({ photos }: { photos: PolaroidPhoto[] }) {
+export function PolaroidStrip({
+  photos,
+  hideHeader = false,
+}: {
+  photos: PolaroidPhoto[];
+  hideHeader?: boolean;
+}) {
   if (photos.length === 0) return null;
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
-          <Camera className="h-4 w-4 text-sky-500" />
-          <span>冬日拍立得光影墙</span>
-        </h2>
-        <Link
-          href="/moments"
-          className="ice-glass-subtle hidden items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-[var(--fg-muted)] transition hover:border-sky-400 hover:text-sky-600 sm:inline-flex dark:hover:text-sky-300"
-        >
-          <span>✨ 一框一碎碎念 · 多图缓显切换 · 点击直达</span>
-        </Link>
-      </div>
+      {!hideHeader && (
+        <div className="flex items-center justify-between">
+          <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+            <Camera className="h-4 w-4 text-sky-500" />
+            <span>冬日拍立得光影墙</span>
+          </h2>
+          <Link
+            href="/moments"
+            className="ice-glass-subtle hidden items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-[var(--fg-muted)] transition hover:border-sky-400 hover:text-sky-600 sm:inline-flex dark:hover:text-sky-300"
+          >
+            <span>✨ 一框一碎碎念 · 多图缓显切换 · 点击直达</span>
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
         {photos.slice(0, 4).map((photo, idx) => (

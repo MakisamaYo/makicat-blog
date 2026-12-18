@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Calendar, Clock, Sparkles, ZoomIn } from "lucide-react";
+import { ArrowUpRight, ZoomIn } from "lucide-react";
 import type { PostMeta } from "@/lib/content";
 import { useImageZoom } from "./ImageZoomProvider";
 import { CoverCarousel } from "./CoverCarousel";
@@ -22,40 +22,42 @@ export function PostCard({
   return (
     <Link
       href={`/posts/${post.slug}`}
-      className={`ice-glass-interactive group flex flex-col rounded-3xl ${
-        featured ? "md:grid md:grid-cols-12" : ""
+      className={`group flex flex-col overflow-hidden rounded-3xl transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        featured
+          ? "ice-glass-editorial hover:-translate-y-1 hover:border-sky-300/80 md:grid md:grid-cols-12 dark:hover:border-sky-300/45"
+          : "ice-glass-interactive"
       }`}
     >
-      {/* Cover Art (Static if 1 cover, 5s smooth carousel if 2+ covers) */}
+      {/* Cover Art (Clean Gallery Framing — minimal overlay, zero badge clutter) */}
       <div
         className={`relative overflow-hidden ${
           featured
-            ? "aspect-[16/10] md:col-span-6 md:aspect-auto md:min-h-[290px]"
-            : "aspect-[16/9]"
+            ? "aspect-[16/10] md:col-span-7 md:aspect-auto md:min-h-[340px]"
+            : "aspect-[16/10]"
         }`}
       >
         <CoverCarousel
           covers={coverList}
           alt={post.title}
           intervalMs={5000}
-          imgClassName="group-hover:scale-105"
+          imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           onActiveChange={(src) => setActiveCover(src)}
         />
-        <div className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-t from-slate-950/38 via-transparent to-slate-950/12" />
 
-        <div className="absolute left-3.5 top-3.5 z-10 flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-white/50 bg-sky-500/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+        {/* Single Restrained Category Slate */}
+        <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
+          <span className="rounded-full border border-white/35 bg-slate-950/48 px-3 py-1 text-[11px] font-semibold tracking-wide text-white/95 backdrop-blur-md">
             {post.category}
           </span>
-          {post.featured && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-indigo-500/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <Sparkles className="h-3 w-3" />
-              置顶精选
+          {featured && post.featured && (
+            <span className="rounded-full border border-sky-200/45 bg-sky-500/72 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-white backdrop-blur-md">
+              FEATURED
             </span>
           )}
         </div>
 
-        {/* Click-to-zoom button for active cover image */}
+        {/* Click-to-zoom lens button */}
         <button
           type="button"
           onClick={(e) => {
@@ -65,62 +67,74 @@ export function PostCard({
           }}
           aria-label={`放大查看《${post.title}》封面图`}
           title="点击缩放查看大图"
-          className="absolute right-3.5 top-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/50 bg-slate-900/45 text-white opacity-85 shadow-md backdrop-blur-md transition duration-200 hover:scale-110 hover:border-sky-300 hover:bg-sky-500/75 hover:opacity-100"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-slate-950/40 text-white/90 opacity-0 shadow-md backdrop-blur-md transition duration-200 group-hover:opacity-100 hover:scale-110 hover:border-sky-300 hover:bg-sky-500/80 focus-visible:opacity-100"
         >
-          <ZoomIn className="h-4 w-4" />
+          <ZoomIn className="h-3.5 w-3.5" />
         </button>
-
-        {post.mood && (
-          <span className="absolute bottom-3 left-3.5 z-10 rounded-full border border-white/30 bg-slate-900/50 px-2.5 py-0.5 text-[11px] text-sky-100 backdrop-blur-md">
-            {post.mood}
-          </span>
-        )}
       </div>
 
-      {/* Card Body */}
+      {/* Editorial Monograph Typography Body */}
       <div
-        className={`flex flex-1 flex-col justify-between p-5 sm:p-6 ${
-          featured ? "md:col-span-6 md:p-7" : ""
+        className={`relative z-10 flex flex-1 flex-col justify-between ${
+          featured ? "p-6 sm:p-8 md:col-span-5 md:p-9" : "p-5 sm:p-6"
         }`}
       >
         <div>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-muted)]">
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-sky-500" />
-              {post.date}
+          {/* Clean Mono Issue Metadata */}
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-[var(--fg-muted)]">
+            <span>{post.date.replace(/-/g, ".")}</span>
+            <span aria-hidden="true" className="opacity-40">
+              /
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-cyan-500" />
-              约 {post.readingTime} 分钟阅读
-            </span>
+            <span>{post.readingTime} MIN READ</span>
+            {post.mood && featured && (
+              <>
+                <span aria-hidden="true" className="opacity-40">
+                  ·
+                </span>
+                <span className="font-sans text-[11px] text-sky-700/85 dark:text-sky-300/85">
+                  {post.mood}
+                </span>
+              </>
+            )}
           </div>
 
           <h3
-            className={`mt-2.5 font-bold tracking-tight text-[var(--fg-primary)] transition group-hover:text-sky-600 dark:group-hover:text-sky-300 ${
-              featured ? "text-xl sm:text-2xl" : "line-clamp-2 text-lg"
+            className={`mt-3 font-bold tracking-[-0.02em] text-[var(--fg-primary)] transition-colors duration-300 group-hover:text-sky-600 dark:group-hover:text-sky-300 ${
+              featured
+                ? "text-xl leading-[1.3] sm:text-2xl lg:text-[26px]"
+                : "line-clamp-2 text-[17px] leading-[1.4]"
             }`}
           >
             {post.title}
           </h3>
 
           <p
-            className={`mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)] ${
-              featured ? "line-clamp-3" : "line-clamp-2"
+            className={`mt-3 text-pretty text-sm leading-[1.75] text-[var(--fg-secondary)] ${
+              featured ? "line-clamp-4" : "line-clamp-2"
             }`}
           >
             {post.summary}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-1.5 pt-2">
-          {post.tags.slice(0, 4).map((tag) => (
-            <span
-              key={tag}
-              className="ice-pill rounded-full px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-200"
-            >
-              # {tag}
-            </span>
-          ))}
+        {/* Hairline Footer: Quiet Typographic Tags + Read Cue */}
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-sky-900/8 pt-3.5 dark:border-sky-200/10">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {post.tags.slice(0, featured ? 3 : 2).map((tag) => (
+              <span
+                key={tag}
+                className="truncate text-[11px] font-medium text-[var(--fg-muted)] transition-colors group-hover:text-sky-700 dark:group-hover:text-sky-200"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-sky-700 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-sky-300">
+            <span>{featured ? "阅读全文" : "阅读"}</span>
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </span>
         </div>
       </div>
     </Link>

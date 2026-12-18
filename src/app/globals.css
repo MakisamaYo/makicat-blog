@@ -24,17 +24,26 @@
   --fg-primary: #0c2340;
   --fg-secondary: #35587c;
   --fg-muted: #5a7fa3;
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-editorial: rgba(255, 255, 255, 0.76);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
   --glass-bg-subtle: rgba(244, 250, 255, 0.62);
-  --glass-border: rgba(255, 255, 255, 0.82);
-  --glass-border-accent: rgba(56, 189, 248, 0.38);
-  --glass-shadow: 0 12px 40px -10px rgba(14, 116, 198, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(186, 230, 253, 0.35);
-  --glass-shadow-hover: 0 22px 52px -12px rgba(14, 165, 233, 0.28),
+  --glass-bg-whisper: rgba(255, 255, 255, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-border-whisper: rgba(255, 255, 255, 0.68);
+  --glass-border-accent: rgba(56, 189, 248, 0.42);
+  --glass-shadow: 0 12px 36px -12px rgba(14, 116, 198, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.28);
+  --glass-shadow-editorial: 0 24px 60px -20px rgba(12, 74, 110, 0.2),
+    0 2px 10px -2px rgba(14, 116, 198, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.34);
+  --glass-shadow-whisper: 0 8px 26px -14px rgba(14, 116, 198, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --glass-shadow-hover: 0 22px 52px -14px rgba(14, 165, 233, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 24px rgba(186, 230, 253, 0.25);
+    inset 0 0 24px rgba(186, 230, 253, 0.22);
   --crystal-glow: 0 0 24px rgba(56, 189, 248, 0.35);
 }
 
@@ -43,15 +52,23 @@
   --fg-primary: #ecf7ff;
   --fg-secondary: #b6d6f2;
   --fg-muted: #7da3c8;
-  --glass-bg: rgba(11, 25, 52, 0.62);
-  --glass-bg-strong: rgba(10, 22, 46, 0.82);
+  --glass-bg: rgba(11, 25, 52, 0.6);
+  --glass-bg-editorial: rgba(10, 23, 48, 0.7);
+  --glass-bg-strong: rgba(10, 22, 46, 0.84);
   --glass-bg-subtle: rgba(15, 34, 68, 0.48);
+  --glass-bg-whisper: rgba(11, 24, 50, 0.44);
   --glass-border: rgba(147, 215, 255, 0.2);
+  --glass-border-whisper: rgba(147, 215, 255, 0.13);
   --glass-border-accent: rgba(56, 189, 248, 0.48);
-  --glass-shadow: 0 18px 48px -12px rgba(2, 8, 23, 0.65),
+  --glass-shadow: 0 16px 44px -14px rgba(2, 8, 23, 0.62),
     inset 0 1px 0 rgba(186, 230, 253, 0.22),
     inset 0 -1px 0 rgba(56, 189, 248, 0.08);
-  --glass-shadow-hover: 0 24px 60px -10px rgba(2, 132, 199, 0.35),
+  --glass-shadow-editorial: 0 28px 68px -18px rgba(2, 8, 23, 0.74),
+    inset 0 1px 0 rgba(224, 242, 254, 0.3),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.12);
+  --glass-shadow-whisper: 0 10px 30px -14px rgba(2, 8, 23, 0.45),
+    inset 0 1px 0 rgba(186, 230, 253, 0.14);
+  --glass-shadow-hover: 0 24px 60px -12px rgba(2, 132, 199, 0.34),
     inset 0 1px 0 rgba(186, 230, 253, 0.38),
     inset 0 0 28px rgba(56, 189, 248, 0.14);
   --crystal-glow: 0 0 30px rgba(56, 189, 248, 0.42);
@@ -95,6 +112,43 @@ button:focus-visible {
    Placed in @layer components so Tailwind utilities (sticky/fixed) always win
    ========================================================= */
 @layer components {
+  /* Tier 1: Optical Quartz Editorial Plate (Hero, Featured Spread, Exhibition Showcase) */
+  .ice-glass-editorial {
+    background: var(--glass-bg-editorial);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow-editorial);
+    position: relative;
+    contain: layout style;
+  }
+
+  .ice-glass-editorial::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.06) 28%,
+      transparent 55%,
+      rgba(125, 211, 252, 0.09) 100%
+    );
+    pointer-events: none;
+  }
+
+  .dark .ice-glass-editorial::after {
+    background: linear-gradient(
+      135deg,
+      rgba(224, 242, 254, 0.14) 0%,
+      rgba(56, 189, 248, 0.03) 30%,
+      transparent 58%,
+      rgba(244, 114, 182, 0.06) 100%
+    );
+  }
+
+  /* Tier 2: Balanced Porcelain Glass */
   .ice-glass {
     background: var(--glass-bg);
     backdrop-filter: blur(12px) saturate(150%);
@@ -119,6 +173,16 @@ button:focus-visible {
     border: 1px solid var(--glass-border);
   }
 
+  /* Tier 3: Quiet Mist Surface (Secondary Sidebar, Heatmap, Editorial Colophon) */
+  .ice-glass-whisper {
+    background: var(--glass-bg-whisper);
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    border: 1px solid var(--glass-border-whisper);
+    box-shadow: var(--glass-shadow-whisper);
+    contain: layout style;
+  }
+
   .ice-glass-interactive {
     background: var(--glass-bg);
     backdrop-filter: blur(12px) saturate(150%);
@@ -128,10 +192,10 @@ button:focus-visible {
     position: relative;
     overflow: hidden;
     contain: layout style;
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.32s ease,
-      border-color 0.32s ease,
-      background-color 0.32s ease;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.34s ease,
+      border-color 0.34s ease,
+      background-color 0.34s ease;
   }
 }
 

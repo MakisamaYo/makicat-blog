@@ -10,9 +10,14 @@ import { CrystalImage } from "./CrystalImage";
 interface HomeMediaBentoProps {
   tracks: BgmTrackItem[];
   photos: GalleryPhoto[];
+  hideHeader?: boolean;
 }
 
-export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
+export function HomeMediaBento({
+  tracks,
+  photos,
+  hideHeader = false,
+}: HomeMediaBentoProps) {
   const [playing, setPlaying] = useState(false);
   const [activeTrackId, setActiveTrackId] = useState(tracks[0]?.id || "");
 
@@ -38,36 +43,38 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
-            <Disc3 className="h-4 w-4 text-sky-500" />
-            <span>雪境声画展厅</span>
-          </h2>
-          <span className="hidden font-mono text-[10px] font-semibold tracking-[0.2em] text-[var(--fg-muted)] sm:inline">
-            SOUND &amp; GALLERY // SHOWCASE
-          </span>
+      {!hideHeader && (
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h2 className="ice-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-1.5 text-base font-bold text-[var(--fg-primary)]">
+              <Disc3 className="h-4 w-4 text-sky-500" />
+              <span>雪境声画展厅</span>
+            </h2>
+            <span className="hidden font-mono text-[10px] font-semibold tracking-[0.2em] text-[var(--fg-muted)] sm:inline">
+              SOUND &amp; GALLERY // SHOWCASE
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/music"
+              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
+            >
+              音乐屋 <ArrowRight className="h-3 w-3" />
+            </Link>
+            <Link
+              href="/gallery"
+              className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
+            >
+              全部相册 <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/music"
-            className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
-          >
-            音乐屋 <ArrowRight className="h-3 w-3" />
-          </Link>
-          <Link
-            href="/gallery"
-            className="ice-glass-subtle inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 dark:text-sky-200"
-          >
-            全部相册 <ArrowRight className="h-3 w-3" />
-          </Link>
-        </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left (5 cols): Live Crystal Vinyl Direct Lounge Card */}
         {currentTrack && (
-          <div className="ice-glass relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-6 lg:col-span-5">
+          <div className="ice-glass-editorial relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-6 lg:col-span-5">
             <div className="flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/85 dark:text-sky-300/85">
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -140,7 +147,7 @@ export function HomeMediaBento({ tracks, photos }: HomeMediaBentoProps) {
 
         {/* Right (7 cols): Curated 3-Frame Snowfield Gallery Exhibition Strip */}
         {featuredPhotos.length > 0 && (
-          <div className="ice-glass flex flex-col justify-between rounded-[2rem] p-5 sm:p-6 lg:col-span-7">
+          <div className="ice-glass-editorial flex flex-col justify-between rounded-[2rem] p-5 sm:p-6 lg:col-span-7">
             <div className="mb-3.5 flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/85 dark:text-sky-300/85">
               <span className="inline-flex items-center gap-1.5">
                 <Camera className="h-3.5 w-3.5 text-pink-400" />

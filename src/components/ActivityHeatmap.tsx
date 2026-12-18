@@ -46,7 +46,7 @@ export function ActivityHeatmap({
   dateCounts: Record<string, number>;
   totalRecords: number;
 }) {
-  const days = buildHeatmapDays(dateCounts, 112); // 16 weeks × 7 days
+  const days = buildHeatmapDays(dateCounts, 182); // 26 weeks × 7 days (balanced full-width footprint)
   const [hovered, setHovered] = useState<HeatmapDay | null>(null);
 
   // Split into columns of 7 days (GitHub contribution grid)
@@ -56,15 +56,15 @@ export function ActivityHeatmap({
   }
 
   return (
-    <section className="ice-glass rounded-3xl p-5 sm:p-6">
+    <section className="ice-glass-whisper rounded-3xl p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--fg-primary)]">
-            <Flame className="h-4 w-4 text-sky-500" />
-            <span>冰蓝生活足迹热力图</span>
+          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-primary)]">
+            <Flame className="h-3.5 w-3.5 text-sky-500" />
+            <span>生活足迹 · FOOTPRINT</span>
           </h3>
-          <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-            近 16 周累计凝结 {totalRecords} 条文章、碎碎念与 ACG 记忆
+          <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
+            近 26 周累计凝结 {totalRecords} 条文章、碎碎念与 ACG 记忆
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export function ActivityHeatmap({
       </div>
 
       <div className="overflow-x-auto pb-1">
-        <div className="inline-flex gap-1.5">
+        <div className="grid min-w-[480px] grid-cols-[repeat(26,minmax(0,1fr))] gap-1.5">
           {weeks.map((week, wIdx) => (
             <div key={wIdx} className="flex flex-col gap-1.5">
               {week.map((day) => (
@@ -98,7 +98,7 @@ export function ActivityHeatmap({
                   onMouseLeave={() => setHovered(null)}
                   onFocus={() => setHovered(day)}
                   aria-label={`${day.date}: ${day.count} 条记录`}
-                  className={`h-3.5 w-3.5 rounded-[4px] transition-transform duration-200 hover:scale-125 ${cellTone(
+                  className={`aspect-square w-full rounded-[4px] transition-transform duration-200 hover:scale-125 ${cellTone(
                     day.count
                   )}`}
                 />
