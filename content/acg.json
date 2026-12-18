@@ -11,6 +11,8 @@
     "cover": "/uploads/anime-frieren.jpg",
     "comment": "冬日封神之作。把漫长岁月与细腻情感融进每一场北境飘雪与轻柔配乐里，值得每年冬天重温。",
     "tags": ["奇幻", "治愈", "旅途", "神配乐"],
+    "linkUrl": "https://search.bilibili.com/bangumi?keyword=%E8%91%AC%E9%80%81%E7%9A%84%E8%8A%99%E8%8E%89%E8%8E%B2",
+    "linkLabel": "B站追番",
     "updatedAt": "2026-12-04"
   },
   {
@@ -25,6 +27,8 @@
     "cover": "/uploads/anime-violet.jpg",
     "comment": "京都动画光影美学的巅峰，每一帧湖面折射与雪夜烛光都像流动的艺术品。",
     "tags": ["京都动画", "催泪", "极致作画"],
+    "linkUrl": "https://search.bilibili.com/bangumi?keyword=%E7%B4%AB%E7%BD%97%E5%85%B0%E6%B0%B8%E6%81%92%E8%8A%B1%E5%9B%AD",
+    "linkLabel": "B站追番",
     "updatedAt": "2026-11-26"
   },
   {
@@ -39,6 +43,8 @@
     "cover": "/uploads/anime-bocchi.jpg",
     "comment": "天马行空的演出分镜加上超燃乐队现场，写代码卡壳时看一集立刻原地复活！",
     "tags": ["音乐", "日常", "喜剧"],
+    "linkUrl": "https://search.bilibili.com/bangumi?keyword=%E5%AD%A4%E7%8B%AC%E6%91%87%E6%BB%9A",
+    "linkLabel": "B站追番",
     "updatedAt": "2026-12-07"
   },
   {
@@ -53,6 +59,8 @@
     "cover": "/uploads/game-genshin-custom.jpg",
     "comment": "最喜欢雪山龙脊和枫丹水下世界的风景与陈致逸的管弦配乐，每次上线看雪发呆都很治愈。",
     "tags": ["开放世界", "二次元", "提瓦特"],
+    "linkUrl": "https://ys.mihoyo.com/",
+    "linkLabel": "游戏官网",
     "updatedAt": "2026-12-08"
   },
   {
@@ -67,6 +75,8 @@
     "cover": "/uploads/game-hsr-v2.jpg",
     "comment": "银河浪漫与回合制演出美学天花板！从雅利洛-VI 的冰雪贝洛伯格到匹诺康尼的梦境，每一章都超好哭。",
     "tags": ["太空歌剧", "回合制", "星穹列车"],
+    "linkUrl": "https://sr.mihoyo.com/",
+    "linkLabel": "游戏官网",
     "updatedAt": "2026-12-08"
   },
   {
@@ -81,6 +91,8 @@
     "cover": "/uploads/game-zzz-custom.jpg",
     "comment": "潮酷复古录像店美学 + 丝滑弹刀连携打击感，街头氛围和电子配乐实在太上头了！",
     "tags": ["都市潮酷", "动作ACT", "新艾利都"],
+    "linkUrl": "https://zzz.mihoyo.com/",
+    "linkLabel": "游戏官网",
     "updatedAt": "2026-12-08"
   },
   {
@@ -95,6 +107,8 @@
     "cover": "/uploads/game-wuwa-v2.jpg",
     "comment": "高速动作战斗、声骸系统与苍穹逆流雨的视觉冲击力拉满，大世界跑图和战斗手感极度丝滑！",
     "tags": ["开放世界", "高速动作", "共鸣者"],
+    "linkUrl": "https://mc.kurogames.com/",
+    "linkLabel": "游戏官网",
     "updatedAt": "2026-12-08"
   },
   {
@@ -109,6 +123,8 @@
     "cover": "/images/cover-acg-crystal.svg",
     "comment": "收录了 Evan Call、牛尾宪辅与泽野弘之的清透钢琴弦乐，配合右下角冰晶播放器开启沉浸模式。",
     "tags": ["钢琴", "八音盒", "动漫OST"],
+    "linkUrl": "/music",
+    "linkLabel": "前往音乐屋",
     "updatedAt": "2026-12-08"
   }
 ]

@@ -116,6 +116,8 @@ interface UpsertAcgPayload {
     cover: string;
     comment: string;
     tags: string[];
+    linkUrl?: string;
+    linkLabel?: string;
   };
 }
 
@@ -213,6 +215,18 @@ export async function POST(request: Request) {
       const today = new Date().toISOString().slice(0, 10);
       const id = input.id?.trim() || `acg-${Date.now()}`;
 
+      const rawLinkUrl = input.linkUrl?.trim() || "";
+      let safeLinkUrl: string | undefined = undefined;
+      if (rawLinkUrl) {
+        if (rawLinkUrl.startsWith("/")) {
+          safeLinkUrl = rawLinkUrl;
+        } else if (/^https?:\/\//i.test(rawLinkUrl)) {
+          safeLinkUrl = rawLinkUrl;
+        } else if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(rawLinkUrl)) {
+          safeLinkUrl = `https://${rawLinkUrl}`;
+        }
+      }
+
       const normalized: AcgItem = {
         id,
         title: input.title.trim(),
@@ -228,6 +242,8 @@ export async function POST(request: Request) {
         cover: input.cover?.trim() || "/images/cover-acg-crystal.svg",
         comment: input.comment?.trim() || "",
         tags: (input.tags || []).map((t) => t.trim()).filter(Boolean),
+        linkUrl: safeLinkUrl,
+        linkLabel: input.linkLabel?.trim() || undefined,
         updatedAt: today,
       };
 

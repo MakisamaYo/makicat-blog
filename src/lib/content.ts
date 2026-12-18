@@ -55,6 +55,8 @@ export interface AcgItem {
   cover: string;
   comment: string;
   tags: string[];
+  linkUrl?: string;
+  linkLabel?: string;
   updatedAt: string;
 }
 

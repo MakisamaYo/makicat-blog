@@ -291,6 +291,8 @@ export function AdminConsole() {
   const [acgProgressPercent, setAcgProgressPercent] = useState("50");
   const [acgCover, setAcgCover] = useState("/images/cover-acg-crystal.svg");
   const [acgTags, setAcgTags] = useState("治愈, 推荐");
+  const [acgLinkUrl, setAcgLinkUrl] = useState("");
+  const [acgLinkLabel, setAcgLinkLabel] = useState("");
   const [acgComment, setAcgComment] = useState("");
 
   // 5) Friends & BGM Editor State
@@ -731,6 +733,8 @@ export function AdminConsole() {
     setAcgProgressPercent("50");
     setAcgCover("/images/cover-acg-crystal.svg");
     setAcgTags("治愈, 推荐");
+    setAcgLinkUrl("");
+    setAcgLinkLabel("");
     setAcgComment("");
   };
 
@@ -745,6 +749,8 @@ export function AdminConsole() {
     setAcgProgressPercent(String(item.progressPercent));
     setAcgCover(item.cover);
     setAcgTags(item.tags.join(", "));
+    setAcgLinkUrl(item.linkUrl || "");
+    setAcgLinkLabel(item.linkLabel || "");
     setAcgComment(item.comment);
     setActiveTab("acg");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -770,6 +776,8 @@ export function AdminConsole() {
             progressPercent: Number(acgProgressPercent) || 0,
             cover: acgCover,
             comment: acgComment,
+            linkUrl: acgLinkUrl.trim() || undefined,
+            linkLabel: acgLinkLabel.trim() || undefined,
             tags: acgTags
               .split(/[,，]/)
               .map((t) => t.trim())
@@ -2584,6 +2592,41 @@ export function AdminConsole() {
               />
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className={LABEL_CLASS}>
+                  自定义跳转链接（追番平台 / 游戏官网 / 歌单）
+                </label>
+                <input
+                  value={acgLinkUrl}
+                  onChange={(e) => setAcgLinkUrl(e.target.value)}
+                  placeholder={
+                    acgKind === "game"
+                      ? "https://ys.mihoyo.com/"
+                      : acgKind === "music"
+                        ? "/music 或歌单外链"
+                        : "https://www.bilibili.com/bangumi/..."
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>跳转按钮文字（可选）</label>
+                <input
+                  value={acgLinkLabel}
+                  onChange={(e) => setAcgLinkLabel(e.target.value)}
+                  placeholder={
+                    acgKind === "game"
+                      ? "默认：游戏官网"
+                      : acgKind === "music"
+                        ? "默认：前往聆听"
+                        : "默认：去追番"
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
             <div>
               <label className={LABEL_CLASS}>短评感想</label>
               <textarea
@@ -2630,6 +2673,20 @@ export function AdminConsole() {
                     <p className="text-[11px] text-[var(--fg-muted)]">
                       {item.kind} · ★{item.rating} · {item.progress}
                     </p>
+                    {item.linkUrl && (
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-sky-600 dark:text-sky-300">
+                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">
+                          {item.linkLabel ||
+                            (item.kind === "game"
+                              ? "游戏官网"
+                              : item.kind === "music"
+                                ? "前往聆听"
+                                : "去追番")}
+                          ：{item.linkUrl}
+                        </span>
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button

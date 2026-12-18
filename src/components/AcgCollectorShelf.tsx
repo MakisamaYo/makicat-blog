@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import {
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Disc3,
@@ -77,6 +78,38 @@ const STATUS_META: Record<
     dotClass: "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]",
   },
 };
+
+function resolveAcgLink(item: AcgItem): {
+  href: string;
+  label: string;
+  external: boolean;
+} | null {
+  const raw = item.linkUrl?.trim();
+  if (raw) {
+    const isInternal = raw.startsWith("/");
+    const isHttp = /^https?:\/\//i.test(raw);
+    if (!isInternal && !isHttp) return null;
+    const defaultLabel =
+      item.kind === "game"
+        ? "游戏官网"
+        : item.kind === "music"
+          ? "前往聆听"
+          : "去追番";
+    return {
+      href: raw,
+      label: item.linkLabel?.trim() || defaultLabel,
+      external: isHttp,
+    };
+  }
+  if (item.kind === "music") {
+    return {
+      href: "/music",
+      label: "前往音乐屋",
+      external: false,
+    };
+  }
+  return null;
+}
 
 export function AcgCollectorShelf({
   items,
@@ -396,15 +429,32 @@ export function AcgCollectorShelf({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      {item.kind === "music" && (
-                        <Link
-                          href="/music"
-                          className="inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200"
-                        >
-                          <Disc3 className="h-3.5 w-3.5" />
-                          <span>音乐屋</span>
-                        </Link>
-                      )}
+                      {(() => {
+                        const actionLink = resolveAcgLink(item);
+                        if (!actionLink) return null;
+                        if (actionLink.external) {
+                          return (
+                            <a
+                              href={actionLink.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ice-btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold"
+                            >
+                              <span>{actionLink.label}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </a>
+                          );
+                        }
+                        return (
+                          <Link
+                            href={actionLink.href}
+                            className="ice-btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold"
+                          >
+                            <Disc3 className="h-3.5 w-3.5" />
+                            <span>{actionLink.label}</span>
+                          </Link>
+                        );
+                      })()}
                       <button
                         type="button"
                         onClick={() => openZoom(item.cover, item.title)}
@@ -536,15 +586,32 @@ export function AcgCollectorShelf({
                   </span>
                 ))}
               </div>
-              {activeItem.kind === "music" && (
-                <Link
-                  href="/music"
-                  className="inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200"
-                >
-                  <Disc3 className="h-3.5 w-3.5" />
-                  <span>去音乐屋</span>
-                </Link>
-              )}
+              {(() => {
+                const actionLink = resolveAcgLink(activeItem);
+                if (!actionLink) return null;
+                if (actionLink.external) {
+                  return (
+                    <a
+                      href={actionLink.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ice-btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold"
+                    >
+                      <span>{actionLink.label}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  );
+                }
+                return (
+                  <Link
+                    href={actionLink.href}
+                    className="ice-btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold"
+                  >
+                    <Disc3 className="h-3.5 w-3.5" />
+                    <span>{actionLink.label}</span>
+                  </Link>
+                );
+              })()}
             </div>
           </div>
         </article>
