@@ -31,7 +31,6 @@ import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
-import { FluidWaveDivider } from "@/components/FluidWaveDivider";
 import { CinemaReveal } from "@/components/CinemaReveal";
 import { ScrollTaglineReveal } from "@/components/ScrollTaglineReveal";
 
@@ -245,9 +244,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Glacial Meltwater Harp & Floating Ice-Crystal Conduit */}
-      <FluidWaveDivider label="❄ 冰河星琴 · 划过激起极光液浪 · 点击拨响晶音" />
-
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
         <CinemaReveal>
@@ -335,9 +331,6 @@ export default async function HomePage() {
 
       {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
       <ScrollTaglineReveal />
-
-      {/* Second Glacial Crystal Harp before Winter Chronicle */}
-      <FluidWaveDivider label="✦ 极光晶带 · 划过点亮浮晶 · 点击触发光脉冲" />
 
       {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>
