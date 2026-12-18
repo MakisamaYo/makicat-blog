@@ -718,10 +718,10 @@ export function AmbientBackdrop() {
       const stage = stageRef.current;
       if (stage) {
         const breathScale =
-          1.055 + Math.sin(t * 0.24) * 0.016 + smoothEnergy * 0.022 * playBlend;
-        const driftX = -currMx * 16 + Math.sin(t * 0.19) * 4;
-        const driftY = -currMy * 10 + Math.cos(t * 0.16) * 3;
-        stage.style.transform = `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${breathScale.toFixed(4)})`;
+          1.024 + Math.sin(t * 0.24) * 0.008 + smoothEnergy * 0.014 * playBlend;
+        const driftX = -currMx * 10 + Math.sin(t * 0.19) * 2.5;
+        const driftY = -currMy * 6 + Math.cos(t * 0.16) * 2;
+        stage.style.transform = `translate3d(${driftX.toFixed(1)}px, ${driftY.toFixed(1)}px, 0) scale(${breathScale.toFixed(4)})`;
       }
 
       // 3) Modulate Luminous Edge Orbs & Music MV Perimeter Backlight
@@ -1155,7 +1155,7 @@ export function AmbientBackdrop() {
       <div
         ref={stageRef}
         className="absolute inset-0 will-change-transform"
-        style={{ transform: "scale(1.055)" }}
+        style={{ transform: "scale(1.024)" }}
       >
         {/* Active Scene Artwork (Visible in Day Mode, and in Dark Mode with Twilight Glaze when user switches scenes) */}
         <img

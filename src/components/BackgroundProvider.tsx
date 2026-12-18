@@ -12,10 +12,10 @@ import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
-export const BACKDROP_FULL_WIDTH = 1280;
-export const BACKDROP_FULL_QUALITY = 80;
+export const BACKDROP_FULL_WIDTH = 2560;
+export const BACKDROP_FULL_QUALITY = 92;
 export const BACKDROP_THUMB_WIDTH = 320;
-export const BACKDROP_THUMB_QUALITY = 78;
+export const BACKDROP_THUMB_QUALITY = 80;
 
 export interface BackdropTransition {
   key: number;
