@@ -8,7 +8,9 @@ import {
   BACKDROP_THUMB_QUALITY,
   BACKDROP_THUMB_WIDTH,
   isBackdropUrlReady,
+  TRANSITION_STYLE_META,
   useBackground,
+  type BackdropTransitionMode,
 } from "./BackgroundProvider";
 import { CrystalImage } from "./CrystalImage";
 
@@ -25,6 +27,9 @@ export function HomeBackdropPrism() {
     backgrounds,
     displayIndex,
     displayScene,
+    transitionMode,
+    lastUsedStyle,
+    setTransitionMode,
     isSwitching,
     loadingSceneId,
     cycleNext,
@@ -130,7 +135,7 @@ export function HomeBackdropPrism() {
             if (nextScene?.url) preloadScene(nextScene.url);
           }}
           aria-label={`点击切换下一张背景（当前：${displayScene.title}）`}
-          title={`点击棱镜折射切换背景 · 下一张：${nextScene.title}`}
+          title={`点击切换背景 · 特效：${TRANSITION_STYLE_META[transitionMode].label}（当前：${TRANSITION_STYLE_META[lastUsedStyle].label}）· 下一张：${nextScene.title}`}
           className="group relative mt-2 flex h-20 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/65 bg-sky-100/40 shadow-inner transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/80 hover:shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)] active:scale-[0.97] sm:h-[78px] dark:border-sky-300/30 dark:bg-slate-900/50"
         >
           {/* Persistent Base Layer — never unmounts, zero blank flash */}
@@ -289,7 +294,7 @@ export function HomeBackdropPrism() {
                     雪境棱镜 · 挑选主页背景画布
                   </h3>
                   <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                    点击任意画布将从指尖绽放冰晶虹膜折射波纹；背景列表可在后台自由增删更换。
+                    支持 4 种流体切景风格自动轮换或自由指定；两段式秒切加载，高清原图无损升级。
                   </p>
                 </div>
 
@@ -301,6 +306,40 @@ export function HomeBackdropPrism() {
                 >
                   <X className="h-4 w-4" />
                 </button>
+              </div>
+
+              {/* Fluid Transition Style Selector */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-sky-300/30 bg-white/45 p-2 dark:border-sky-200/15 dark:bg-slate-900/40">
+                <span className="px-1.5 text-[10px] font-bold tracking-wider text-[var(--fg-muted)]">
+                  切景风格
+                </span>
+                {(
+                  [
+                    "auto",
+                    "liquid-wave",
+                    "frost-prism",
+                    "ink-bloom",
+                    "aurora-curtain",
+                  ] as BackdropTransitionMode[]
+                ).map((mode) => {
+                  const meta = TRANSITION_STYLE_META[mode];
+                  const active = transitionMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setTransitionMode(mode)}
+                      title={meta.desc}
+                      className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? "ice-btn-primary shadow-sm"
+                          : "text-[var(--fg-secondary)] hover:bg-sky-500/12 hover:text-sky-700 dark:hover:text-sky-200"
+                      }`}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="mt-4 grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">

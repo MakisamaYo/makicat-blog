@@ -245,8 +245,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Waaark-Style Elastic Liquid Meniscus Seam Divider (Sweep cursor to ripple!) */}
-      <FluidWaveDivider label="LIQUID MENISCUS // SWEEP TO RIPPLE" />
+      {/* Glacial Meltwater Harp & Floating Ice-Crystal Conduit */}
+      <FluidWaveDivider label="❄ 冰河星琴 · 划过激起极光液浪 · 点击拨响晶音" />
 
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
@@ -336,8 +336,8 @@ export default async function HomePage() {
       {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
       <ScrollTaglineReveal />
 
-      {/* Second Elastic Liquid Seam before Winter Chronicle */}
-      <FluidWaveDivider label="GLACIAL WAVE // INTERACTIVE SEAM" />
+      {/* Second Glacial Crystal Harp before Winter Chronicle */}
+      <FluidWaveDivider label="✦ 极光晶带 · 划过点亮浮晶 · 点击触发光脉冲" />
 
       {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>

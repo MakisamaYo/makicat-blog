@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useYukiTheme } from "./ThemeProvider";
-import { getBackdropFullUrl, useBackground } from "./BackgroundProvider";
+import { useBackground } from "./BackgroundProvider";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
 
@@ -111,7 +111,8 @@ const NOTE_GLYPHS = ["♪", "♫", "♬", "✦", "♩"];
 
 export function AmbientBackdrop() {
   const { theme } = useYukiTheme();
-  const { activeScene, userPinned, transition } = useBackground();
+  const { activeScene, activeRenderUrl, userPinned, transition } =
+    useBackground();
   const isDark = theme === "dark";
 
   const [dayPhase, setDayPhase] = useState<DayPhase>("day");
@@ -1119,7 +1120,8 @@ export function AmbientBackdrop() {
     };
   }, []);
 
-  // Waaark-Style Dual-Layer Organic Liquid Crest Wave Transition
+  // 4-Style Creative Fluid Backdrop Transition Engine (0% CPU when idle)
+  // Styles: liquid-wave | frost-prism | ink-bloom | aurora-curtain
   useEffect(() => {
     if (!transition) return;
     const waveCanvas = waveCanvasRef.current;
@@ -1135,131 +1137,343 @@ export function AmbientBackdrop() {
     waveCanvas.height = Math.floor(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const DURATION = 800;
+    const DURATION = 820;
     const start = performance.now();
-    const SEGS = 20;
+    const style = transition.style;
     let rafId = 0;
 
-    // Seed small sparkling foam droplets that surf along the descending liquid crest
-    const crestDrops = Array.from({ length: 12 }, (_, i) => ({
-      nx: (i + 0.5) / 12 + (Math.random() - 0.5) * 0.05,
-      lag: 18 + Math.random() * 44,
-      r: 2.2 + Math.random() * 3.4,
+    const crestDrops = Array.from({ length: 14 }, (_, i) => ({
+      nx: (i + 0.5) / 14 + (Math.random() - 0.5) * 0.04,
+      ang: (i / 14) * Math.PI * 2 + Math.random() * 0.2,
+      lag: 16 + Math.random() * 42,
+      r: 2.2 + Math.random() * 3.2,
       tint: i % 3 === 0 ? "sakura" : i % 2 === 0 ? "cyan" : "white",
     }));
 
     const easeInOutCubic = (t: number) =>
       t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
 
-    const computeWaveY = (nx: number, baseY: number, amp: number, phase: number) =>
+    const computeWaveY = (
+      nx: number,
+      baseY: number,
+      amp: number,
+      phase: number
+    ) =>
       baseY +
       Math.sin(nx * Math.PI * 1.9 + phase) * amp +
       Math.cos(nx * Math.PI * 3.3 - phase * 0.75) * (amp * 0.34);
 
-    const renderWave = (now: number) => {
+    const renderFrame = (now: number) => {
       const raw = Math.min(1, (now - start) / DURATION);
-      const p = easeInOutCubic(raw);
-      const env = Math.sin(p * Math.PI);
-      const amp = 115 * env;
-      const phase = p * 3.2;
-      const baseY = -140 + p * (vh + 280);
       const dark = isDarkRef.current;
-
-      // 1) Clip incoming 100% sharp wallpaper along the EXACT liquid crest curve
-      const polyPts: string[] = ["0% 0%", "100% 0%"];
-      for (let i = SEGS; i >= 0; i--) {
-        const nx = i / SEGS;
-        const yPx = computeWaveY(nx, baseY, amp, phase);
-        const yPct = Math.max(0, Math.min(100, (yPx / vh) * 100));
-        polyPts.push(`${(nx * 100).toFixed(1)}% ${yPct.toFixed(2)}%`);
-      }
-      incomingEl.style.clipPath = `polygon(${polyPts.join(",")})`;
-
-      // 2) Paint Waaark Two-Layer Liquid Wave Ribbon along the moving seam
       ctx.clearRect(0, 0, vw, vh);
-      if (env > 0.015) {
-        const leadThickness = 68 * env + 18;
-        const foamThickness = 36 * env + 10;
 
-        // Layer A: Leading Glacier-Cyan / Sakura Liquid Swell
-        const grad = ctx.createLinearGradient(0, 0, vw, 0);
-        if (dark) {
-          grad.addColorStop(0, "rgba(14, 116, 144, 0.88)");
-          grad.addColorStop(0.5, "rgba(56, 189, 248, 0.84)");
-          grad.addColorStop(1, "rgba(129, 140, 248, 0.88)");
-        } else {
-          grad.addColorStop(0, "rgba(56, 189, 248, 0.86)");
-          grad.addColorStop(0.55, "rgba(125, 211, 252, 0.88)");
-          grad.addColorStop(1, "rgba(249, 168, 212, 0.78)");
-        }
+      // ========== STYLE 1: Waaark Dual-Layer Glacier Liquid Crest Wave ==========
+      if (style === "liquid-wave") {
+        const p = easeInOutCubic(raw);
+        const env = Math.sin(p * Math.PI);
+        const amp = 118 * env;
+        const phase = p * 3.4;
+        const baseY = -140 + p * (vh + 280);
+        const SEGS = 20;
 
-        ctx.beginPath();
-        for (let i = 0; i <= SEGS; i++) {
-          const nx = i / SEGS;
-          const x = nx * vw;
-          const y = computeWaveY(nx, baseY, amp, phase) - foamThickness * 0.25;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
+        const polyPts: string[] = ["0% 0%", "100% 0%"];
         for (let i = SEGS; i >= 0; i--) {
           const nx = i / SEGS;
-          const x = nx * vw;
-          const y =
-            computeWaveY(nx, baseY + leadThickness, amp * 1.08, phase + 0.55);
-          ctx.lineTo(x, y);
+          const yPct = Math.max(
+            0,
+            Math.min(100, (computeWaveY(nx, baseY, amp, phase) / vh) * 100)
+          );
+          polyPts.push(`${(nx * 100).toFixed(1)}% ${yPct.toFixed(2)}%`);
         }
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
+        incomingEl.style.clipPath = `polygon(${polyPts.join(",")})`;
 
-        // Layer B: Crisp Pure Snow-White Liquid Foam Crest (Waaark signature!)
-        ctx.beginPath();
-        for (let i = 0; i <= SEGS; i++) {
-          const nx = i / SEGS;
-          const x = nx * vw;
-          const y = computeWaveY(nx, baseY - foamThickness * 0.45, amp * 0.94, phase - 0.22);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        for (let i = SEGS; i >= 0; i--) {
-          const nx = i / SEGS;
-          const x = nx * vw;
-          const y = computeWaveY(nx, baseY + foamThickness * 0.55, amp * 1.02, phase + 0.15);
-          ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.fillStyle = dark
-          ? "rgba(224, 242, 254, 0.92)"
-          : "rgba(255, 255, 255, 0.96)";
-        ctx.fill();
+        if (env > 0.015) {
+          const leadH = 70 * env + 18;
+          const foamH = 36 * env + 10;
 
-        // Layer C: Sparkling Snow-Liquid Droplets trailing behind the crest
-        for (const d of crestDrops) {
-          const dx = d.nx * vw;
-          const dy =
-            computeWaveY(d.nx, baseY, amp, phase) - d.lag * env - 8;
-          if (dy < -20 || dy > vh + 20) continue;
+          const grad = ctx.createLinearGradient(0, 0, vw, 0);
+          if (dark) {
+            grad.addColorStop(0, "rgba(14, 116, 144, 0.88)");
+            grad.addColorStop(0.5, "rgba(56, 189, 248, 0.84)");
+            grad.addColorStop(1, "rgba(129, 140, 248, 0.88)");
+          } else {
+            grad.addColorStop(0, "rgba(56, 189, 248, 0.86)");
+            grad.addColorStop(0.55, "rgba(125, 211, 252, 0.88)");
+            grad.addColorStop(1, "rgba(249, 168, 212, 0.78)");
+          }
+
           ctx.beginPath();
-          ctx.arc(dx, dy, d.r * (0.65 + 0.5 * env), 0, Math.PI * 2);
-          ctx.fillStyle =
-            d.tint === "sakura"
-              ? `rgba(249, 168, 212, ${(0.88 * env).toFixed(3)})`
-              : d.tint === "cyan"
-                ? `rgba(125, 211, 252, ${(0.92 * env).toFixed(3)})`
-                : `rgba(255, 255, 255, ${(0.96 * env).toFixed(3)})`;
+          for (let i = 0; i <= SEGS; i++) {
+            const nx = i / SEGS;
+            const y = computeWaveY(nx, baseY, amp, phase) - foamH * 0.25;
+            if (i === 0) ctx.moveTo(nx * vw, y);
+            else ctx.lineTo(nx * vw, y);
+          }
+          for (let i = SEGS; i >= 0; i--) {
+            const nx = i / SEGS;
+            ctx.lineTo(
+              nx * vw,
+              computeWaveY(nx, baseY + leadH, amp * 1.08, phase + 0.55)
+            );
+          }
+          ctx.closePath();
+          ctx.fillStyle = grad;
           ctx.fill();
+
+          ctx.beginPath();
+          for (let i = 0; i <= SEGS; i++) {
+            const nx = i / SEGS;
+            const y = computeWaveY(
+              nx,
+              baseY - foamH * 0.45,
+              amp * 0.94,
+              phase - 0.22
+            );
+            if (i === 0) ctx.moveTo(nx * vw, y);
+            else ctx.lineTo(nx * vw, y);
+          }
+          for (let i = SEGS; i >= 0; i--) {
+            const nx = i / SEGS;
+            ctx.lineTo(
+              nx * vw,
+              computeWaveY(nx, baseY + foamH * 0.55, amp * 1.02, phase + 0.15)
+            );
+          }
+          ctx.closePath();
+          ctx.fillStyle = dark
+            ? "rgba(224, 242, 254, 0.92)"
+            : "rgba(255, 255, 255, 0.96)";
+          ctx.fill();
+
+          for (const d of crestDrops) {
+            const dy = computeWaveY(d.nx, baseY, amp, phase) - d.lag * env - 8;
+            if (dy < -20 || dy > vh + 20) continue;
+            ctx.beginPath();
+            ctx.arc(d.nx * vw, dy, d.r * (0.65 + 0.5 * env), 0, Math.PI * 2);
+            ctx.fillStyle =
+              d.tint === "sakura"
+                ? `rgba(249, 168, 212, ${(0.88 * env).toFixed(3)})`
+                : d.tint === "cyan"
+                  ? `rgba(125, 211, 252, ${(0.92 * env).toFixed(3)})`
+                  : `rgba(255, 255, 255, ${(0.96 * env).toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+      }
+
+      // ========== STYLE 2: Diagonal Crystal Prism Louver Blades ==========
+      else if (style === "frost-prism") {
+        const p = easeOutQuart(raw);
+        // Diagonal crystal sweep from top-right to bottom-left with crisp glass louver facets
+        const diagLead = -25 + p * 165; // -25% -> 140%
+        const topX = Math.max(0, Math.min(100, 100 - diagLead + 24));
+        const botX = Math.max(0, Math.min(100, 100 - diagLead - 14));
+        incomingEl.style.clipPath = `polygon(${topX.toFixed(1)}% 0%, 100% 0%, 100% 100%, ${botX.toFixed(1)}% 100%)`;
+
+        // Paint 8 staggered diagonal ice-crystal refractive louver blades surfing the diagonal sweep
+        const BLADES = 8;
+        const slant = vw * 0.16;
+        for (let b = 0; b < BLADES; b++) {
+          const delay = b * 0.055;
+          const local = Math.max(0, Math.min(1, (raw - delay) / (1 - delay * 0.7)));
+          const env = Math.sin(local * Math.PI);
+          if (env < 0.02) continue;
+
+          const xCenter = vw * (1.12 - easeInOutCubic(local) * 1.28);
+          const bladeW = (42 + (b % 3) * 26) * env;
+          const isWhite = b % 2 === 0;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(xCenter + slant - bladeW * 0.5, 0);
+          ctx.lineTo(xCenter + slant + bladeW * 0.5, 0);
+          ctx.lineTo(xCenter - slant + bladeW * 0.5, vh);
+          ctx.lineTo(xCenter - slant - bladeW * 0.5, vh);
+          ctx.closePath();
+
+          const g = ctx.createLinearGradient(
+            xCenter - bladeW,
+            0,
+            xCenter + bladeW,
+            vh
+          );
+          if (isWhite) {
+            g.addColorStop(0, `rgba(255, 255, 255, ${(0.88 * env).toFixed(3)})`);
+            g.addColorStop(0.5, `rgba(224, 242, 254, ${(0.72 * env).toFixed(3)})`);
+            g.addColorStop(1, `rgba(255, 255, 255, ${(0.82 * env).toFixed(3)})`);
+          } else {
+            g.addColorStop(
+              0,
+              dark
+                ? `rgba(56, 189, 248, ${(0.62 * env).toFixed(3)})`
+                : `rgba(125, 211, 252, ${(0.68 * env).toFixed(3)})`
+            );
+            g.addColorStop(0.5, `rgba(249, 168, 212, ${(0.52 * env).toFixed(3)})`);
+            g.addColorStop(1, `rgba(56, 189, 248, ${(0.65 * env).toFixed(3)})`);
+          }
+          ctx.fillStyle = g;
+          ctx.fill();
+
+          // Specular crystalline bevel edge
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.92 * env).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ========== STYLE 3: Organic Liquid Snow-Ink Metaball Bloom ==========
+      else if (style === "ink-bloom") {
+        const p = easeOutQuart(raw);
+        const env = Math.sin(raw * Math.PI);
+        const ox = transition.originX;
+        const oy = transition.originY;
+        const baseR = p * transition.maxRadius;
+        const wobbleAmp = Math.min(82, baseR * 0.14) * env;
+        const phase = raw * 5.2;
+        const SEGS = 36;
+
+        const polyPts: string[] = [];
+        const rimPts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i < SEGS; i++) {
+          const ang = (i / SEGS) * Math.PI * 2;
+          const r =
+            baseR +
+            Math.sin(ang * 3 + phase) * wobbleAmp +
+            Math.cos(ang * 5 - phase * 0.8) * (wobbleAmp * 0.45);
+          const x = ox + Math.cos(ang) * r;
+          const y = oy + Math.sin(ang) * r;
+          rimPts.push({ x, y });
+          polyPts.push(
+            `${((x / vw) * 100).toFixed(2)}% ${((y / vh) * 100).toFixed(2)}%`
+          );
+        }
+        incomingEl.style.clipPath = `polygon(${polyPts.join(",")})`;
+
+        if (env > 0.02) {
+          // Outer glacier-cyan liquid meniscus halo
+          ctx.save();
+          ctx.beginPath();
+          rimPts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = dark
+            ? `rgba(56, 189, 248, ${(0.82 * env).toFixed(3)})`
+            : `rgba(56, 189, 248, ${(0.78 * env).toFixed(3)})`;
+          ctx.lineWidth = 26 * env + 6;
+          ctx.stroke();
+
+          // Inner pure snow-white foam crest ring
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.95 * env).toFixed(3)})`;
+          ctx.lineWidth = 10 * env + 2.5;
+          ctx.stroke();
+
+          // Flying droplets radiating off the wobbling ink-snow rim
+          for (const d of crestDrops) {
+            const r = baseR + d.lag * env + 14;
+            const dx = ox + Math.cos(d.ang + raw * 0.4) * r;
+            const dy = oy + Math.sin(d.ang + raw * 0.4) * r;
+            ctx.beginPath();
+            ctx.arc(dx, dy, d.r * (0.7 + 0.5 * env), 0, Math.PI * 2);
+            ctx.fillStyle =
+              d.tint === "sakura"
+                ? `rgba(249, 168, 212, ${(0.9 * env).toFixed(3)})`
+                : `rgba(255, 255, 255, ${(0.95 * env).toFixed(3)})`;
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // ========== STYLE 4: Waaark Center-Outward Liquid Aurora Curtains ==========
+      else {
+        const p = easeInOutCubic(raw);
+        const env = Math.sin(p * Math.PI);
+        const halfOpen = p * 54; // 0% -> 54% from center outward
+        const ampX = 54 * env;
+        const phase = p * 3.8;
+        const SEGS = 18;
+
+        const leftPts: string[] = [];
+        const rightPts: string[] = [];
+        const leftEdgePx: Array<{ x: number; y: number }> = [];
+        const rightEdgePx: Array<{ x: number; y: number }> = [];
+
+        for (let i = 0; i <= SEGS; i++) {
+          const ny = i / SEGS;
+          const wave =
+            Math.sin(ny * Math.PI * 2.2 + phase) * ampX +
+            Math.cos(ny * Math.PI * 3.6 - phase * 0.7) * (ampX * 0.35);
+          const lx = Math.max(0, (0.5 - halfOpen / 100) * vw + wave);
+          const rx = Math.min(vw, (0.5 + halfOpen / 100) * vw - wave);
+          leftEdgePx.push({ x: lx, y: ny * vh });
+          rightEdgePx.push({ x: rx, y: ny * vh });
+          leftPts.push(`${((lx / vw) * 100).toFixed(2)}% ${(ny * 100).toFixed(1)}%`);
+          rightPts.unshift(
+            `${((rx / vw) * 100).toFixed(2)}% ${(ny * 100).toFixed(1)}%`
+          );
+        }
+        incomingEl.style.clipPath = `polygon(${[...leftPts, ...rightPts].join(",")})`;
+
+        if (env > 0.015) {
+          const drawVerticalCurtainEdge = (
+            edge: Array<{ x: number; y: number }>,
+            dir: -1 | 1
+          ) => {
+            const cyanW = (58 * env + 14) * dir;
+            const whiteW = (28 * env + 7) * dir;
+
+            // Translucent cyan-sakura liquid ribbon
+            ctx.beginPath();
+            edge.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            });
+            for (let i = edge.length - 1; i >= 0; i--) {
+              ctx.lineTo(edge[i].x + cyanW, edge[i].y);
+            }
+            ctx.closePath();
+            const g = ctx.createLinearGradient(0, 0, 0, vh);
+            g.addColorStop(0, "rgba(56, 189, 248, 0.85)");
+            g.addColorStop(0.5, "rgba(125, 211, 252, 0.82)");
+            g.addColorStop(1, "rgba(249, 168, 212, 0.78)");
+            ctx.fillStyle = g;
+            ctx.fill();
+
+            // Crisp pure white leading crest ribbon
+            ctx.beginPath();
+            edge.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt.x - whiteW * 0.2, pt.y);
+              else ctx.lineTo(pt.x - whiteW * 0.2, pt.y);
+            });
+            for (let i = edge.length - 1; i >= 0; i--) {
+              ctx.lineTo(edge[i].x + whiteW * 0.8, edge[i].y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = dark
+              ? "rgba(224, 242, 254, 0.92)"
+              : "rgba(255, 255, 255, 0.96)";
+            ctx.fill();
+          };
+
+          drawVerticalCurtainEdge(leftEdgePx, -1);
+          drawVerticalCurtainEdge(rightEdgePx, 1);
         }
       }
 
       if (raw < 1) {
-        rafId = window.requestAnimationFrame(renderWave);
+        rafId = window.requestAnimationFrame(renderFrame);
       } else {
         incomingEl.style.clipPath = "none";
         ctx.clearRect(0, 0, vw, vh);
       }
     };
 
-    rafId = window.requestAnimationFrame(renderWave);
+    rafId = window.requestAnimationFrame(renderFrame);
     return () => {
       window.cancelAnimationFrame(rafId);
       ctx.clearRect(0, 0, vw, vh);
@@ -1268,10 +1482,10 @@ export function AmbientBackdrop() {
 
   const baseScene = transition ? transition.fromScene : activeScene;
   const showNightSvg = isDark && !userPinned && !transition;
-  const baseBackdropUrl = getBackdropFullUrl(baseScene.url);
-  const incomingBackdropUrl = transition
-    ? getBackdropFullUrl(transition.toScene.url)
-    : null;
+  const baseBackdropUrl = transition
+    ? activeRenderUrl
+    : activeRenderUrl;
+  const incomingBackdropUrl = transition ? transition.toRenderUrl : null;
 
   return (
     <div
