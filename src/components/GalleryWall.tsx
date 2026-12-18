@@ -143,12 +143,10 @@ function extractDominantPalette(img: HTMLImageElement): string[] {
  */
 function GalleryMuseumFrame({
   photo,
-  catalogNum,
   priority,
   onOpen,
 }: {
   photo: GalleryPhoto;
-  catalogNum: number;
   priority: boolean;
   onOpen: () => void;
 }) {
@@ -252,24 +250,6 @@ function GalleryMuseumFrame({
             <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/40 bg-slate-950/55 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur-md transition duration-200 group-hover:opacity-100">
               <Palette className="h-3 w-3 text-sky-300" />
               取色 &amp; 原图
-            </span>
-          </div>
-
-          {/* Ultra-Minimal Single-Line Museum Label (Pure Photo First, Zero Description Clutter) */}
-          <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.14em] text-sky-700/80 dark:text-cyan-300/80">
-                {String(catalogNum).padStart(2, "0")}
-              </span>
-              <h4 className="truncate text-xs font-semibold tracking-tight text-[var(--fg-primary)] transition-colors group-hover:text-sky-600 sm:text-sm dark:group-hover:text-sky-300">
-                {photo.title}
-              </h4>
-              {photo.featured && (
-                <Star className="h-2.5 w-2.5 shrink-0 fill-amber-400 text-amber-400" />
-              )}
-            </div>
-            <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
-              {photo.date.replace(/-/g, ".")}
             </span>
           </div>
         </button>
@@ -624,11 +604,10 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
 
               {/* Natural-Proportion 3-Column Museum Shadow-Box Masonry Hang */}
               <div className="columns-1 gap-6 sm:columns-2 lg:columns-3">
-                {group.items.map(({ photo, globalIdx }, idxInHall) => (
+                {group.items.map(({ photo, globalIdx }) => (
                   <GalleryMuseumFrame
                     key={photo.id}
                     photo={photo}
-                    catalogNum={idxInHall + 1}
                     priority={globalIdx < 3}
                     onOpen={() => {
                       setSlideshow(false);

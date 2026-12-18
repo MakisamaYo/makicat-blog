@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Palette,
   Sparkles,
-  Star,
 } from "lucide-react";
 import type { GalleryPhoto } from "@/lib/content";
 import { CrystalImage } from "./CrystalImage";
@@ -174,11 +173,12 @@ function AlbumPageView({
         <span>P.{String(pageNum).padStart(2, "0")}</span>
       </div>
 
-      {/* Tactile Archival Photo Mat with Corner Mounts */}
+      {/* Tactile Archival Photo Mat with Corner Mounts (100% Pure Photo — Zero Text Below) */}
       <button
         type="button"
         onClick={() => onInspectPhoto(photoIndex)}
-        className="group/frame relative my-3 flex-1 overflow-hidden rounded-xl border border-sky-900/12 bg-white p-2 shadow-[0_14px_30px_-14px_rgba(14,74,110,0.28)] transition duration-300 hover:-translate-y-0.5 hover:border-sky-400/60 hover:shadow-[0_18px_36px_-12px_rgba(14,165,233,0.35)] dark:border-sky-200/15 dark:bg-slate-900/80"
+        aria-label={`查看第 ${pageNum} 页大图`}
+        className="group/frame relative mt-3 flex-1 overflow-hidden rounded-xl border border-sky-900/12 bg-white p-2 shadow-[0_14px_30px_-14px_rgba(14,74,110,0.28)] transition duration-300 hover:-translate-y-0.5 hover:border-sky-400/60 hover:shadow-[0_18px_36px_-12px_rgba(14,165,233,0.35)] dark:border-sky-200/15 dark:bg-slate-900/80"
       >
         {/* 4 Delicate Physical Photo-Corner Mounts */}
         <span
@@ -198,7 +198,7 @@ function AlbumPageView({
           className="pointer-events-none absolute bottom-1 right-1 z-20 h-3 w-3 border-b-2 border-r-2 border-sky-400/75"
         />
 
-        <div className="relative h-full min-h-[260px] w-full overflow-hidden rounded-lg bg-sky-100/40 sm:min-h-[330px] dark:bg-slate-800/60">
+        <div className="relative h-full min-h-[290px] w-full overflow-hidden rounded-lg bg-sky-100/40 sm:min-h-[370px] dark:bg-slate-800/60">
           {isVideoUrl(photo.url) ? (
             <video
               src={photo.url}
@@ -220,29 +220,12 @@ function AlbumPageView({
             />
           )}
 
-          {photo.featured && (
-            <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-0.5 rounded-full bg-amber-300/92 px-2 py-0.5 text-[10px] font-bold text-slate-950 shadow-sm">
-              <Star className="h-2.5 w-2.5 fill-current" />
-              精选
-            </span>
-          )}
-
           <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/40 bg-slate-950/55 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur-md transition duration-200 group-hover/frame:opacity-100">
             <Palette className="h-3 w-3 text-sky-300" />
             灯箱取色
           </span>
         </div>
       </button>
-
-      {/* Minimal Single-Line Archival Plate Footer (Pure Photo First) */}
-      <div className="flex items-baseline justify-between gap-2 pt-0.5">
-        <h4 className="truncate text-sm font-bold text-[var(--fg-primary)]">
-          {photo.title}
-        </h4>
-        <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
-          {photo.date.replace(/-/g, ".")}
-        </span>
-      </div>
     </div>
   );
 }
