@@ -40,31 +40,31 @@ const SETTINGS_LOCAL_FILE = "site-settings.json";
 
 export const DEFAULT_BACKGROUND_SCENES: BackgroundScene[] = [
   {
+    id: "bg-crystal-sanctuary",
+    title: "冰晶水亭",
+    subtitle: "Crystal Conservatory",
+    url: "/images/bg-crystal-sanctuary-uhd.jpg",
+    focalPoint: "50% 42%",
+  },
+  {
+    id: "bg-aurora-lake",
+    title: "极光雪湖",
+    subtitle: "Aurora Twilight Lake",
+    url: "/images/bg-aurora-lake-uhd.jpg",
+    focalPoint: "50% 45%",
+  },
+  {
+    id: "bg-winter-tea",
+    title: "初雪暖光",
+    subtitle: "Snowfall Window · 2.5K",
+    url: "/uploads/20261208-img_2207-74379eb5.jpg",
+    focalPoint: "50% 35%",
+  },
+  {
     id: "bg-ice-water",
     title: "冰晶水昼",
     subtitle: "Ice Crystal Pool",
     url: "/images/ice-water-day.jpg",
-    focalPoint: "50% 28%",
-  },
-  {
-    id: "bg-snow-entrance",
-    title: "初雪蓝调",
-    subtitle: "Winter Prelude",
-    url: "/images/entrance-bg.jpg",
-    focalPoint: "50% 28%",
-  },
-  {
-    id: "bg-frieren-bloom",
-    title: "北境苍月草",
-    subtitle: "Frieren Snowfield",
-    url: "/uploads/anime-frieren.jpg",
-    focalPoint: "50% 28%",
-  },
-  {
-    id: "bg-genshin-snow",
-    title: "雪原星光",
-    subtitle: "Dragonspine Vista",
-    url: "/uploads/game-genshin-custom.jpg",
     focalPoint: "50% 28%",
   },
 ];

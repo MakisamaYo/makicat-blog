@@ -12,10 +12,16 @@ import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
-export const BACKDROP_FULL_WIDTH = 2560;
-export const BACKDROP_FULL_QUALITY = 92;
 export const BACKDROP_THUMB_WIDTH = 320;
 export const BACKDROP_THUMB_QUALITY = 80;
+
+/**
+ * Fullscreen backdrops always use the 100% original untouched asset URL
+ * (zero server resampling or lossy re-compression blur).
+ */
+export function getBackdropFullUrl(rawUrl: string): string {
+  return (rawUrl || "").trim();
+}
 
 export interface BackdropTransition {
   key: number;
@@ -45,11 +51,11 @@ interface BackgroundContextValue {
 }
 
 const FALLBACK_SCENE: BackgroundScene = {
-  id: "bg-ice-water",
-  title: "冰晶水昼",
-  subtitle: "Ice Crystal Pool",
-  url: "/images/ice-water-day.jpg",
-  focalPoint: "50% 28%",
+  id: "bg-crystal-sanctuary",
+  title: "冰晶水亭",
+  subtitle: "Crystal Conservatory",
+  url: "/images/bg-crystal-sanctuary-uhd.jpg",
+  focalPoint: "50% 42%",
 };
 
 const BackgroundContext = createContext<BackgroundContextValue>({
@@ -139,19 +145,15 @@ function loadAndDecodeImage(
 
 function warmSceneAssets(rawUrl: string): Promise<boolean> {
   if (!rawUrl) return Promise.resolve(false);
-  const fullUrl = getOptimizedImageUrl(
-    rawUrl,
-    BACKDROP_FULL_WIDTH,
-    BACKDROP_FULL_QUALITY
-  );
+  const fullUrl = getBackdropFullUrl(rawUrl);
   const thumbUrl = getOptimizedImageUrl(
     rawUrl,
     BACKDROP_THUMB_WIDTH,
     BACKDROP_THUMB_QUALITY
   );
-  // Warm both the 320px viewfinder thumb and the 1280px fullscreen WebP in parallel
+  // Warm both the 320px viewfinder thumb and the 100% original full-res wallpaper
   void loadAndDecodeImage(thumbUrl, 5000);
-  return loadAndDecodeImage(fullUrl, 7000);
+  return loadAndDecodeImage(fullUrl, 9000);
 }
 
 export function BackgroundProvider({
@@ -235,7 +237,7 @@ export function BackgroundProvider({
         ordered.push(backgrounds[(start + offset) % total]);
       }
 
-      // Queue: all tiny 320px thumbs first (~8KB each), then 1280px fullscreen WebP backdrops
+      // Queue: all tiny 320px thumbs first (~8KB each), then 100% original full-res wallpapers
       const queue: string[] = [
         ...ordered.map((b) =>
           getOptimizedImageUrl(
@@ -244,13 +246,7 @@ export function BackgroundProvider({
             BACKDROP_THUMB_QUALITY
           )
         ),
-        ...ordered.map((b) =>
-          getOptimizedImageUrl(
-            b.url,
-            BACKDROP_FULL_WIDTH,
-            BACKDROP_FULL_QUALITY
-          )
-        ),
+        ...ordered.map((b) => getBackdropFullUrl(b.url)),
       ].filter((u) => Boolean(u) && !decodedImages.has(u));
 
       let cursor = 0;
@@ -357,6 +353,7 @@ export function BackgroundProvider({
           detail: { x: ox, y: oy },
         })
       );
+      window.dispatchEvent(new Event("yukilog:fluid-wave"));
 
       if (switchTimerRef.current !== null) {
         window.clearTimeout(switchTimerRef.current);
@@ -437,11 +434,7 @@ export function BackgroundProvider({
         if (afterNext?.url) void warmSceneAssets(afterNext.url);
       }
 
-      const targetFullUrl = getOptimizedImageUrl(
-        toScene.url,
-        BACKDROP_FULL_WIDTH,
-        BACKDROP_FULL_QUALITY
-      );
+      const targetFullUrl = getBackdropFullUrl(toScene.url);
 
       // Fast path: already decoded in memory -> 0ms synchronous transition launch!
       if (decodedImages.has(targetFullUrl)) {

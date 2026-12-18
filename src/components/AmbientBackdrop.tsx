@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useYukiTheme } from "./ThemeProvider";
-import {
-  BACKDROP_FULL_QUALITY,
-  BACKDROP_FULL_WIDTH,
-  useBackground,
-} from "./BackgroundProvider";
-import { getOptimizedImageUrl } from "@/lib/media";
+import { getBackdropFullUrl, useBackground } from "./BackgroundProvider";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
 
@@ -125,6 +120,8 @@ export function AmbientBackdrop() {
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const incomingLayerRef = useRef<HTMLDivElement | null>(null);
   const leftOrbRef = useRef<HTMLDivElement | null>(null);
   const rightOrbRef = useRef<HTMLDivElement | null>(null);
   const playRimRef = useRef<HTMLDivElement | null>(null);
@@ -711,18 +708,9 @@ export function AmbientBackdrop() {
 
       smoothEnergy += (rawEnergy - smoothEnergy) * 0.1;
 
-      // 2) Smooth 2.5D Ken Burns Breathing + Mouse Parallax
+      // 2) Smooth Mouse Parallax Tracking (keeps wallpaper 1:1 unscaled for razor-sharp native pixels!)
       currMx += (targetMx - currMx) * 0.055;
       currMy += (targetMy - currMy) * 0.055;
-
-      const stage = stageRef.current;
-      if (stage) {
-        const breathScale =
-          1.024 + Math.sin(t * 0.24) * 0.008 + smoothEnergy * 0.014 * playBlend;
-        const driftX = -currMx * 10 + Math.sin(t * 0.19) * 2.5;
-        const driftY = -currMy * 6 + Math.cos(t * 0.16) * 2;
-        stage.style.transform = `translate3d(${driftX.toFixed(1)}px, ${driftY.toFixed(1)}px, 0) scale(${breathScale.toFixed(4)})`;
-      }
 
       // 3) Modulate Luminous Edge Orbs & Music MV Perimeter Backlight
       if (leftOrbRef.current) {
@@ -1131,19 +1119,158 @@ export function AmbientBackdrop() {
     };
   }, []);
 
+  // Waaark-Style Dual-Layer Organic Liquid Crest Wave Transition
+  useEffect(() => {
+    if (!transition) return;
+    const waveCanvas = waveCanvasRef.current;
+    const incomingEl = incomingLayerRef.current;
+    if (!waveCanvas || !incomingEl) return;
+    const ctx = waveCanvas.getContext("2d");
+    if (!ctx) return;
+
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    waveCanvas.width = Math.floor(vw * dpr);
+    waveCanvas.height = Math.floor(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const DURATION = 800;
+    const start = performance.now();
+    const SEGS = 20;
+    let rafId = 0;
+
+    // Seed small sparkling foam droplets that surf along the descending liquid crest
+    const crestDrops = Array.from({ length: 12 }, (_, i) => ({
+      nx: (i + 0.5) / 12 + (Math.random() - 0.5) * 0.05,
+      lag: 18 + Math.random() * 44,
+      r: 2.2 + Math.random() * 3.4,
+      tint: i % 3 === 0 ? "sakura" : i % 2 === 0 ? "cyan" : "white",
+    }));
+
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const computeWaveY = (nx: number, baseY: number, amp: number, phase: number) =>
+      baseY +
+      Math.sin(nx * Math.PI * 1.9 + phase) * amp +
+      Math.cos(nx * Math.PI * 3.3 - phase * 0.75) * (amp * 0.34);
+
+    const renderWave = (now: number) => {
+      const raw = Math.min(1, (now - start) / DURATION);
+      const p = easeInOutCubic(raw);
+      const env = Math.sin(p * Math.PI);
+      const amp = 115 * env;
+      const phase = p * 3.2;
+      const baseY = -140 + p * (vh + 280);
+      const dark = isDarkRef.current;
+
+      // 1) Clip incoming 100% sharp wallpaper along the EXACT liquid crest curve
+      const polyPts: string[] = ["0% 0%", "100% 0%"];
+      for (let i = SEGS; i >= 0; i--) {
+        const nx = i / SEGS;
+        const yPx = computeWaveY(nx, baseY, amp, phase);
+        const yPct = Math.max(0, Math.min(100, (yPx / vh) * 100));
+        polyPts.push(`${(nx * 100).toFixed(1)}% ${yPct.toFixed(2)}%`);
+      }
+      incomingEl.style.clipPath = `polygon(${polyPts.join(",")})`;
+
+      // 2) Paint Waaark Two-Layer Liquid Wave Ribbon along the moving seam
+      ctx.clearRect(0, 0, vw, vh);
+      if (env > 0.015) {
+        const leadThickness = 68 * env + 18;
+        const foamThickness = 36 * env + 10;
+
+        // Layer A: Leading Glacier-Cyan / Sakura Liquid Swell
+        const grad = ctx.createLinearGradient(0, 0, vw, 0);
+        if (dark) {
+          grad.addColorStop(0, "rgba(14, 116, 144, 0.88)");
+          grad.addColorStop(0.5, "rgba(56, 189, 248, 0.84)");
+          grad.addColorStop(1, "rgba(129, 140, 248, 0.88)");
+        } else {
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.86)");
+          grad.addColorStop(0.55, "rgba(125, 211, 252, 0.88)");
+          grad.addColorStop(1, "rgba(249, 168, 212, 0.78)");
+        }
+
+        ctx.beginPath();
+        for (let i = 0; i <= SEGS; i++) {
+          const nx = i / SEGS;
+          const x = nx * vw;
+          const y = computeWaveY(nx, baseY, amp, phase) - foamThickness * 0.25;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        for (let i = SEGS; i >= 0; i--) {
+          const nx = i / SEGS;
+          const x = nx * vw;
+          const y =
+            computeWaveY(nx, baseY + leadThickness, amp * 1.08, phase + 0.55);
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Layer B: Crisp Pure Snow-White Liquid Foam Crest (Waaark signature!)
+        ctx.beginPath();
+        for (let i = 0; i <= SEGS; i++) {
+          const nx = i / SEGS;
+          const x = nx * vw;
+          const y = computeWaveY(nx, baseY - foamThickness * 0.45, amp * 0.94, phase - 0.22);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        for (let i = SEGS; i >= 0; i--) {
+          const nx = i / SEGS;
+          const x = nx * vw;
+          const y = computeWaveY(nx, baseY + foamThickness * 0.55, amp * 1.02, phase + 0.15);
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = dark
+          ? "rgba(224, 242, 254, 0.92)"
+          : "rgba(255, 255, 255, 0.96)";
+        ctx.fill();
+
+        // Layer C: Sparkling Snow-Liquid Droplets trailing behind the crest
+        for (const d of crestDrops) {
+          const dx = d.nx * vw;
+          const dy =
+            computeWaveY(d.nx, baseY, amp, phase) - d.lag * env - 8;
+          if (dy < -20 || dy > vh + 20) continue;
+          ctx.beginPath();
+          ctx.arc(dx, dy, d.r * (0.65 + 0.5 * env), 0, Math.PI * 2);
+          ctx.fillStyle =
+            d.tint === "sakura"
+              ? `rgba(249, 168, 212, ${(0.88 * env).toFixed(3)})`
+              : d.tint === "cyan"
+                ? `rgba(125, 211, 252, ${(0.92 * env).toFixed(3)})`
+                : `rgba(255, 255, 255, ${(0.96 * env).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      if (raw < 1) {
+        rafId = window.requestAnimationFrame(renderWave);
+      } else {
+        incomingEl.style.clipPath = "none";
+        ctx.clearRect(0, 0, vw, vh);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(renderWave);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ctx.clearRect(0, 0, vw, vh);
+    };
+  }, [transition]);
+
   const baseScene = transition ? transition.fromScene : activeScene;
   const showNightSvg = isDark && !userPinned && !transition;
-  const baseBackdropUrl = getOptimizedImageUrl(
-    baseScene.url,
-    BACKDROP_FULL_WIDTH,
-    BACKDROP_FULL_QUALITY
-  );
+  const baseBackdropUrl = getBackdropFullUrl(baseScene.url);
   const incomingBackdropUrl = transition
-    ? getOptimizedImageUrl(
-        transition.toScene.url,
-        BACKDROP_FULL_WIDTH,
-        BACKDROP_FULL_QUALITY
-      )
+    ? getBackdropFullUrl(transition.toScene.url)
     : null;
 
   return (
@@ -1151,13 +1278,9 @@ export function AmbientBackdrop() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700"
     >
-      {/* 2.5D Ken Burns Breathing & Mouse Parallax Artwork Stage */}
-      <div
-        ref={stageRef}
-        className="absolute inset-0 will-change-transform"
-        style={{ transform: "scale(1.024)" }}
-      >
-        {/* Active Scene Artwork (Visible in Day Mode, and in Dark Mode with Twilight Glaze when user switches scenes) */}
+      {/* 1:1 Native Pixel-Perfect Artwork Stage (Zero GPU scale() blur!) */}
+      <div ref={stageRef} className="absolute inset-0">
+        {/* Active Scene Artwork — 100% Raw Native Resolution */}
         <img
           src={baseBackdropUrl}
           alt=""
@@ -1165,9 +1288,9 @@ export function AmbientBackdrop() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-700"
           style={{
-            objectPosition: baseScene.focalPoint || "50% 28%",
+            objectPosition: baseScene.focalPoint || "50% 40%",
             opacity: showNightSvg ? 0 : 1,
-            filter: isDark ? "brightness(0.54) saturate(1.08) contrast(1.04)" : "none",
+            filter: isDark ? "brightness(0.56) saturate(1.08) contrast(1.04)" : "none",
           }}
         />
 
@@ -1179,18 +1302,13 @@ export function AmbientBackdrop() {
           style={{ opacity: showNightSvg ? 0.98 : 0 }}
         />
 
-        {/* Incoming Crystal Prism Iris-Ripple Reveal Layer */}
+        {/* Incoming Wallpaper Uncovered Directly Behind the Waaark Liquid Crest Wave */}
         {transition && incomingBackdropUrl && (
           <div
             key={transition.key}
-            className="prism-iris-reveal absolute inset-0"
-            style={
-              {
-                "--prism-x": `${transition.originX}px`,
-                "--prism-y": `${transition.originY}px`,
-                "--prism-r": `${transition.maxRadius}px`,
-              } as CSSProperties
-            }
+            ref={incomingLayerRef}
+            className="absolute inset-0"
+            style={{ clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)" }}
           >
             <img
               src={incomingBackdropUrl}
@@ -1198,9 +1316,9 @@ export function AmbientBackdrop() {
               decoding="async"
               className="h-full w-full object-cover"
               style={{
-                objectPosition: transition.toScene.focalPoint || "50% 28%",
+                objectPosition: transition.toScene.focalPoint || "50% 40%",
                 filter: isDark
-                  ? "brightness(0.54) saturate(1.08) contrast(1.04)"
+                  ? "brightness(0.56) saturate(1.08) contrast(1.04)"
                   : "none",
               }}
             />
@@ -1208,22 +1326,11 @@ export function AmbientBackdrop() {
         )}
       </div>
 
-      {/* Synchronized Iridescent Crystal Refraction Wavefront Ring */}
-      {transition && (
-        <div
-          key={`ring-${transition.key}`}
-          className="prism-wavefront-ring pointer-events-none fixed rounded-full"
-          style={{
-            left: `${transition.originX}px`,
-            top: `${transition.originY}px`,
-            width: `${transition.maxRadius * 2}px`,
-            height: `${transition.maxRadius * 2}px`,
-            border: "2.5px solid rgba(186, 230, 253, 0.9)",
-            boxShadow:
-              "0 0 38px rgba(56, 189, 248, 0.55), inset 0 0 34px rgba(249, 168, 212, 0.42)",
-          }}
-        />
-      )}
+      {/* Waaark Two-Layer Organic Liquid Crest Wave Canvas (0% CPU when idle) */}
+      <canvas
+        ref={waveCanvasRef}
+        className="pointer-events-none fixed inset-0 z-[2] h-full w-full"
+      />
 
       {/* Creative Living ACG Canvas: Static Astrolabe + Water Ripples -> Playing Soundwave Curtain + Notes + Beat Halos */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />

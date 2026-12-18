@@ -120,6 +120,7 @@ export function Navbar() {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [dropletTick, setDropletTick] = useState(0);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const progressTipRef = useRef<HTMLSpanElement | null>(null);
   const [pillStyle, setPillStyle] = useState<{
@@ -323,6 +324,12 @@ export function Navbar() {
         ? "飘雪：初雪纷飞（点击关闭）"
         : "飘雪：已静止（点击开启）";
 
+  useEffect(() => {
+    const onWave = () => setDropletTick((n) => n + 1);
+    window.addEventListener("yukilog:fluid-wave", onWave);
+    return () => window.removeEventListener("yukilog:fluid-wave", onWave);
+  }, []);
+
   return (
     <>
       <header
@@ -396,8 +403,27 @@ export function Navbar() {
                   <Snowflake className="h-4 w-4 transition-transform duration-700 group-hover:rotate-180" />
                 </span>
                 <div className="flex h-8 flex-col justify-between py-[1px]">
-                  <span className="bg-gradient-to-r from-slate-900 via-sky-700 to-indigo-600 bg-clip-text text-[15px] font-extrabold leading-none tracking-tight text-transparent dark:from-white dark:via-sky-200 dark:to-cyan-300">
-                    Maki Cat
+                  <span className="inline-flex items-baseline gap-0.5 bg-gradient-to-r from-slate-900 via-sky-700 to-indigo-600 bg-clip-text text-[15px] font-extrabold leading-none tracking-tight text-transparent dark:from-white dark:via-sky-200 dark:to-cyan-300">
+                    <span>Maki Cat</span>
+                    {/* Waaark wrk.-inspired bouncing crystal liquid droplets on wave/route transition */}
+                    <span
+                      key={dropletTick}
+                      aria-hidden="true"
+                      className="inline-flex items-end gap-[2px] pl-0.5"
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full bg-sky-400 ${
+                          dropletTick > 0 ? "fluid-brand-drop" : ""
+                        }`}
+                        style={{ animationDelay: "0ms" }}
+                      />
+                      <span
+                        className={`h-1 w-1 rounded-full bg-cyan-300 ${
+                          dropletTick > 0 ? "fluid-brand-drop" : ""
+                        }`}
+                        style={{ animationDelay: "90ms" }}
+                      />
+                    </span>
                   </span>
                   <span
                     className="block w-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 bg-clip-text text-[10px] font-semibold leading-none text-transparent dark:from-sky-300 dark:via-cyan-300 dark:to-indigo-300"

@@ -1265,6 +1265,28 @@ img[data-zoomable="true"]:hover {
   animation: crystalShutterSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes fluidBrandDrop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -7px, 0) scale(1.25, 0.85);
+  }
+  58% {
+    transform: translate3d(0, 2px, 0) scale(0.88, 1.15);
+  }
+  80% {
+    transform: translate3d(0, -3px, 0) scale(1.06, 0.96);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.fluid-brand-drop {
+  animation: fluidBrandDrop 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mascot-live-breathe,
   .mascot-music-sway,
@@ -1277,7 +1299,8 @@ img[data-zoomable="true"]:hover {
   .music-ambient-note,
   .prism-iris-reveal,
   .prism-wavefront-ring,
-  .prism-shutter-sweep {
+  .prism-shutter-sweep,
+  .fluid-brand-drop {
     animation: none;
   }
 }

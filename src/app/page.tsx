@@ -31,6 +31,7 @@ import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
+import { FluidWaveDivider } from "@/components/FluidWaveDivider";
 import { CinemaReveal } from "@/components/CinemaReveal";
 import { ScrollTaglineReveal } from "@/components/ScrollTaglineReveal";
 
@@ -244,6 +245,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Waaark-Style Elastic Liquid Meniscus Seam Divider (Sweep cursor to ripple!) */}
+      <FluidWaveDivider label="LIQUID MENISCUS // SWEEP TO RIPPLE" />
+
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
         <CinemaReveal>
@@ -331,6 +335,9 @@ export default async function HomePage() {
 
       {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
       <ScrollTaglineReveal />
+
+      {/* Second Elastic Liquid Seam before Winter Chronicle */}
+      <FluidWaveDivider label="GLACIAL WAVE // INTERACTIVE SEAM" />
 
       {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>
