@@ -575,15 +575,15 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
             <section key={group.album} className="space-y-5">
               {/* Architectural Gallery Hall Header */}
               <div className="space-y-1.5 px-1">
-                <div className="flex items-center gap-3 opacity-85">
-                  <span className="inline-flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.22em] text-sky-800/85 dark:text-cyan-300/85">
-                    <span className="inline-block h-1.5 w-1.5 rotate-45 bg-gradient-to-br from-sky-400 to-pink-400" />
+                <div className="flex items-center gap-3 opacity-90">
+                  <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.2em] text-sky-800/90 dark:text-cyan-300/90">
+                    <span className="inline-block h-2 w-2 rotate-45 bg-gradient-to-br from-sky-400 to-pink-400" />
                     <span>HALL {String(hallIdx + 1).padStart(2, "0")}</span>
                     <span className="opacity-45">{"//"}</span>
                     <span>EXHIBITION</span>
                   </span>
                   <span className="h-[1px] flex-1 bg-gradient-to-r from-sky-500/35 via-sky-900/12 to-transparent dark:from-sky-300/30 dark:via-sky-200/10" />
-                  <span className="font-mono text-[10px] font-semibold text-[var(--fg-muted)]">
+                  <span className="font-mono text-[11px] font-semibold text-[var(--fg-muted)]">
                     {String(group.items.length).padStart(2, "0")} FRAMES
                   </span>
                 </div>
