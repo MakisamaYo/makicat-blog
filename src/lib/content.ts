@@ -22,6 +22,8 @@ export interface PostMeta {
   mood?: string;
   readingTime: number;
   wordCount: number;
+  outline?: TocHeading[];
+  highlightQuote?: string;
 }
 
 export interface PostDetail extends PostMeta {
@@ -186,10 +188,28 @@ function extractPostCovers(data: Record<string, unknown>): {
   };
 }
 
+function extractHighlightQuote(markdown: string): string | undefined {
+  const quoteMatch = markdown.match(/^\s*>\s+(.+)$/m);
+  if (quoteMatch && quoteMatch[1]) {
+    const clean = quoteMatch[1]
+      .replace(/[*_`~[\]()]/g, "")
+      .trim();
+    if (clean.length >= 8) return clean.slice(0, 120);
+  }
+  const paragraphs = markdown
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/<[^>]+>/g, "")
+    .split(/\r?\n\r?\n/)
+    .map((p) => p.replace(/^#+\s+.*$/gm, "").replace(/[*_`~>!]/g, "").trim())
+    .filter((p) => p.length >= 24 && !p.startsWith("http"));
+  return paragraphs[0] ? paragraphs[0].slice(0, 130) : undefined;
+}
+
 function parseRawPost(slug: string, raw: string): PostDetail {
   const { data, content } = matter(raw);
   const stats = calculateStats(content);
   const { cover, covers } = extractPostCovers(data);
+  const headings = extractHeadings(content);
 
   return {
     slug,
@@ -204,8 +224,10 @@ function parseRawPost(slug: string, raw: string): PostDetail {
     mood: data.mood ? String(data.mood) : undefined,
     readingTime: stats.readingTime,
     wordCount: stats.wordCount,
+    outline: headings.slice(0, 8),
+    highlightQuote: extractHighlightQuote(content),
     content,
-    headings: extractHeadings(content),
+    headings,
   };
 }
 

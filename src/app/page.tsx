@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
-  MapPin,
   Snowflake,
   Sparkles,
   Tag,
@@ -18,9 +17,9 @@ import {
 import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
 import { getOptimizedImageUrl } from "@/lib/media";
-import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
 import { PostCard } from "@/components/PostCard";
-import { InteractiveAvatar } from "@/components/InteractiveAvatar";
+import { ProfileFlipCard } from "@/components/ProfileFlipCard";
+import { BookmarkDrawerButton } from "@/components/BookmarkProvider";
 import { HolographicCard } from "@/components/HolographicCard";
 import { FortuneCard } from "@/components/FortuneCard";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
@@ -159,79 +158,18 @@ export default async function HomePage() {
           </div>
         </HolographicCard>
 
-        {/* Right Hero Column: Anime Character Profile + Standalone Clock Card */}
+        {/* Right Hero Column: 3D Flippable Acrylic Profile Pass + Clock & Prism */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <HolographicCard maxTilt={4.5} className="rounded-3xl">
-            <div className="ice-glass-editorial relative rounded-3xl p-6">
-              <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-                <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/25 blur-2xl" />
-              </div>
-              <div className="flex items-center gap-4">
-                <InteractiveAvatar size="lg" />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-semibold text-[var(--fg-primary)]">
-                      {settings.authorName}
-                    </h2>
-                    <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-mono text-xs font-medium text-sky-600 dark:text-sky-300">
-                      {settings.authorHandle}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <a
-                      href={siteConfig.author.bilibili}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
-                      title="哔哩哔哩 · 真纪Makiovo 的个人空间"
-                      className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/35 bg-[#fb7299]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#fb7299] transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#fb7299]/70 hover:bg-[#fb7299]/18 hover:shadow-[0_4px_14px_-4px_rgba(251,114,153,0.45)] active:scale-[0.97] dark:border-pink-400/35 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
-                    >
-                      <BilibiliTvIcon className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/bili:scale-110" />
-                      <span>Bilibili · 真纪Makiovo</span>
-                    </a>
-                  </div>
-                  <p className="mt-1.5 text-xs font-semibold text-sky-600 dark:text-sky-300">
-                    {settings.authorRole}
-                  </p>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-[var(--fg-muted)]">
-                    <MapPin className="h-3 w-3" />
-                    {settings.authorLocation}
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-4 text-pretty text-sm leading-relaxed text-[var(--fg-secondary)]">
-                {settings.authorBio}
-              </p>
-
-              {/* Editorial Hairline Stats Ledger (removes nested box clutter) */}
-              <div className="mt-5 grid grid-cols-4 divide-x divide-sky-900/10 border-t border-sky-900/10 pt-4 dark:divide-sky-200/12 dark:border-sky-200/12">
-                {[
-                  { label: "文章", value: stats.postCount, href: "/posts" },
-                  { label: "瞬间", value: stats.momentCount, href: "/moments" },
-                  { label: "ACG", value: stats.acgCount, href: "/acg" },
-                  {
-                    label: "千字",
-                    value: (stats.totalWords / 1000).toFixed(1),
-                    href: "/archive",
-                  },
-                ].map((s) => (
-                  <Link
-                    key={s.label}
-                    href={s.href}
-                    className="group py-0.5 text-center transition duration-200 hover:text-sky-600 dark:hover:text-sky-300"
-                  >
-                    <div className="font-mono text-lg font-semibold tracking-tight text-sky-700 transition-transform duration-200 group-hover:-translate-y-0.5 dark:text-sky-300">
-                      {s.value}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-[var(--fg-muted)]">
-                      {s.label}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </HolographicCard>
+          <ProfileFlipCard
+            authorName={settings.authorName}
+            authorHandle={settings.authorHandle}
+            authorRole={settings.authorRole}
+            authorLocation={settings.authorLocation}
+            authorBio={settings.authorBio}
+            bilibiliUrl={siteConfig.author.bilibili}
+            stats={stats}
+            gameUids={settings.gameUids}
+          />
 
           {/* Standalone Cute Live Clock Card + Creative Crystal Prism Backdrop Switcher side-by-side */}
           <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px]">
@@ -259,13 +197,19 @@ export default async function HomePage() {
               heading="雪境精选"
               subtitle="卷首特辑"
               action={
-                <Link
-                  href="/posts"
-                  className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
-                >
-                  <span>全部文章</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Link>
+                <div className="flex items-center gap-4">
+                  <BookmarkDrawerButton />
+                  <span aria-hidden="true" className="text-xs opacity-30">
+                    /
+                  </span>
+                  <Link
+                    href="/posts"
+                    className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
+                  >
+                    <span>全部文章</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
               }
             />
             <HolographicCard maxTilt={2.4} className="rounded-3xl">

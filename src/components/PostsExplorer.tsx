@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { PostMeta } from "@/lib/content";
 import { PostCard } from "./PostCard";
+import { BookmarkDrawerButton } from "./BookmarkProvider";
 
 export function PostsExplorer({
   posts,
@@ -329,15 +330,20 @@ export function PostsExplorer({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500" />
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="筛选标题或关键词..."
-              className="w-full rounded-2xl border border-sky-300/40 bg-white/55 py-2 pl-9 pr-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none dark:bg-slate-900/45"
-            />
+          <div className="flex w-full items-center gap-3 sm:w-auto">
+            <div className="relative flex-1 sm:w-60 sm:flex-none">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-500" />
+              <input
+                type="text"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="筛选标题或关键词..."
+                className="w-full rounded-2xl border border-sky-300/40 bg-white/55 py-2 pl-9 pr-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none dark:bg-slate-900/45"
+              />
+            </div>
+            <div className="shrink-0 rounded-2xl border border-sky-300/40 bg-white/55 px-3 py-2 dark:bg-slate-900/45">
+              <BookmarkDrawerButton />
+            </div>
           </div>
         </div>
 

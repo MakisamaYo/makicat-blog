@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, ZoomIn } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookOpen, ZoomIn } from "lucide-react";
 import type { PostMeta } from "@/lib/content";
 import { useImageZoom } from "./ImageZoomProvider";
+import { useBookmarks } from "./BookmarkProvider";
 import { CoverCarousel } from "./CoverCarousel";
 
 export function PostCard({
@@ -15,6 +16,8 @@ export function PostCard({
   featured?: boolean;
 }) {
   const { openZoom } = useImageZoom();
+  const { isBookmarked, toggleBookmark, openPreview } = useBookmarks();
+  const bookmarked = isBookmarked(post.slug);
   const coverList =
     post.covers && post.covers.length > 0 ? post.covers : [post.cover];
   const [activeCover, setActiveCover] = useState(coverList[0]);
@@ -57,20 +60,46 @@ export function PostCard({
           )}
         </div>
 
-        {/* Click-to-zoom lens button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openZoom(activeCover || post.cover, post.title);
-          }}
-          aria-label={`放大查看《${post.title}》封面图`}
-          title="点击缩放查看大图"
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-slate-950/40 text-white/90 opacity-0 shadow-md backdrop-blur-md transition duration-200 group-hover:opacity-100 hover:scale-110 hover:border-sky-300 hover:bg-sky-500/80 focus-visible:opacity-100"
-        >
-          <ZoomIn className="h-3.5 w-3.5" />
-        </button>
+        {/* Top-Right Quiet Controls: Silk Bookmark Ribbon + Zoom Lens */}
+        <div className="absolute right-4 top-4 z-10 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleBookmark(post);
+            }}
+            aria-label={
+              bookmarked
+                ? `移出书签：《${post.title}》`
+                : `夹入书签：《${post.title}》`
+            }
+            title={bookmarked ? "已夹入雪境书签夹（点击取消）" : "夹入雪境书签夹"}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-md backdrop-blur-md transition duration-200 hover:scale-110 ${
+              bookmarked
+                ? "border-sky-200/80 bg-sky-500/85 text-white opacity-100"
+                : "border-white/40 bg-slate-950/40 text-white/90 opacity-0 group-hover:opacity-100 hover:border-sky-300 hover:bg-sky-500/80 focus-visible:opacity-100"
+            }`}
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 ${bookmarked ? "fill-white" : ""}`}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              openZoom(activeCover || post.cover, post.title);
+            }}
+            aria-label={`放大查看《${post.title}》封面图`}
+            title="点击缩放查看大图"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-slate-950/40 text-white/90 opacity-0 shadow-md backdrop-blur-md transition duration-200 group-hover:opacity-100 hover:scale-110 hover:border-sky-300 hover:bg-sky-500/80 focus-visible:opacity-100"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Editorial Monograph Typography Body */}
@@ -131,10 +160,27 @@ export function PostCard({
             ))}
           </div>
 
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-sky-700 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-sky-300">
-            <span>{featured ? "阅读全文" : "阅读"}</span>
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openPreview(post);
+              }}
+              aria-label={`速览《${post.title}》目录与摘要`}
+              title="实体书感目录速览"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-muted)] transition hover:bg-sky-500/12 hover:text-sky-700 dark:hover:text-sky-200"
+            >
+              <BookOpen className="h-3 w-3" />
+              <span>速览</span>
+            </button>
+
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-sky-300">
+              <span>{featured ? "阅读全文" : "阅读"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </span>
+          </div>
         </div>
       </div>
     </Link>

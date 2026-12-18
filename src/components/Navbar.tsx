@@ -673,7 +673,7 @@ export function Navbar() {
                 className="group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/40 bg-white/50 px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] shadow-sm transition hover:border-sky-400/80 hover:bg-white/75 hover:text-[var(--fg-primary)] dark:bg-slate-900/45 dark:hover:bg-slate-900/75"
               >
                 <Search className="h-3.5 w-3.5 shrink-0 text-sky-500 transition-transform duration-300 group-hover:scale-110" />
-                <span className="hidden whitespace-nowrap sm:inline">任意门</span>
+                <span className="hidden whitespace-nowrap sm:inline">搜索</span>
                 <kbd className="hidden rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-300 sm:inline">
                   ⌘K
                 </kbd>

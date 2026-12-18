@@ -7,6 +7,7 @@ import {
 } from "@/lib/site-settings";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { BackgroundProvider } from "@/components/BackgroundProvider";
+import { BookmarkProvider } from "@/components/BookmarkProvider";
 import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import { Navbar } from "@/components/Navbar";
@@ -90,24 +91,26 @@ export default async function RootLayout({
         </a>
         <ThemeProvider>
           <BackgroundProvider initialBackgrounds={initialBackgrounds}>
-            <ImageZoomProvider>
-              <EntranceSplash />
-              <AmbientBackdrop />
-              <SnowfallCanvas />
-              <ClickSparkleLayer />
-              <Navbar />
-              <main
-                id="main-content"
-                className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
-              >
-                <PageTransition>{children}</PageTransition>
-              </main>
-              <Footer />
-              <MakiMascot />
-              <BackToTopButton />
-              <GlobalLyricsBar />
-              <BgmPlayer />
-            </ImageZoomProvider>
+            <BookmarkProvider>
+              <ImageZoomProvider>
+                <EntranceSplash />
+                <AmbientBackdrop />
+                <SnowfallCanvas />
+                <ClickSparkleLayer />
+                <Navbar />
+                <main
+                  id="main-content"
+                  className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
+                >
+                  <PageTransition>{children}</PageTransition>
+                </main>
+                <Footer />
+                <MakiMascot />
+                <BackToTopButton />
+                <GlobalLyricsBar />
+                <BgmPlayer />
+              </ImageZoomProvider>
+            </BookmarkProvider>
           </BackgroundProvider>
         </ThemeProvider>
       </body>

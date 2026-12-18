@@ -19,6 +19,7 @@ import { TableOfContents } from "@/components/TableOfContents";
 import { CrystalLikeButton } from "@/components/CrystalLikeButton";
 import { PostViewBadge } from "@/components/PostViewBadge";
 import { FishTreatButton } from "@/components/FishTreatButton";
+import { PostBookmarkButton } from "@/components/BookmarkProvider";
 import { GiscusComments } from "@/components/GiscusComments";
 import { CoverCarousel } from "@/components/CoverCarousel";
 
@@ -144,6 +145,7 @@ export default async function PostDetailPage({
                   <span>如果这篇冬日记录带给你一点共鸣，欢迎留下一片冰晶</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <PostBookmarkButton post={post} />
                   <FishTreatButton slug={post.slug} />
                   <CrystalLikeButton itemKey={`post:${post.slug}`} />
                 </div>
