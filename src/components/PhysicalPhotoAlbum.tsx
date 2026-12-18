@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
-  Camera,
   ChevronLeft,
   ChevronRight,
-  MapPin,
   Palette,
   Sparkles,
   Star,
@@ -200,7 +198,7 @@ function AlbumPageView({
           className="pointer-events-none absolute bottom-1 right-1 z-20 h-3 w-3 border-b-2 border-r-2 border-sky-400/75"
         />
 
-        <div className="relative h-full min-h-[210px] w-full overflow-hidden rounded-lg bg-sky-100/40 sm:min-h-[250px] dark:bg-slate-800/60">
+        <div className="relative h-full min-h-[260px] w-full overflow-hidden rounded-lg bg-sky-100/40 sm:min-h-[330px] dark:bg-slate-800/60">
           {isVideoUrl(photo.url) ? (
             <video
               src={photo.url}
@@ -236,35 +234,14 @@ function AlbumPageView({
         </div>
       </button>
 
-      {/* Archival Plate Caption Footer */}
-      <div className="space-y-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <h4 className="truncate text-sm font-bold text-[var(--fg-primary)] sm:text-base">
-            {photo.title}
-          </h4>
-          <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
-            {photo.date.replace(/-/g, ".")}
-          </span>
-        </div>
-        {photo.caption && (
-          <p className="line-clamp-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
-            {photo.caption}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-0.5 text-[10px] text-[var(--fg-muted)]">
-          {photo.location && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-sky-500" />
-              {photo.location}
-            </span>
-          )}
-          {photo.camera && (
-            <span className="inline-flex items-center gap-1">
-              <Camera className="h-3 w-3 text-cyan-500" />
-              {photo.camera}
-            </span>
-          )}
-        </div>
+      {/* Minimal Single-Line Archival Plate Footer (Pure Photo First) */}
+      <div className="flex items-baseline justify-between gap-2 pt-0.5">
+        <h4 className="truncate text-sm font-bold text-[var(--fg-primary)]">
+          {photo.title}
+        </h4>
+        <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
+          {photo.date.replace(/-/g, ".")}
+        </span>
       </div>
     </div>
   );

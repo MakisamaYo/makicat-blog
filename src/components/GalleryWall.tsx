@@ -255,41 +255,22 @@ function GalleryMuseumFrame({
             </span>
           </div>
 
-          {/* Minimalist Recessed Museum Wall Plaque Underneath the Artwork */}
-          <div className="mt-3.5 px-0.5">
-            <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--fg-muted)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="font-bold tracking-[0.16em] text-sky-700/80 dark:text-cyan-300/80">
-                  NO.{String(catalogNum).padStart(2, "0")}
-                </span>
-                {photo.featured && (
-                  <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
-                )}
+          {/* Ultra-Minimal Single-Line Museum Label (Pure Photo First, Zero Description Clutter) */}
+          <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.14em] text-sky-700/80 dark:text-cyan-300/80">
+                {String(catalogNum).padStart(2, "0")}
               </span>
-              <span>{photo.date.replace(/-/g, ".")}</span>
+              <h4 className="truncate text-xs font-semibold tracking-tight text-[var(--fg-primary)] transition-colors group-hover:text-sky-600 sm:text-sm dark:group-hover:text-sky-300">
+                {photo.title}
+              </h4>
+              {photo.featured && (
+                <Star className="h-2.5 w-2.5 shrink-0 fill-amber-400 text-amber-400" />
+              )}
             </div>
-
-            <h4 className="mt-1 truncate text-sm font-bold tracking-tight text-[var(--fg-primary)] transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-300">
-              {photo.title}
-            </h4>
-
-            {photo.caption && (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
-                {photo.caption}
-              </p>
-            )}
-
-            <div className="mt-2.5 flex items-center justify-between border-t border-sky-900/8 pt-2 text-[10px] text-[var(--fg-muted)] dark:border-sky-200/10">
-              <span className="inline-flex items-center gap-1 truncate">
-                <MapPin className="h-3 w-3 shrink-0 text-sky-500/85" />
-                <span className="truncate">
-                  {photo.location || "雪境观测站"}
-                </span>
-              </span>
-              <span className="shrink-0 font-mono opacity-80">
-                {photo.camera || getFormatBadge(photo.url)}
-              </span>
-            </div>
+            <span className="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">
+              {photo.date.replace(/-/g, ".")}
+            </span>
           </div>
         </button>
       </div>
