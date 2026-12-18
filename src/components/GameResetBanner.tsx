@@ -34,6 +34,9 @@ function getNextWeeklyReset(now: Date): Date {
   return next;
 }
 
+/**
+ * Slim Single-Row Game Server Reset Telemetry Bar (zero nested box clutter)
+ */
 export function GameResetBanner() {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -54,52 +57,57 @@ export function GameResetBanner() {
     : "--:--:--";
 
   return (
-    <section className="ice-glass rounded-[1.75rem] px-5 py-4 sm:px-6">
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
-            <Gamepad2 className="h-4 w-4" />
+    <section
+      aria-label="游戏服务器刷新倒计时"
+      className="ice-glass-whisper flex flex-col gap-3 rounded-2xl px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-600 dark:text-sky-300">
+          <Gamepad2 className="h-3.5 w-3.5" />
+        </span>
+        <p className="text-xs font-medium text-[var(--fg-secondary)]">
+          <span className="font-mono font-semibold tracking-wider text-sky-700 dark:text-sky-300">
+            CN 04:00
           </span>
-          <div>
-            <div className="font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/85 dark:text-sky-300/85">
-              SERVER RESET TELEMETRY · CN 04:00
-            </div>
-            <p className="text-xs font-semibold text-[var(--fg-secondary)]">
-              原神 · 星穹铁道 · 绝区零 · 鸣潮 日常与周本刷新倒计时
-            </p>
-          </div>
+          <span aria-hidden="true" className="mx-2 opacity-35">
+            /
+          </span>
+          <span>原神 · 星铁 · 绝区零 · 鸣潮 日常与周本刷新</span>
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-sky-900/10 pt-2.5 text-xs lg:border-t-0 lg:pt-0 dark:border-sky-200/12">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="h-3 w-3 text-sky-500" />
+          <span className="text-[var(--fg-muted)]">日常</span>
+          <span className="font-mono text-sm font-semibold tracking-tight text-[var(--fg-primary)]">
+            {dailyLeft}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-900/10 bg-white/55 px-3.5 py-2 dark:border-sky-200/15 dark:bg-slate-900/45">
-            <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[var(--fg-muted)]">
-              <RefreshCw className="h-2.5 w-2.5 text-sky-500" />
-              <span>DAILY RESET // 每日 04:00</span>
-            </div>
-            <div className="mt-0.5 font-mono text-base font-black tracking-tight text-slate-900 dark:text-sky-100">
-              {dailyLeft}
-            </div>
-          </div>
+        <span
+          aria-hidden="true"
+          className="hidden h-3.5 w-px bg-sky-900/12 sm:inline-block dark:bg-sky-200/15"
+        />
 
-          <div className="rounded-xl border border-slate-900/10 bg-white/55 px-3.5 py-2 dark:border-sky-200/15 dark:bg-slate-900/45">
-            <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[var(--fg-muted)]">
-              <RefreshCw className="h-2.5 w-2.5 text-pink-500" />
-              <span>WEEKLY RESET // 周一 04:00</span>
-            </div>
-            <div className="mt-0.5 font-mono text-base font-black tracking-tight text-slate-900 dark:text-pink-200">
-              {weeklyLeft}
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+          <RefreshCw className="h-3 w-3 text-pink-400" />
+          <span className="text-[var(--fg-muted)]">周本</span>
+          <span className="font-mono text-sm font-semibold tracking-tight text-[var(--fg-primary)]">
+            {weeklyLeft}
+          </span>
+        </div>
 
-          <div className="rounded-xl border border-slate-900/10 bg-white/55 px-3.5 py-2 dark:border-sky-200/15 dark:bg-slate-900/45">
-            <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-[var(--fg-muted)]">
-              <Clock className="h-2.5 w-2.5 text-indigo-500" />
-              <span>LOCAL TIME // 当前时间</span>
-            </div>
-            <div className="mt-0.5 font-mono text-base font-black tracking-tight text-sky-700 dark:text-sky-300">
-              {clockStr}
-            </div>
-          </div>
+        <span
+          aria-hidden="true"
+          className="hidden h-3.5 w-px bg-sky-900/12 sm:inline-block dark:bg-sky-200/15"
+        />
+
+        <div className="flex items-center gap-2">
+          <Clock className="h-3 w-3 text-indigo-400" />
+          <span className="font-mono text-sm font-semibold tracking-tight text-sky-700 dark:text-sky-300">
+            {clockStr}
+          </span>
         </div>
       </div>
     </section>

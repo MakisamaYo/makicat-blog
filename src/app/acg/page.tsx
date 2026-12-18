@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getAllAcgItemsAsync } from "@/lib/content";
 import { AcgShowcase } from "@/components/AcgShowcase";
 import { EditorialPageHeader } from "@/components/EditorialPageHeader";
-import { GameResetBanner } from "@/components/GameResetBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +31,6 @@ export default async function AcgPage() {
           },
         ]}
       />
-
-      <GameResetBanner />
 
       <AcgShowcase items={items} />
     </div>
