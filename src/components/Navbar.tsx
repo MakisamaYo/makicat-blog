@@ -35,7 +35,7 @@ const PRIMARY_ITEMS = [
   { key: "moments", href: "/moments", label: "碎碎念", code: "03", icon: Sparkles },
   { key: "gallery", href: "/gallery", label: "相册", code: "04", icon: Camera },
   { key: "music", href: "/music", label: "音乐", code: "05", icon: Music2 },
-  { key: "acg", href: "/acg", label: "二次元", code: "06", icon: Tv },
+  { key: "acg", href: "/acg", label: "番剧和游戏", code: "06", icon: Tv },
   { key: "about", href: "/about", label: "关于我", code: "07", icon: User },
 ] as const;
 
@@ -87,7 +87,7 @@ function getRouteTelemetry(pathname: string): { code: string; label: string } {
   if (pathname.startsWith("/moments")) return { code: "CH.03", label: "生活碎片" };
   if (pathname.startsWith("/gallery")) return { code: "CH.04", label: "视觉画廊" };
   if (pathname.startsWith("/music")) return { code: "CH.05", label: "黑胶音屋" };
-  if (pathname.startsWith("/acg")) return { code: "CH.06", label: "二次元阁" };
+  if (pathname.startsWith("/acg")) return { code: "CH.06", label: "番剧和游戏" };
   if (pathname.startsWith("/about")) return { code: "CH.07", label: "关于我" };
   if (pathname.startsWith("/friends")) return { code: "CH.08", label: "雪境站台" };
   if (pathname.startsWith("/archive")) return { code: "CH.09", label: "时光归档" };
