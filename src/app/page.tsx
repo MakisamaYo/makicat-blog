@@ -31,6 +31,7 @@ import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
+import { SnowPawTrailZone } from "@/components/SnowPawTrailZone";
 import { CinemaReveal } from "@/components/CinemaReveal";
 import { ScrollTaglineReveal } from "@/components/ScrollTaglineReveal";
 
@@ -243,6 +244,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}
+      <SnowPawTrailZone />
 
       {/* Featured Pinned Post with 3D Holo Sheen */}
       {featuredPost && (
