@@ -367,24 +367,14 @@ export function Navbar() {
               {/* Top crystal specular hairline */}
               <div className="absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-sky-200/40" />
 
-              {/* Subtle Concept PV architectural corner ticks */}
-              <span className="absolute left-2 top-2 h-1.5 w-1.5 border-l border-t border-sky-500/40 dark:border-sky-300/35" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 border-r border-t border-sky-500/40 dark:border-sky-300/35" />
-              <span className="absolute bottom-2 left-2 h-1.5 w-1.5 border-b border-l border-sky-500/30 dark:border-sky-300/25" />
-              <span className="absolute bottom-2 right-2 h-1.5 w-1.5 border-b border-r border-sky-500/30 dark:border-sky-300/25" />
-
-              {/* 2px Luminous Ice-Prism Scroll Progress Beam (GPU transform, zero React rerenders) */}
-              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-sky-500/8 dark:bg-sky-300/8">
+              {/* 1.5px Calm Glacier Scroll Progress Line (GPU transform, zero React rerenders) */}
+              <div className="absolute inset-x-0 bottom-0 h-[1.5px] bg-sky-500/8 dark:bg-sky-300/8">
                 <div
                   ref={progressBarRef}
-                  className="relative h-full w-full origin-left bg-gradient-to-r from-sky-400 via-cyan-400 to-pink-400 will-change-transform"
+                  className="h-full w-full origin-left bg-sky-600/65 will-change-transform dark:bg-sky-300/70"
                   style={{ transform: "scaleX(0)" }}
                 >
-                  <span
-                    ref={progressTipRef}
-                    style={{ opacity: 0 }}
-                    className="absolute right-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-white shadow-[0_0_8px_2px_rgba(56,189,248,0.95)] transition-opacity duration-200"
-                  />
+                  <span ref={progressTipRef} style={{ opacity: 0 }} className="hidden" />
                 </div>
               </div>
             </div>
@@ -395,15 +385,11 @@ export function Navbar() {
                 href="/"
                 className="group flex shrink-0 items-center gap-2.5 rounded-xl px-1 py-1 transition"
               >
-                <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 text-white shadow-md shadow-sky-400/35 transition-transform duration-300 group-hover:scale-105">
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-[2px] rounded-[9px] border border-white/45"
-                  />
+                <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-[#11395c] text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dark:border dark:border-sky-300/35 dark:bg-sky-400/20 dark:text-sky-200">
                   <Snowflake className="h-4 w-4 transition-transform duration-700 group-hover:rotate-180" />
                 </span>
                 <div className="flex h-8 flex-col justify-between py-[1px]">
-                  <span className="inline-flex items-baseline gap-0.5 bg-gradient-to-r from-slate-900 via-sky-700 to-indigo-600 bg-clip-text text-[15px] font-extrabold leading-none tracking-tight text-transparent dark:from-white dark:via-sky-200 dark:to-cyan-300">
+                  <span className="inline-flex items-baseline gap-0.5 text-[15px] font-semibold leading-none tracking-tight text-slate-900 dark:text-white">
                     <span>Maki Cat</span>
                     {/* Waaark wrk.-inspired bouncing crystal liquid droplets on wave/route transition */}
                     <span
@@ -412,13 +398,13 @@ export function Navbar() {
                       className="inline-flex items-end gap-[2px] pl-0.5"
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full bg-sky-400 ${
+                        className={`h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-300 ${
                           dropletTick > 0 ? "fluid-brand-drop" : ""
                         }`}
                         style={{ animationDelay: "0ms" }}
                       />
                       <span
-                        className={`h-1 w-1 rounded-full bg-cyan-300 ${
+                        className={`h-1 w-1 rounded-full bg-sky-300 dark:bg-cyan-300 ${
                           dropletTick > 0 ? "fluid-brand-drop" : ""
                         }`}
                         style={{ animationDelay: "90ms" }}
@@ -426,7 +412,7 @@ export function Navbar() {
                     </span>
                   </span>
                   <span
-                    className="block w-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 bg-clip-text text-[10px] font-semibold leading-none text-transparent dark:from-sky-300 dark:via-cyan-300 dark:to-indigo-300"
+                    className="block w-full text-[10px] font-medium leading-none text-sky-700/85 dark:text-sky-300/85"
                     style={{ textAlign: "justify", textAlignLast: "justify" }}
                   >
                     の 小 破 站
@@ -434,54 +420,39 @@ export function Navbar() {
                 </div>
               </Link>
 
-              {/* Hairline separator */}
-              <span
-                aria-hidden="true"
-                className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/40 to-transparent xl:block"
-              />
-
-              {/* Live Dynamic Telemetry Pill (Strict compact w-[72px] at all xl/2xl widths so max-w-6xl never overflows!) */}
-              {bgmState.playing ? (
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
-                  title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
-                  aria-label="暂停当前背景音乐"
-                  className="group hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
-                >
-                  <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
-                    <span
-                      className="nav-eq-bar h-3 w-[2px] rounded-full bg-sky-500 dark:bg-cyan-300"
-                      style={{ animationDelay: "0ms" }}
-                    />
-                    <span
-                      className="nav-eq-bar h-3 w-[2px] rounded-full bg-cyan-400 dark:bg-sky-300"
-                      style={{ animationDelay: "180ms" }}
-                    />
-                    <span
-                      className="nav-eq-bar h-3 w-[2px] rounded-full bg-pink-400 dark:bg-pink-300"
-                      style={{ animationDelay: "360ms" }}
-                    />
-                  </span>
-                  <span className="font-mono text-[10px] font-bold tracking-wider">
-                    BGM
-                  </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                  title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
-                  className="hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex"
-                >
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-65" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-cyan-300" />
-                  </span>
-                  <span className="font-mono text-[10px] font-bold tracking-wider text-sky-600 dark:text-cyan-300">
-                    {telemetry.code}
-                  </span>
-                </button>
+              {/* Hairline separator & Live BGM Dynamic Pill (shown only while playing) */}
+              {bgmState.playing && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-5 w-[1px] bg-slate-900/12 dark:bg-sky-200/20 xl:block"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
+                    title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
+                    aria-label="暂停当前背景音乐"
+                    className="group hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-sky-500/12 px-2 py-1 text-[11px] font-semibold text-sky-800 shadow-sm transition hover:border-sky-500 dark:text-sky-200 xl:inline-flex"
+                  >
+                    <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
+                      <span
+                        className="nav-eq-bar h-3 w-[2px] rounded-full bg-sky-600 dark:bg-cyan-300"
+                        style={{ animationDelay: "0ms" }}
+                      />
+                      <span
+                        className="nav-eq-bar h-3 w-[2px] rounded-full bg-sky-400 dark:bg-sky-300"
+                        style={{ animationDelay: "180ms" }}
+                      />
+                      <span
+                        className="nav-eq-bar h-3 w-[2px] rounded-full bg-pink-400 dark:bg-pink-300"
+                        style={{ animationDelay: "360ms" }}
+                      />
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold tracking-wider">
+                      BGM
+                    </span>
+                  </button>
+                </>
               )}
             </div>
 

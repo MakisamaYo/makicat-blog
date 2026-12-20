@@ -112,8 +112,8 @@ export function FortuneCard() {
       <div className="mb-3.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-sky-500" />
-          <h3 className="text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
-            冰雪御神签 · OMIKUJI
+          <h3 className="text-xs font-semibold tracking-[0.08em] text-[var(--fg-primary)]">
+            今日雪签
           </h3>
         </div>
         {slip && (
@@ -138,7 +138,7 @@ export function FortuneCard() {
             shaking ? "animate-mascot-wiggle" : ""
           }`}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/90 to-indigo-500/90 text-white shadow-md shadow-sky-400/25 transition duration-300 group-hover:scale-105">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-600/90 text-white shadow-sm transition duration-300 group-hover:scale-105 dark:bg-sky-400/85 dark:text-slate-950">
             <Snowflake className="h-5 w-5 animate-spin-slow" />
           </span>
           <div className="min-w-0">
@@ -158,7 +158,7 @@ export function FortuneCard() {
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="ice-text-gradient text-2xl font-extrabold tracking-tight">
+              <span className="ice-text-gradient text-2xl font-semibold tracking-tight">
                 {slip.grade}
               </span>
               <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-secondary)]">
@@ -195,9 +195,9 @@ export function FortuneCard() {
             </p>
           </div>
 
-          <blockquote className="pl-2.5 text-[11px] italic leading-relaxed text-[var(--fg-secondary)] border-l-2 border-sky-400/70">
+          <blockquote className="border-l-2 border-sky-400/70 pl-2.5 text-[11px] leading-relaxed text-[var(--fg-secondary)]">
             “{slip.quote}”
-            <span className="mt-1 block text-right not-italic text-[10px] text-[var(--fg-muted)]">
+            <span className="mt-1 block text-right text-[10px] text-[var(--fg-muted)]">
               —— {slip.work}
             </span>
           </blockquote>

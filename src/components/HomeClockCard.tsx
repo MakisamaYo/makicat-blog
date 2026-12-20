@@ -11,11 +11,11 @@ function pad2(n: number) {
 }
 
 function getTimeGreeting(hour: number) {
-  if (hour >= 5 && hour < 11) return { text: "早安初雪 ☀️", tip: "新的一天也要元气满满哦" };
-  if (hour >= 11 && hour < 14) return { text: "午间小憩 🍱", tip: "记得好好吃饭与休息呀" };
-  if (hour >= 14 && hour < 18) return { text: "午后热可可 ☕", tip: "听着雪声摸鱼最治愈啦" };
-  if (hour >= 18 && hour < 22) return { text: "蓝调晚霞 🌙", tip: "夜晚的冰晶小破站最温柔" };
-  return { text: "星夜猫猫 ✦", tip: "夜深啦，别忘记早点休息哦" };
+  if (hour >= 5 && hour < 11) return { text: "早安初雪", tip: "新的一天也要元气满满哦" };
+  if (hour >= 11 && hour < 14) return { text: "午间小憩", tip: "记得好好吃饭与休息呀" };
+  if (hour >= 14 && hour < 18) return { text: "午后热可可", tip: "听着雪声摸鱼最治愈啦" };
+  if (hour >= 18 && hour < 22) return { text: "蓝调晚霞", tip: "夜晚的冰晶小破站最温柔" };
+  return { text: "星夜猫猫", tip: "夜深啦，别忘记早点休息哦" };
 }
 
 interface ClockSnapshot {
@@ -57,52 +57,42 @@ export function HomeClockCard() {
 
   return (
     <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl px-4 py-4 sm:px-5 sm:py-4">
-      {/* Pastel ice-to-sakura top ribbon */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-8 -right-8 h-28 w-28 rounded-full bg-pink-400/18 blur-2xl"
-      />
-
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--fg-primary)]">
-          <Clock3 className="h-3.5 w-3.5 text-sky-500" />
-          <span>🌸 雪境时光</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-primary)]">
+          <Clock3 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+          <span>雪境时光</span>
         </span>
-        <span className="ice-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-200">
-          <Sparkles className="h-2.5 w-2.5 text-pink-400" />
+        <span className="ice-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-200">
+          <Sparkles className="h-2.5 w-2.5 text-sky-500 dark:text-sky-300" />
           <span>{snap ? snap.greeting : "同步中..."}</span>
         </span>
       </div>
 
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <div className="ice-text-gradient font-mono text-[26px] font-bold leading-none tracking-wider xl:text-[28px]">
+        <div className="ice-text-gradient font-mono text-[26px] font-semibold leading-none tracking-wider xl:text-[28px]">
           {snap ? snap.timeStr : "--:--:--"}
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-bold text-[var(--fg-primary)]">
+          <p className="text-[11px] font-semibold text-[var(--fg-primary)]">
             {snap ? `${snap.dateStr} · ${snap.weekday}` : "加载雪境日历..."}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
-            {snap ? snap.tip : "🐾 Maki Cat 正在对表"}
+            {snap ? snap.tip : "对表中..."}
           </p>
         </div>
       </div>
 
-      {/* Cute Day Progress Bar + Focus Studio Quick Entry */}
+      {/* Day Progress Bar + Focus Studio Quick Entry */}
       <div className="mt-2.5">
-        <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[var(--fg-muted)]">
-          <span>✨ 今日进度</span>
+        <div className="mb-1 flex items-center justify-between text-[10px] font-medium text-[var(--fg-muted)]">
+          <span>今日进度</span>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sky-600 dark:text-sky-300">
-              {snap ? `${snap.dayProgress.toFixed(1)}% ♡` : "--%"}
+            <span className="font-mono text-sky-700 dark:text-sky-300">
+              {snap ? `${snap.dayProgress.toFixed(1)}%` : "--%"}
             </span>
             <Link
               href="/focus"
-              className="inline-flex items-center gap-0.5 rounded-full border border-sky-300/45 bg-white/60 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/50 dark:text-sky-200"
+              className="inline-flex items-center gap-0.5 rounded-full border border-sky-300/45 bg-white/60 px-2 py-0.5 text-[10px] font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/50 dark:text-sky-200"
             >
               <span>自习室</span>
               <ArrowUpRight className="h-2.5 w-2.5" />
@@ -111,7 +101,7 @@ export function HomeClockCard() {
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-200/45 dark:bg-slate-800/80">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300 transition-all duration-700"
+            className="h-full rounded-full bg-sky-600/80 transition-all duration-700 dark:bg-sky-300/85"
             style={{ width: `${snap ? snap.dayProgress : 0}%` }}
           />
         </div>

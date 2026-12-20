@@ -199,26 +199,26 @@ export function AmbientBackdrop() {
       pearl: makeBokehSprite("240, 249, 255"),
     };
 
-    // Shared floating depth-of-field bokeh
-    const motes: BokehMote[] = Array.from({ length: 18 }, (_, i) => ({
+    // Shared floating depth-of-field bokeh (quiet count so UHD wallpapers breathe)
+    const motes: BokehMote[] = Array.from({ length: 12 }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 4 + Math.random() * 15,
-      vx: (Math.random() - 0.5) * 0.2,
-      vy: -(0.16 + Math.random() * 0.34),
-      depth: 0.45 + Math.random() * 0.9,
+      r: 4 + Math.random() * 14,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: -(0.14 + Math.random() * 0.28),
+      depth: 0.45 + Math.random() * 0.8,
       phase: Math.random() * Math.PI * 2,
       tint: i % 4 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "pearl",
     }));
 
-    // Floating crystalline prism diamonds (clear, eye-catching anime sparkle)
-    const diamonds: PrismDiamond[] = Array.from({ length: 14 }, (_, i) => ({
+    // Subtle floating crystalline prism diamonds
+    const diamonds: PrismDiamond[] = Array.from({ length: 6 }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: 5 + Math.random() * 9,
-      vy: -(0.18 + Math.random() * 0.28),
+      size: 4 + Math.random() * 7,
+      vy: -(0.15 + Math.random() * 0.22),
       phase: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.9,
+      spin: (Math.random() - 0.5) * 0.7,
       tint: i % 3 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "white",
     }));
 
@@ -258,8 +258,6 @@ export function AmbientBackdrop() {
     let targetMy = 0;
     let currMx = 0;
     let currMy = 0;
-    let lastPointerX = -999;
-    let lastPointerY = -999;
 
     const spawnRipple = (
       x: number,
@@ -275,37 +273,10 @@ export function AmbientBackdrop() {
     const onMouseMove = (e: MouseEvent) => {
       targetMx = (e.clientX / Math.max(width, 1) - 0.5) * 2;
       targetMy = (e.clientY / Math.max(height, 1) - 0.5) * 2;
-
-      const dist = Math.hypot(e.clientX - lastPointerX, e.clientY - lastPointerY);
-      if (dist > 34) {
-        lastPointerX = e.clientX;
-        lastPointerY = e.clientY;
-        spawnRipple(
-          e.clientX,
-          e.clientY,
-          44 + Math.random() * 28,
-          Math.random() > 0.7 ? "sakura" : "ice",
-          1.45
-        );
-        for (let k = 0; k < 2; k++) {
-          if (cursorSparks.length > 36) cursorSparks.shift();
-          cursorSparks.push({
-            x: e.clientX + (Math.random() - 0.5) * 14,
-            y: e.clientY + (Math.random() - 0.5) * 14,
-            vx: (Math.random() - 0.5) * 0.9,
-            vy: -(0.35 + Math.random() * 0.85),
-            size: 2.8 + Math.random() * 3.8,
-            life: 0,
-            maxLife: 34 + Math.random() * 20,
-            tint: Math.random() > 0.65 ? "sakura" : "ice",
-          });
-        }
-      }
     };
 
     const onClick = (e: MouseEvent) => {
-      spawnRipple(e.clientX, e.clientY, 105, "ice", 2.0);
-      spawnRipple(e.clientX, e.clientY, 68, "sakura", 1.4);
+      spawnRipple(e.clientX, e.clientY, 88, "ice", 1.6);
     };
 
     const onBackdropRipple = (e: Event) => {
@@ -545,50 +516,6 @@ export function AmbientBackdrop() {
         }
       }
 
-      ctx.restore();
-    };
-
-    /**
-     * Static Creative Layer: Subtle Anime Cinema Viewfinder Brackets at Viewport Corners
-     */
-    const drawAnimeViewfinder = (dark: boolean, pBlend: number) => {
-      const pad = 22;
-      const len = 24;
-      const alpha = (dark ? 0.34 : 0.44) * (1 - pBlend * 0.35);
-      if (alpha <= 0.03) return;
-
-      ctx.save();
-      ctx.strokeStyle = dark
-        ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
-        : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.5;
-      ctx.lineCap = "round";
-
-      // 4 L-shaped corners
-      const corners = [
-        [pad, pad, 1, 1],
-        [width - pad, pad, -1, 1],
-        [pad, height - pad, 1, -1],
-        [width - pad, height - pad, -1, -1],
-      ];
-      for (const [x, y, dx, dy] of corners) {
-        ctx.beginPath();
-        ctx.moveTo(x + dx * len, y);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x, y + dy * len);
-        ctx.stroke();
-      }
-
-      // Tiny poetic status caption at bottom-left corner
-      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = dark
-        ? `rgba(186, 230, 253, ${(alpha * 0.9).toFixed(3)})`
-        : `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`;
-      ctx.fillText(
-        pBlend > 0.35 ? "REC ● ACOUSTIC STAGE · LIVE" : "SNOWFIELD · 2.5D FRAME",
-        pad + 8,
-        height - pad - 8
-      );
       ctx.restore();
     };
 
@@ -918,28 +845,30 @@ export function AmbientBackdrop() {
         }
       }
 
-      // ===== B. SIGNATURE ANIME CELESTIAL ASTROLABES (Static Star-Chart -> Playing 360° Spectrum Halo!) =====
-      const mainR = Math.min(width, height) * 0.21;
-      drawAstrolabe(
-        width * 0.86 - currMx * 24,
-        height * 0.24 - currMy * 16,
-        mainR,
-        t,
-        dark,
-        smoothEnergy,
-        playBlend
-      );
-      drawAstrolabe(
-        width * 0.11 - currMx * 18,
-        height * 0.78 - currMy * 12,
-        mainR * 0.68,
-        -t * 0.85,
-        dark,
-        smoothEnergy,
-        playBlend
-      );
+      // ===== B. ANIME CELESTIAL ASTROLABES (Awaken ONLY during BGM playback!) =====
+      if (playBlend > 0.04) {
+        const mainR = Math.min(width, height) * 0.21;
+        drawAstrolabe(
+          width * 0.86 - currMx * 24,
+          height * 0.24 - currMy * 16,
+          mainR,
+          t,
+          dark,
+          smoothEnergy,
+          playBlend
+        );
+        drawAstrolabe(
+          width * 0.11 - currMx * 18,
+          height * 0.78 - currMy * 12,
+          mainR * 0.68,
+          -t * 0.85,
+          dark,
+          smoothEnergy,
+          playBlend
+        );
+      }
 
-      // ===== C. FLOATING CRYSTALLINE PRISM DIAMONDS (Always clearly visible) =====
+      // ===== C. FLOATING CRYSTALLINE PRISM DIAMONDS (Gentle, unobtrusive sparkle) =====
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       for (const d of diamonds) {
@@ -952,7 +881,7 @@ export function AmbientBackdrop() {
         const px = d.x + Math.sin(t * 0.7 + d.phase) * 14 - currMx * 20;
         const py = d.y - currMy * 14;
         const shimmer = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + d.phase));
-        const alpha = (dark ? 0.45 : 0.55) * shimmer + smoothEnergy * 0.25 * playBlend;
+        const alpha = (dark ? 0.28 : 0.34) * shimmer + smoothEnergy * 0.22 * playBlend;
 
         ctx.save();
         ctx.translate(px, py);
@@ -1101,9 +1030,6 @@ export function AmbientBackdrop() {
       }
       ctx.globalAlpha = 1;
       ctx.restore();
-
-      // ===== G. ANIME VIEWFINDER FRAME BRACKETS =====
-      drawAnimeViewfinder(dark, playBlend);
 
       rafId = window.requestAnimationFrame(render);
     };

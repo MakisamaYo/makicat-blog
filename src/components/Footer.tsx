@@ -8,7 +8,7 @@ export function Footer() {
     <footer className="relative z-10 mx-auto mt-24 max-w-6xl px-4 pb-24 sm:px-6">
       <div className="ice-glass-whisper flex flex-col items-center justify-between gap-5 rounded-3xl px-6 py-6 text-center sm:flex-row sm:px-8 sm:text-left">
         <div className="flex items-center gap-3.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-md shadow-sky-400/25">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#11395c] text-white shadow-sm dark:border dark:border-sky-300/30 dark:bg-sky-400/20 dark:text-sky-200">
             <Snowflake className="h-4 w-4" />
           </span>
           <div className="space-y-0.5">

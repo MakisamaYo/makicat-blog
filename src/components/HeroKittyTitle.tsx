@@ -1,291 +1,41 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
-const REEL_SLIDES = [
-  {
-    jpSuffix: "の小破站",
-    code: "01",
-    cipher: "BLUE HOUR // SNOWFIELD ARCHIVE",
-  },
-  {
-    jpSuffix: "の雪境观测所",
-    code: "02",
-    cipher: "CRYSTAL OPTICS // LIVE TELEMETRY",
-  },
-  {
-    jpSuffix: "の二次元收藏馆",
-    code: "03",
-    cipher: "ANIME CHRONICLE // CURATED GALLERY",
-  },
-  {
-    jpSuffix: "の冬夜黑胶屋",
-    code: "04",
-    cipher: "MIDNIGHT VINYL // ACOUSTIC LOUNGE",
-  },
-];
-
-const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·*";
-
 export function HeroKittyTitle() {
-  const [reelIndex, setReelIndex] = useState(0);
-  const [cipherText, setCipherText] = useState(REEL_SLIDES[0].cipher);
-  const wordmarkRef = useRef<HTMLSpanElement | null>(null);
-  const turbRef = useRef<SVGFETurbulenceElement | null>(null);
-  const dispRef = useRef<SVGFEDisplacementMapElement | null>(null);
-
-  // Advance the 3D spatial cylinder reel smoothly every 3.6 seconds
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setReelIndex((prev) => (prev + 1) % REEL_SLIDES.length);
-    }, 3600);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  // Anime terminal cipher-scramble decode animation synced to each reel change
-  useEffect(() => {
-    const target = REEL_SLIDES[reelIndex].cipher;
-    let frame = 0;
-    const totalFrames = target.length + 10;
-
-    const id = window.setInterval(() => {
-      frame += 1;
-      const revealed = Math.floor((frame / totalFrames) * target.length);
-      let out = "";
-      for (let i = 0; i < target.length; i++) {
-        const ch = target[i];
-        if (ch === " " || ch === "/") {
-          out += ch;
-        } else if (i < revealed) {
-          out += ch;
-        } else {
-          out +=
-            SCRAMBLE_GLYPHS[Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)];
-        }
-      }
-      setCipherText(out);
-      if (frame >= totalFrames) {
-        setCipherText(target);
-        window.clearInterval(id);
-      }
-    }, 26);
-
-    return () => window.clearInterval(id);
-  }, [reelIndex]);
-
-  // Subtle Kyoto-Animation pool-water optical refraction pulse across "Maki Cat"
-  // Optimized: detaches SVG filter during sharp idle phases (0% CPU) and caps pulse updates to ~24fps
-  useEffect(() => {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReduced) return;
-
-    let rafId = 0;
-    let lastTick = 0;
-    let filterActive = false;
-
-    const animateWater = (now: number) => {
-      if (now - lastTick >= 42) {
-        lastTick = now;
-        const wordmark = wordmarkRef.current;
-        if (!document.hidden && wordmark && turbRef.current && dispRef.current) {
-          const t = now * 0.001;
-          const cycle = (t % 6.0) / 6.0;
-          const rippleEnv =
-            cycle > 0.68 ? Math.sin(((cycle - 0.68) / 0.32) * Math.PI) : 0;
-
-          if (rippleEnv > 0.02) {
-            if (!filterActive) {
-              wordmark.style.filter = "url(#maki-water-refract)";
-              filterActive = true;
-            }
-            const scale = rippleEnv * 2.8;
-            const freqX = 0.012 + Math.sin(t * 1.1) * 0.004;
-            const freqY = 0.032 + Math.cos(t * 0.9) * 0.008;
-            turbRef.current.setAttribute(
-              "baseFrequency",
-              `${freqX.toFixed(4)} ${freqY.toFixed(4)}`
-            );
-            dispRef.current.setAttribute("scale", scale.toFixed(2));
-          } else if (filterActive) {
-            wordmark.style.filter = "none";
-            filterActive = false;
-          }
-        }
-      }
-      rafId = window.requestAnimationFrame(animateWater);
-    };
-
-    rafId = window.requestAnimationFrame(animateWater);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
-
-  const activeSlide = REEL_SLIDES[reelIndex];
-
   return (
     <div className="relative mt-5 select-none">
-      {/* Hidden SVG Optical Water-Refraction Shader Definition */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute h-0 w-0 overflow-hidden"
-      >
-        <defs>
-          <filter
-            id="maki-water-refract"
-            x="-8%"
-            y="-15%"
-            width="116%"
-            height="130%"
-          >
-            <feTurbulence
-              ref={turbRef}
-              type="fractalNoise"
-              baseFrequency="0.014 0.035"
-              numOctaves="1"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              ref={dispRef}
-              in="SourceGraphic"
-              in2="noise"
-              scale="0"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Oversized Hollow Wireframe Background Ghost Typography (Anime Movie Poster Layer) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-10 -top-6 -z-10 overflow-hidden opacity-[0.14] dark:opacity-[0.11]"
-      >
-        <div className="hero-ghost-marquee flex whitespace-nowrap font-black uppercase tracking-[0.18em]">
-          <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
-            MAKI CAT // SNOWFIELD ARCHIVE // 2026
-          </span>
-          <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
-            MAKI CAT // SNOWFIELD ARCHIVE // 2026
-          </span>
-        </div>
-      </div>
-
-      {/* Editorial Anime OP Top Micro-Metadata Hairline Bar */}
-      <div className="mb-4 flex items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/90 dark:text-sky-300/90">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
-          <span>SCENE.{activeSlide.code}</span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/45 via-slate-400/20 to-transparent dark:from-sky-300/35"
-        />
-        <span className="hidden font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--fg-muted)] sm:inline">
-          {cipherText}
-        </span>
-      </div>
-
-      {/* Main Magazine / Anime Movie OP Title Lockup + Vertical Japanese Poetry */}
+      {/* Main Japanese Editorial Title Lockup + Vertical Poetry Strip */}
       <div className="flex items-start justify-between gap-4">
         <h1 className="min-w-0 flex-1">
-          {/* Row 1: Refined Airy Wide-Tracked Editorial Lead-in */}
-          <span className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.34em] text-slate-600 sm:text-sm dark:text-sky-200/80">
+          {/* Row 1: Calm Editorial Lead-in */}
+          <span className="flex items-center gap-2.5 text-xs font-medium tracking-[0.26em] text-slate-600 sm:text-sm dark:text-sky-200/80">
             <span
               aria-hidden="true"
-              className="inline-block h-[1px] w-6 bg-slate-500/60 dark:bg-sky-300/60"
+              className="inline-block h-[1px] w-6 bg-slate-500/50 dark:bg-sky-300/50"
             />
             <span>欢迎来到</span>
-            <span className="font-mono text-[11px] tracking-normal text-pink-500/85 dark:text-pink-300/85">
+            <span className="font-mono text-xs tracking-normal text-pink-500/80 dark:text-pink-300/80">
               (=^･ω･^=)
             </span>
           </span>
 
-          {/* Row 2: Sculptural Editorial "Maki Cat" + 3D Spatial Cylinder Reel */}
-          <span className="mt-3 flex max-w-[680px] flex-wrap items-center gap-x-3 gap-y-2">
-            {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
-            <span
-              ref={wordmarkRef}
-              className="font-sans text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white"
-            >
+          {/* Row 2: Crisp Handcrafted Brand Wordmark + Natural Suffix */}
+          <span className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <span className="font-sans text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
               Maki{" "}
-              <span className="text-sky-600 dark:text-sky-300">Cat</span>
+              <span className="text-sky-700 dark:text-sky-300">Cat</span>
             </span>
-
-            {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
-            <span
-              className="relative inline-flex h-11 min-w-[164px] items-center overflow-hidden rounded-xl border border-slate-900/12 bg-white/55 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md sm:h-12 sm:min-w-[216px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
-              style={{ perspective: "760px" }}
-            >
-              {REEL_SLIDES.map((slide, idx) => {
-                const isCurrent = idx === reelIndex;
-                const isPrev =
-                  idx === (reelIndex - 1 + REEL_SLIDES.length) % REEL_SLIDES.length;
-
-                return (
-                  <span
-                    key={slide.code}
-                    aria-hidden={!isCurrent}
-                    style={{
-                      transform: isCurrent
-                        ? "rotateX(0deg) translateY(0px) translateZ(0px)"
-                        : isPrev
-                          ? "rotateX(82deg) translateY(-22px) translateZ(-12px)"
-                          : "rotateX(-82deg) translateY(22px) translateZ(-12px)",
-                      opacity: isCurrent ? 1 : 0,
-                      transformOrigin: "50% 50%",
-                    }}
-                    className="absolute inset-x-3 whitespace-nowrap text-xl font-semibold tracking-tight text-slate-800 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inset-x-4 sm:text-2xl dark:text-sky-50"
-                  >
-                    <span className="mr-0.5 font-normal text-sky-500 dark:text-sky-300">
-                      の
-                    </span>
-                    <span>{slide.jpSuffix.slice(1)}</span>
-                  </span>
-                );
-              })}
-
-              {/* Tiny architectural corner accent inside the 3D reel */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 top-1.5 font-mono text-[8px] font-bold tracking-widest text-slate-400/80 dark:text-sky-300/50"
-              >
-                {activeSlide.code}
-              </span>
-            </span>
-          </span>
-
-          {/* Minimalist 4-Segment Cinema Reel Progress Hairlines */}
-          <span className="mt-3.5 flex items-center gap-2" aria-hidden="true">
-            {REEL_SLIDES.map((slide, idx) => {
-              const active = idx === reelIndex;
-              return (
-                <span
-                  key={slide.code}
-                  className={`h-[2px] rounded-full transition-all duration-500 ${
-                    active
-                      ? "w-10 bg-slate-900 dark:bg-sky-300"
-                      : "w-3 bg-slate-900/18 dark:bg-sky-200/20"
-                  }`}
-                />
-              );
-            })}
-            <span className="ml-1 font-mono text-[10px] tracking-[0.14em] text-[var(--fg-muted)]">
-              {activeSlide.code} / 0{REEL_SLIDES.length}
+            <span className="font-sans text-2xl font-medium tracking-tight text-slate-600 sm:text-3xl dark:text-sky-100/85">
+              の小破站
             </span>
           </span>
         </h1>
 
-        {/* Right Architectural Vertical Japanese Poetry Strip (Kyoto-Animation Poster Soul) */}
+        {/* Right Vertical Japanese Poetry Strip */}
         <div
           aria-hidden="true"
-          className="hidden shrink-0 items-center gap-2 border-l border-slate-900/12 pl-3 pt-0.5 sm:flex dark:border-sky-200/20"
+          className="hidden shrink-0 items-center border-l border-slate-900/12 pl-3 pt-0.5 sm:flex dark:border-sky-200/20"
         >
           <span
             style={{ writingMode: "vertical-rl" }}
-            className="text-[11px] font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
+            className="text-xs font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
           >
             雪の降る、青い時間。
           </span>

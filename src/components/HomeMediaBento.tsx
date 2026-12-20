@@ -75,19 +75,19 @@ export function HomeMediaBento({
         {/* Left (5 cols): Live Crystal Vinyl Direct Lounge Card */}
         {currentTrack && (
           <div className="ice-glass-editorial relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-6 lg:col-span-5">
-            <div className="flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/85 dark:text-sky-300/85">
+            <div className="flex items-center justify-between text-xs font-medium text-sky-800/85 dark:text-sky-200/85">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     playing
                       ? "animate-pulse bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,0.9)]"
-                      : "bg-sky-500"
+                      : "bg-sky-600/80 dark:bg-sky-300"
                   }`}
                 />
-                <span>{playing ? "NOW SPINNING" : "CRYSTAL DISC"}</span>
+                <span>{playing ? "正在播放" : "冬夜歌单"}</span>
               </span>
-              <span className="text-[var(--fg-muted)]">
-                {String(tracks.length).padStart(2, "0")} TRACKS
+              <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                {tracks.length} 首曲目
               </span>
             </div>
 
@@ -104,7 +104,7 @@ export function HomeMediaBento({
               />
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-black tracking-tight text-slate-900 dark:text-white">
+                <p className="truncate text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
                   {currentTrack.title}
                 </p>
                 <p className="mt-0.5 truncate text-xs font-medium text-sky-600 dark:text-sky-300">
@@ -116,7 +116,7 @@ export function HomeMediaBento({
                     onClick={() =>
                       window.dispatchEvent(new Event("yukilog:bgm-toggle"))
                     }
-                    className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                    className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
                   >
                     {playing ? (
                       <Pause className="h-3.5 w-3.5" />
@@ -136,10 +136,10 @@ export function HomeMediaBento({
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-900/10 pt-3 font-mono text-[10px] text-[var(--fg-muted)] dark:border-sky-200/15">
-              <span>LRC BILINGUAL SYNC · CRYSTAL HI-FI</span>
-              <span className="text-sky-600 dark:text-sky-300">
-                ALT+P 快捷键
+            <div className="flex items-center justify-between border-t border-slate-900/10 pt-3 text-[11px] text-[var(--fg-muted)] dark:border-sky-200/15">
+              <span>支持歌词同步 · 快捷键 Alt+P</span>
+              <span className="font-mono text-[10px] text-sky-700 dark:text-sky-300">
+                Alt+P
               </span>
             </div>
           </div>
@@ -148,13 +148,13 @@ export function HomeMediaBento({
         {/* Right (7 cols): Curated 3-Frame Snowfield Gallery Exhibition Strip */}
         {featuredPhotos.length > 0 && (
           <div className="ice-glass-editorial flex flex-col justify-between rounded-[2rem] p-5 sm:p-6 lg:col-span-7">
-            <div className="mb-3.5 flex items-center justify-between font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/85 dark:text-sky-300/85">
+            <div className="mb-3.5 flex items-center justify-between text-xs font-medium text-sky-800/85 dark:text-sky-200/85">
               <span className="inline-flex items-center gap-1.5">
-                <Camera className="h-3.5 w-3.5 text-pink-400" />
-                <span>CURATED GALLERY // EXHIBITION</span>
+                <Camera className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                <span>冰晶画廊</span>
               </span>
-              <span className="text-[var(--fg-muted)]">
-                {String(photos.length).padStart(2, "0")} FRAMES
+              <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                {photos.length} 张摄影
               </span>
             </div>
 
