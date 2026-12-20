@@ -31,37 +31,51 @@ export const metadata: Metadata = {
 const STACK_CARDS = [
   {
     icon: Layers,
+    iconBg: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
     title: "Next.js 15 + React 19 全栈引擎",
     desc: "App Router 服务端直出、动态 OG 分享卡片与预解码就绪门控轮播，兼顾首屏速度与剧场版质感。",
   },
   {
     icon: Sparkles,
+    iconBg: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300",
     title: "Tailwind CSS 4 冰晶设计系统",
     desc: "冰晶水昼 / 极光雪夜双主题、磁吸液态顶栏、星霜魔法阵星尘卡、35mm 光学质感与离屏精灵图飘雪。",
   },
   {
     icon: Database,
+    iconBg: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300",
     title: "独立 Linux 服务器持久化",
     desc: "部署于 makicat.cn 自有服务器（宝塔 + Nginx HTTPS + PM2），文章、碎碎念、相册、歌单与评论直写硬盘。",
   },
   {
     icon: ShieldCheck,
+    iconBg: "bg-violet-500/15 text-violet-600 dark:text-violet-300",
     title: "独立服务端 HttpOnly 后台",
     desc: "管理台前后端彻底分离，采用 HMAC-SHA256 签名 Cookie 鉴权，前台零管理入口暴露，覆盖全站 8 大模块。",
   },
   {
     icon: Cloud,
+    iconBg: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
     title: "120MB 大媒体与流式音频",
     desc: "Nginx 120M 反代、静态资源强缓存与 HTTP 206 断点流式加载，搭配 Web Audio 三段声场 EQ 与双语歌词。",
   },
   {
     icon: Code2,
+    iconBg: "bg-pink-500/15 text-pink-600 dark:text-pink-300",
     title: "剧场版交互与二次元生态",
     desc: "真 3D 数学建模 PV 开场、四表情软萌雪龙娘看板娘、雪境自习室、纪念车票 PNG 生成与 Giscus 真实评论。",
   },
 ];
 
-function resolveSafeLink(url?: string): { href: string; external: boolean } | null {
+const SPEC_ACCENTS = [
+  "border-l-sky-400 dark:border-l-sky-300",
+  "border-l-cyan-400 dark:border-l-cyan-300",
+  "border-l-pink-400 dark:border-l-pink-300",
+];
+
+function resolveSafeLink(
+  url?: string
+): { href: string; external: boolean } | null {
   const trimmed = url?.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith("/")) {
@@ -81,17 +95,26 @@ export default async function AboutPage() {
   const favoriteAnime = allAcg.filter((item) => item.kind === "anime");
   const favoriteGames = allAcg.filter((item) => item.kind === "game");
 
-  const renderFavoriteRow = (
+  const renderFavoriteCard = (
     item: (typeof allAcg)[number],
+    tone: "sky" | "indigo",
     defaultLinkLabel: string
   ) => {
     const safeLink = resolveSafeLink(item.linkUrl);
     const linkLabel = item.linkLabel?.trim() || defaultLinkLabel;
+    const progressPillClass =
+      tone === "indigo"
+        ? "bg-indigo-500/15 text-indigo-700 dark:text-indigo-200"
+        : "bg-sky-500/15 text-sky-700 dark:text-sky-200";
+    const hoverBorderClass =
+      tone === "indigo"
+        ? "hover:border-indigo-400/65"
+        : "hover:border-sky-400/65";
 
     return (
       <div
         key={item.id}
-        className="about-glass-sweep group relative -mx-3 flex gap-4 overflow-hidden rounded-2xl px-3 py-4 transition-colors duration-200 hover:bg-white/40 dark:hover:bg-slate-800/35"
+        className={`about-glass-sweep group relative flex gap-3.5 overflow-hidden rounded-2xl border border-white/65 bg-white/55 p-3.5 shadow-sm transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-white/78 ${hoverBorderClass} dark:border-sky-200/15 dark:bg-slate-900/45 dark:hover:bg-slate-900/68`}
       >
         <CrystalImage
           src={item.cover}
@@ -99,39 +122,48 @@ export default async function AboutPage() {
           thumbWidth={320}
           quality={82}
           zoomable
-          wrapperClassName="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-white/60 shadow-sm dark:border-sky-200/15"
+          wrapperClassName="relative h-[84px] w-[124px] shrink-0 overflow-hidden rounded-xl border border-white/75 shadow-sm dark:border-sky-200/20"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h4 className="truncate text-sm font-bold text-[var(--fg-primary)]">
-                {item.title}
-              </h4>
-              {item.originalTitle && (
-                <p className="truncate text-[11px] text-[var(--fg-muted)]">
-                  {item.originalTitle}
-                </p>
-              )}
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h4 className="truncate text-sm font-bold text-[var(--fg-primary)]">
+                  {item.title}
+                </h4>
+                {item.originalTitle && (
+                  <p className="truncate text-[11px] text-[var(--fg-muted)]">
+                    {item.originalTitle}
+                  </p>
+                )}
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-400/20 px-2 py-0.5 font-mono text-xs font-bold text-amber-600 dark:text-amber-300">
+                <Star className="h-3 w-3 fill-current" />
+                {item.rating.toFixed(1)}
+              </span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold text-amber-600 dark:text-amber-300">
-              <Star className="h-3 w-3 fill-current" />
-              {item.rating.toFixed(1)}
-            </span>
+
+            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
+              {item.comment}
+            </p>
           </div>
 
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
-            {item.comment}
-          </p>
-
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--fg-muted)]">
-              <span className="font-medium text-sky-700/90 dark:text-sky-300/90">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${progressPillClass}`}
+              >
                 {item.progress}
               </span>
               {item.tags.slice(0, 2).map((tag) => (
-                <span key={tag}>#{tag}</span>
+                <span
+                  key={tag}
+                  className="text-[10px] text-[var(--fg-muted)]"
+                >
+                  #{tag}
+                </span>
               ))}
             </div>
 
@@ -141,7 +173,7 @@ export default async function AboutPage() {
                   href={safeLink.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-sky-200"
+                  className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-sky-200"
                 >
                   <span>{linkLabel}</span>
                   <ArrowUpRight className="h-3 w-3" />
@@ -149,7 +181,7 @@ export default async function AboutPage() {
               ) : (
                 <Link
                   href={safeLink.href}
-                  className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-sky-200"
+                  className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-sky-200"
                 >
                   <span>{linkLabel}</span>
                   <ArrowUpRight className="h-3 w-3" />
@@ -162,9 +194,9 @@ export default async function AboutPage() {
   };
 
   return (
-    <div className="space-y-12">
-      {/* Block 1: Tier-1 Editorial Character Dossier Sheet */}
-      <section className="ice-glass-editorial relative overflow-hidden rounded-3xl p-7 sm:p-10">
+    <div className="space-y-10">
+      {/* Block 1: Japanese Anime Official Character Dossier Sheet */}
+      <section className="ice-glass-editorial relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
         {/* Corner Registration Marks + Hollow Wireframe Ghost Watermark */}
         <span
           aria-hidden="true"
@@ -182,7 +214,7 @@ export default async function AboutPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -right-6 -top-3 select-none opacity-[0.1] dark:opacity-[0.08]"
         >
-          <span className="hero-ghost-wireframe block whitespace-nowrap text-[74px] font-bold uppercase leading-none tracking-[0.16em] sm:text-[112px]">
+          <span className="hero-ghost-wireframe block whitespace-nowrap text-[74px] font-black uppercase leading-none tracking-[0.16em] sm:text-[112px]">
             PROFILE // 001
           </span>
         </div>
@@ -203,21 +235,25 @@ export default async function AboutPage() {
         </div>
 
         <div className="relative z-10 flex flex-col items-center gap-8 text-center sm:flex-row sm:items-start sm:text-left">
-          {/* Clean Hairline-Framed Portrait (no double-nested outer card) */}
-          <div className="shrink-0">
-            <CrystalImage
-              src={siteConfig.author.avatar}
-              alt={settings.authorName}
-              thumbWidth={480}
-              quality={84}
-              priority
-              zoomable
-              wrapperClassName="relative h-40 w-40 overflow-hidden rounded-2xl border border-white/80 shadow-lg shadow-sky-900/10 sm:h-44 sm:w-44 dark:border-sky-200/22"
-              className="h-full w-full object-cover"
-            />
-            <div className="mt-2.5 flex items-center justify-between px-0.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-600 dark:text-sky-200/80">
-              <span>ID · {settings.authorHandle.replace(/^@/, "").toUpperCase()}</span>
-              <span className="text-sky-600 dark:text-sky-300">LIVE ●</span>
+          {/* Framed Editorial Character Portrait with Spec Footer */}
+          <div className="relative shrink-0">
+            <div className="rounded-[1.75rem] border border-slate-900/12 bg-white/65 p-2 shadow-xl shadow-sky-900/10 backdrop-blur-md dark:border-sky-200/20 dark:bg-slate-900/65">
+              <CrystalImage
+                src={siteConfig.author.avatar}
+                alt={settings.authorName}
+                thumbWidth={480}
+                quality={84}
+                priority
+                zoomable
+                wrapperClassName="relative h-40 w-40 overflow-hidden rounded-[1.35rem] sm:h-44 sm:w-44"
+                className="h-full w-full object-cover"
+              />
+              <div className="mt-2 flex items-center justify-between px-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-slate-600 dark:text-sky-200/80">
+                <span>
+                  ID · {settings.authorHandle.replace(/^@/, "").toUpperCase()}
+                </span>
+                <span className="text-sky-600 dark:text-sky-300">LIVE ●</span>
+              </div>
             </div>
           </div>
 
@@ -226,9 +262,9 @@ export default async function AboutPage() {
             <p className="font-mono text-[11px] font-semibold tracking-[0.24em] text-slate-500 dark:text-sky-200/70">
               — ABOUT THE CREATOR
             </p>
-            <h1 className="pv-mask-rise mt-1.5 text-3xl font-bold tracking-[-0.03em] text-slate-900 sm:text-4xl dark:text-white">
+            <h1 className="pv-mask-rise mt-1.5 text-3xl font-black tracking-[-0.03em] text-slate-900 sm:text-4xl dark:text-white">
               {settings.authorName}
-              <span className="ml-2.5 text-lg font-normal text-sky-600 sm:text-xl dark:text-sky-300">
+              <span className="ml-2.5 text-lg font-light text-sky-600 sm:text-xl dark:text-sky-300">
                 の小破站站长
               </span>
             </h1>
@@ -236,8 +272,8 @@ export default async function AboutPage() {
               {settings.authorBio}
             </p>
 
-            {/* Hairline-Divided 3-Column Spec Ledger (zero nested boxes) */}
-            <div className="mt-6 grid grid-cols-1 gap-3 border-t border-sky-900/10 pt-4 text-left sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-sky-900/10 dark:border-sky-200/12 dark:sm:divide-sky-200/12">
+            {/* Sleek Left-Accented Frosted Spec Cards */}
+            <div className="mt-5 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
               {[
                 { label: "CLASS / 职业", value: settings.authorRole },
                 { label: "LOC / 坐标", value: settings.authorLocation },
@@ -245,25 +281,21 @@ export default async function AboutPage() {
               ].map((spec, idx) => (
                 <div
                   key={spec.label}
-                  className={
-                    idx === 0
-                      ? "sm:pr-4"
-                      : idx === 1
-                        ? "sm:px-4"
-                        : "sm:pl-4"
-                  }
+                  className={`rounded-xl border border-slate-900/10 border-l-2 bg-white/55 px-3.5 py-2.5 backdrop-blur-sm dark:border-sky-200/15 dark:bg-slate-900/45 ${
+                    SPEC_ACCENTS[idx] || SPEC_ACCENTS[0]
+                  }`}
                 >
-                  <div className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[var(--fg-muted)]">
+                  <div className="font-mono text-[9px] font-bold tracking-[0.16em] text-[var(--fg-muted)]">
                     {spec.label}
                   </div>
-                  <div className="mt-1 truncate text-xs font-bold text-[var(--fg-primary)]">
+                  <div className="mt-0.5 truncate text-xs font-bold text-[var(--fg-primary)]">
                     {spec.value}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 flex flex-wrap justify-center gap-2.5 sm:justify-start">
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5 sm:justify-start">
               <a
                 href={siteConfig.author.bilibili}
                 target="_blank"
@@ -300,11 +332,11 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Block 2: Tier-2 Clean Game UID Plates */}
+      {/* Block 2: Vibrant Collectible Game UID Pass Cards */}
       <GameUidCards uids={settings.gameUids} />
 
-      {/* Block 3: Tier-2 Hairline-Divided Favorite Anime & Games */}
-      <section className="space-y-5">
+      {/* Block 3: Dedicated Favorite Anime & Games Lists */}
+      <section className="space-y-4">
         <CinemaSceneDivider
           cut="CUT 03"
           title="FAVORITE ARCHIVE"
@@ -324,47 +356,51 @@ export default async function AboutPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Favorite Anime Column */}
-          <div className="ice-glass overflow-hidden rounded-3xl p-6">
-            <div className="mb-1 flex items-center justify-between border-b border-sky-900/10 pb-3.5 dark:border-sky-200/12">
-              <h3 className="flex items-center gap-2.5 text-base font-bold text-[var(--fg-primary)]">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
+          <div className="ice-glass rounded-[2rem] p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-sky-300/25 pb-3.5">
+              <h3 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/18 text-sky-600 dark:text-sky-300">
                   <Tv className="h-4 w-4" />
                 </span>
                 <span>我喜欢的动画</span>
               </h3>
-              <span className="font-mono text-xs font-semibold text-[var(--fg-muted)]">
-                {String(favoriteAnime.length).padStart(2, "0")} 部
+              <span className="ice-pill rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-700 dark:text-sky-200">
+                {favoriteAnime.length} 部
               </span>
             </div>
 
-            <div className="divide-y divide-sky-900/10 dark:divide-sky-200/12">
-              {favoriteAnime.map((anime) => renderFavoriteRow(anime, "去追番"))}
+            <div className="space-y-3.5">
+              {favoriteAnime.map((anime) =>
+                renderFavoriteCard(anime, "sky", "去追番")
+              )}
             </div>
           </div>
 
           {/* Favorite Games Column */}
-          <div className="ice-glass overflow-hidden rounded-3xl p-6">
-            <div className="mb-1 flex items-center justify-between border-b border-sky-900/10 pb-3.5 dark:border-sky-200/12">
-              <h3 className="flex items-center gap-2.5 text-base font-bold text-[var(--fg-primary)]">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+          <div className="ice-glass rounded-[2rem] p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-sky-300/25 pb-3.5">
+              <h3 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/18 text-indigo-600 dark:text-indigo-300">
                   <Gamepad2 className="h-4 w-4" />
                 </span>
                 <span>我喜欢的游戏</span>
               </h3>
-              <span className="font-mono text-xs font-semibold text-[var(--fg-muted)]">
-                {String(favoriteGames.length).padStart(2, "0")} 款
+              <span className="ice-pill rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold text-indigo-700 dark:text-indigo-200">
+                {favoriteGames.length} 款
               </span>
             </div>
 
-            <div className="divide-y divide-sky-900/10 dark:divide-sky-200/12">
-              {favoriteGames.map((game) => renderFavoriteRow(game, "游戏官网"))}
+            <div className="space-y-3.5">
+              {favoriteGames.map((game) =>
+                renderFavoriteCard(game, "indigo", "游戏官网")
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Block 4: Tier-3 Unified Light-Mist Hairline Architecture Sheet */}
-      <section className="space-y-5">
+      {/* Block 4: Architecture Matrix (6 Harmonious Individual Glass Cards) */}
+      <section className="space-y-4">
         <CinemaSceneDivider
           cut="CUT 04"
           title="SYSTEM ARCHITECTURE"
@@ -373,33 +409,33 @@ export default async function AboutPage() {
           subtitle="小破站的底层器物与工艺"
         />
 
-        <div className="ice-glass-whisper overflow-hidden rounded-3xl">
-          <div className="-mb-px -mr-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {STACK_CARDS.map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  className="about-glass-sweep group relative overflow-hidden border-b border-r border-sky-900/10 p-6 transition-colors duration-200 hover:bg-white/35 dark:border-sky-200/12 dark:hover:bg-slate-800/30"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 transition-colors duration-200 group-hover:bg-sky-500/18 dark:text-sky-300">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--fg-muted)]">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-sm font-semibold text-[var(--fg-primary)]">
-                    {card.title}
-                  </h3>
-                  <p className="mt-2 text-pretty text-xs leading-relaxed text-[var(--fg-secondary)]">
-                    {card.desc}
-                  </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {STACK_CARDS.map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="ice-glass-interactive about-glass-sweep rounded-3xl p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.iconBg}`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--fg-muted)]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+                <h3 className="mt-3.5 text-sm font-semibold text-[var(--fg-primary)]">
+                  {card.title}
+                </h3>
+                <p className="mt-1.5 text-pretty text-xs leading-relaxed text-[var(--fg-secondary)]">
+                  {card.desc}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>
