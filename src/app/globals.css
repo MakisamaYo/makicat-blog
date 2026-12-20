@@ -1304,7 +1304,49 @@ img[data-zoomable="true"]:hover {
   animation: fluidBrandDrop 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Soft pure-CSS optical hover sweep (no permanent will-change / 3D layer) */
+.about-glass-sweep {
+  position: relative;
+}
+
+.about-glass-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(186, 230, 253, 0.16) 54%,
+    transparent 74%
+  );
+  transform: translateX(-125%);
+  opacity: 0;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+.dark .about-glass-sweep::before {
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(186, 230, 253, 0.12) 48%,
+    rgba(125, 211, 252, 0.08) 54%,
+    transparent 74%
+  );
+}
+
+.about-glass-sweep:hover::before {
+  transform: translateX(125%);
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .about-glass-sweep::before {
+    display: none;
+  }
   .mascot-live-breathe,
   .mascot-music-sway,
   .mascot-fish-nibble,
