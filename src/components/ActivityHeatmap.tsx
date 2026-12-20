@@ -59,9 +59,9 @@ export function ActivityHeatmap({
     <section className="ice-glass-whisper rounded-3xl p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.08em] text-[var(--fg-primary)]">
-            <Flame className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
-            <span>生活足迹</span>
+          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--fg-primary)]">
+            <Flame className="h-3.5 w-3.5 text-sky-500" />
+            <span>生活足迹 · FOOTPRINT</span>
           </h3>
           <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
             近 26 周累计凝结 {totalRecords} 条文章、碎碎念与 ACG 记忆
@@ -71,7 +71,7 @@ export function ActivityHeatmap({
         <div className="min-h-[20px] text-xs font-medium text-sky-700 dark:text-sky-200">
           {hovered ? (
             <span className="ice-pill rounded-full px-2.5 py-0.5 font-mono text-[11px]">
-              {hovered.date} · {hovered.count > 0 ? `${hovered.count} 条记录` : "无记录"}
+              {hovered.date} · {hovered.count > 0 ? `${hovered.count} 条记录 ❄` : "静谧飘雪"}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[10px] text-[var(--fg-muted)]">

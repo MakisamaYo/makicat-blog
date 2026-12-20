@@ -28,6 +28,7 @@ import { HomeClockCard } from "@/components/HomeClockCard";
 import { HomeBackdropPrism } from "@/components/HomeBackdropPrism";
 import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
+import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
 import { SnowPawTrailZone } from "@/components/SnowPawTrailZone";
 import { CinemaReveal } from "@/components/CinemaReveal";
@@ -107,6 +108,7 @@ export default async function HomePage() {
         aria-hidden="true"
         className="cinema-film-grain pointer-events-none fixed inset-0 z-[6]"
       />
+      <HomeCinemaRail />
 
       {/* Anime Ice-Crystal Hero with Tier-1 Optical Quartz Plate */}
       <section
@@ -150,7 +152,7 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-700 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-sky-500/12 active:scale-[0.98] dark:text-sky-200"
               >
                 <Tv className="h-4 w-4" />
-                <span>番剧和游戏</span>
+                <span>二次元角落</span>
               </Link>
             </div>
           </div>
@@ -189,9 +191,9 @@ export default async function HomePage() {
         <CinemaReveal>
           <section id="scene-featured" className="scroll-mt-28 space-y-5">
             <CinemaSceneDivider
-              cut="01"
-              title="FEATURED"
-              meta={`${posts.length} 篇文章`}
+              cut="CUT 02"
+              title="FEATURED REEL"
+              meta="50MM F/1.4 · 00:00:24:00"
               heading="雪境精选"
               subtitle="卷首特辑"
               action={
@@ -221,11 +223,11 @@ export default async function HomePage() {
       <CinemaReveal>
         <div id="scene-polaroid" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
-            cut="02"
-            title="POLAROID"
-            meta={`${polaroids.length} 组瞬间`}
+            cut="CUT 03"
+            title="POLAROID MEMORIES"
+            meta="35MM FILM · 00:00:52:12"
             heading="冬日拍立得"
-            subtitle="一框一碎碎念"
+            subtitle="一框一碎碎念 · 多图缓显切换"
             action={
               <Link
                 href="/moments"
@@ -244,11 +246,11 @@ export default async function HomePage() {
       <CinemaReveal>
         <div id="scene-exhibition" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
-            cut="03"
-            title="SOUND & GALLERY"
-            meta={`${allBgm.length} 首曲目 · ${allGallery.length} 张照片`}
+            cut="CUT 04"
+            title="ACOUSTIC & GALLERY"
+            meta="ANAMORPHIC · 00:01:28:06"
             heading="雪境声画展厅"
-            subtitle="冬夜歌单与相册"
+            subtitle="冬夜歌单与冰晶画廊"
             action={
               <div className="flex items-center gap-4 text-xs font-semibold text-sky-800 dark:text-sky-200">
                 <Link
@@ -282,11 +284,11 @@ export default async function HomePage() {
       <CinemaReveal>
         <div id="scene-journal" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
-            cut="04"
-            title="JOURNAL"
-            meta={`${activity.total} 条记录`}
-            heading="最新文章与日常"
-            subtitle="随笔、碎片与足迹"
+            cut="CUT 05"
+            title="WINTER CHRONICLE"
+            meta="24FPS · 00:02:04:18"
+            heading="最新文章与日常观测"
+            subtitle="随笔、碎片与二次元足迹"
             action={
               <Link
                 href="/archive"
@@ -319,9 +321,9 @@ export default async function HomePage() {
           {/* Moments Preview — Hairline Divided Editorial Feed */}
           <div className="ice-glass-whisper rounded-3xl p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.08em] text-[var(--fg-primary)]">
+              <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
                 <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-                <span>最近碎碎念</span>
+                <span>最近碎碎念 · MOMENTS</span>
               </h3>
               <Link
                 href="/moments"
@@ -356,9 +358,9 @@ export default async function HomePage() {
           {/* ACG Corner Mini Widget — Hairline Divided List */}
           <div className="ice-glass-whisper rounded-3xl p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.08em] text-[var(--fg-primary)]">
+              <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
                 <Tv className="h-3.5 w-3.5 text-indigo-500" />
-                <span>番剧与游戏</span>
+                <span>二次元观测 · ACG</span>
               </h3>
               <Link
                 href="/acg"
@@ -407,9 +409,9 @@ export default async function HomePage() {
 
           {/* Quiet Typographic Tag Index */}
           <div className="ice-glass-whisper rounded-3xl p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-[0.08em] text-[var(--fg-primary)]">
+            <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
               <Tag className="h-3.5 w-3.5 text-sky-500" />
-              <span>主题索引</span>
+              <span>主题索引 · INDEX</span>
             </h3>
             <div className="flex flex-wrap gap-x-3 gap-y-2">
               {tags.map((t) => (

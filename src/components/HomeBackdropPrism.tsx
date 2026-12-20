@@ -110,13 +110,19 @@ export function HomeBackdropPrism() {
   return (
     <>
       <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-3 sm:p-3.5">
+        {/* Matching Pastel Cyan-to-Sakura Top Hairline */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300 via-sky-400 to-pink-300"
+        />
+
         {/* Header Row: Prism Indicator + Scene Counter */}
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-primary)]">
-            <Sparkles className="h-3 w-3 text-sky-600 dark:text-sky-300" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--fg-primary)]">
+            <Sparkles className="h-3 w-3 text-sky-500" />
             <span>棱镜换景</span>
           </span>
-          <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-200">
+          <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-200">
             {displayIdx}/{displayTotal}
           </span>
         </div>
@@ -236,8 +242,8 @@ export function HomeBackdropPrism() {
                   title={bg.title}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     isCurrent
-                      ? "w-4 bg-sky-600 dark:bg-sky-300"
-                      : "w-1.5 bg-sky-500/30 hover:bg-sky-500/65"
+                      ? "w-4 bg-gradient-to-r from-sky-400 to-pink-300 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
+                      : "w-1.5 bg-sky-400/35 hover:bg-sky-400/75"
                   }`}
                 />
               );
@@ -270,16 +276,21 @@ export function HomeBackdropPrism() {
             onClick={() => setDeckOpen(false)}
           >
             <div
-              className="ice-glass-strong relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white/70 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.45)] sm:p-6 dark:border-sky-300/25"
+              className="ice-glass-strong relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white/70 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25"
               onClick={(e) => e.stopPropagation()}
             >
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
+              />
+
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-200">
-                    <Wand2 className="h-3 w-3 text-sky-600 dark:text-sky-300" />
-                    <span>背景画布</span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-200">
+                    <Wand2 className="h-3 w-3 text-sky-500" />
+                    <span>CRYSTAL PRISM BACKDROP</span>
                   </div>
-                  <h3 className="mt-1.5 text-lg font-semibold text-[var(--fg-primary)]">
+                  <h3 className="mt-1.5 text-lg font-extrabold text-[var(--fg-primary)]">
                     雪境棱镜 · 挑选主页背景画布
                   </h3>
                   <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
@@ -384,7 +395,7 @@ export function HomeBackdropPrism() {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-300/25 pt-3 text-[11px] text-[var(--fg-muted)]">
-                <span>提示：直接点击时钟旁的棱镜取景窗可一键循环切景</span>
+                <span>✨ 提示：直接点击时钟旁的棱镜取景窗可一键循环切景</span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -397,7 +408,7 @@ export function HomeBackdropPrism() {
                     });
                     setDeckOpen(false);
                   }}
-                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
+                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>棱镜切换下一张</span>
