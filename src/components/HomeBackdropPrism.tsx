@@ -256,6 +256,7 @@ export function HomeBackdropPrism() {
             onMouseEnter={() => {
               backgrounds.forEach((bg) => preloadScene(bg.url));
             }}
+            title={`当前切景风格：${TRANSITION_STYLE_META[transitionMode].label}（点击打开画布选择背景与特效）`}
             className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/45 bg-white/65 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition duration-300 hover:border-sky-400 hover:bg-sky-500/15 active:scale-95 dark:bg-slate-900/55 dark:text-sky-200"
           >
             <LayoutGrid className="h-2.5 w-2.5" />

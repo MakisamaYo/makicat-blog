@@ -12,7 +12,7 @@ import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
-const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v1";
+const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v2";
 
 export const BACKDROP_THUMB_WIDTH = 320;
 export const BACKDROP_THUMB_QUALITY = 80;
@@ -32,7 +32,7 @@ export const TRANSITION_STYLE_META: Record<
   { label: string; short: string; desc: string }
 > = {
   auto: {
-    label: "随心流转",
+    label: "随心流转 · 4种轮换",
     short: "自动轮换",
     desc: "每次切景自动轮换不同流体风格",
   },
@@ -342,6 +342,7 @@ export function BackgroundProvider({
           userPinnedRef.current = true;
         }
       }
+      window.localStorage.removeItem("yukilog-backdrop-style-v1");
       const savedStyle = window.localStorage.getItem(
         STYLE_STORAGE_KEY
       ) as BackdropTransitionMode | null;
