@@ -558,6 +558,9 @@ export async function POST(request: Request) {
       );
       revalidatePath("/moments");
       revalidatePath("/friends");
+      if (momentId.startsWith("post-")) {
+        revalidatePath("/posts", "layout");
+      }
 
       return NextResponse.json({
         ok: true,
@@ -594,6 +597,9 @@ export async function POST(request: Request) {
       );
       revalidatePath("/friends");
       revalidatePath("/moments");
+      if (momentId.startsWith("post-")) {
+        revalidatePath("/posts", "layout");
+      }
 
       return NextResponse.json({
         ok: true,
@@ -754,6 +760,9 @@ export async function DELETE(request: Request) {
       );
       revalidatePath("/moments");
       revalidatePath("/friends");
+      if (momentId.startsWith("post-")) {
+        revalidatePath("/posts", "layout");
+      }
       return NextResponse.json({
         ok: true,
         momentComments: map,

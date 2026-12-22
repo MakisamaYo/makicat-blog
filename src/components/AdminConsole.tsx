@@ -277,7 +277,7 @@ export function AdminConsole() {
   // 3) Comments Moderation State
   const [commentFilter, setCommentFilter] = useState("");
   const [commentStatusFilter, setCommentStatusFilter] = useState<
-    "all" | "pending" | "approved" | "guestbook"
+    "all" | "pending" | "approved" | "guestbook" | "post"
   >("all");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
@@ -486,6 +486,7 @@ export function AdminConsole() {
   // ---------- Computed Comments List ----------
   const flatComments = useMemo(() => {
     const momentLookup = new Map(moments.map((m) => [m.id, m]));
+    const postLookup = new Map(posts.map((p) => [p.slug, p.title]));
     const rows: Array<{
       comment: MomentComment;
       momentSnippet: string;
@@ -493,15 +494,22 @@ export function AdminConsole() {
     }> = [];
     for (const [mId, list] of Object.entries(commentsMap)) {
       const m = momentLookup.get(mId);
+      const isGuestbook = mId === "guestbook";
+      const isPost = mId.startsWith("post-");
+      const postSlug = isPost ? mId.slice(5) : "";
+      const postTitle = isPost ? postLookup.get(postSlug) : undefined;
       for (const c of list || []) {
-        const isGuestbook = mId === "guestbook";
         rows.push({
           comment: c,
           momentSnippet: isGuestbook
             ? "雪境留言贴纸墙 (/friends)"
-            : m
-              ? m.content.slice(0, 42)
-              : `动态 ${mId}`,
+            : isPost
+              ? postTitle
+                ? `文章：《${postTitle}》`
+                : `文章 /posts/${postSlug}`
+              : m
+                ? m.content.slice(0, 42)
+                : `动态 ${mId}`,
           momentDate: m ? m.date : "",
         });
       }
@@ -522,6 +530,9 @@ export function AdminConsole() {
       if (commentStatusFilter === "guestbook") {
         return r.comment.momentId === "guestbook";
       }
+      if (commentStatusFilter === "post") {
+        return r.comment.momentId.startsWith("post-");
+      }
       return true;
     });
     const q = commentFilter.trim().toLowerCase();
@@ -532,7 +543,7 @@ export function AdminConsole() {
         r.comment.content.toLowerCase().includes(q) ||
         r.momentSnippet.toLowerCase().includes(q)
     );
-  }, [commentsMap, moments, commentFilter, commentStatusFilter]);
+  }, [commentsMap, moments, posts, commentFilter, commentStatusFilter]);
 
   const pendingCommentsCount = useMemo(
     () =>
@@ -753,7 +764,15 @@ export function AdminConsole() {
       }
       if (data.momentComments) setCommentsMap(data.momentComments);
       setReplyDrafts((prev) => ({ ...prev, [draftKey]: "" }));
-      showToast("ok", data.message || "已以站长身份回复！", "/moments");
+      showToast(
+        "ok",
+        data.message || "已以站长身份回复！",
+        momentId === "guestbook"
+          ? "/friends"
+          : momentId.startsWith("post-")
+            ? `/posts/${momentId.slice(5)}`
+            : "/moments"
+      );
     } finally {
       setSaving(false);
     }
@@ -793,7 +812,11 @@ export function AdminConsole() {
           (nextStatus === "approved"
             ? "已通过审核并公开展示！"
             : "已撤回为待审核状态"),
-        momentId === "guestbook" ? "/friends" : "/moments"
+        momentId === "guestbook"
+          ? "/friends"
+          : momentId.startsWith("post-")
+            ? `/posts/${momentId.slice(5)}`
+            : "/moments"
       );
     } finally {
       setSaving(false);
@@ -2211,10 +2234,10 @@ export function AdminConsole() {
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
-                💬 碎碎念 & 留言板评论审核与回复 ({totalCommentsCount})
+                💬 评论审核与站长回复 ({totalCommentsCount})
               </h2>
               <p className="text-xs text-[var(--fg-muted)]">
-                统一管理碎碎念评论与「/friends 雪境留言贴纸墙」免登录便签，支持删除与「👑 站长」官方回复。
+                统一管理碎碎念评论、雪境留言贴纸墙（先审后发）与文章评论（免审直发），支持「👑 站长」回复、隐藏与删除。
               </p>
             </div>
             <input
@@ -2241,6 +2264,7 @@ export function AdminConsole() {
                 },
                 { key: "approved", label: "已公开", tone: "default" },
                 { key: "guestbook", label: "仅看留言板", tone: "default" },
+                { key: "post", label: "文章评论", tone: "default" },
               ] as const
             ).map((pill) => {
               const selected = commentStatusFilter === pill.key;

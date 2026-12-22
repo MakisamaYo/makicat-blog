@@ -108,6 +108,8 @@ export async function POST(request: Request) {
     }
 
     const isAuthor = verifyAdminRequest(request);
+    const isPostComment = momentId.startsWith("post-");
+    const needsModeration = !isAuthor && !isPostComment;
 
     const author = (rawAuthor || (isAuthor ? "Maki Cat" : "路过的小雪花")).slice(
       0,
@@ -127,11 +129,11 @@ export async function POST(request: Request) {
       avatar,
       content,
       createdAt: formatNow(),
-      status: isAuthor ? "approved" : "pending",
+      status: needsModeration ? "pending" : "approved",
       ...(replyTo ? { replyTo } : {}),
       ...(safeWebsite ? { website: safeWebsite } : {}),
       ...(noteTone ? { noteTone } : {}),
-      ...(momentId === "guestbook" ? { likes: 0 } : {}),
+      ...(momentId === "guestbook" || isPostComment ? { likes: 0 } : {}),
       ...(isAuthor ? { isAuthor: true } : {}),
     };
 
@@ -142,18 +144,21 @@ export async function POST(request: Request) {
 
     await saveMomentCommentsAsync(
       store,
-      `feat(moments): add ${isAuthor ? "approved" : "pending"} comment on ${momentId} by ${author}`
+      `feat(comments): add ${needsModeration ? "pending" : "approved"} comment on ${momentId} by ${author}`
     );
 
-    if (isAuthor) {
+    if (!needsModeration) {
       revalidatePath("/friends");
       revalidatePath("/moments");
+      if (isPostComment) {
+        revalidatePath("/posts", "layout");
+      }
     }
 
     return NextResponse.json(
       {
         comment: newComment,
-        pending: !isAuthor,
+        pending: needsModeration,
         comments: list.filter(isCommentApproved),
       },
       { status: 201 }

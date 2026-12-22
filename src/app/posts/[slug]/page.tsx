@@ -20,7 +20,11 @@ import { CrystalLikeButton } from "@/components/CrystalLikeButton";
 import { PostViewBadge } from "@/components/PostViewBadge";
 import { FishTreatButton } from "@/components/FishTreatButton";
 import { PostBookmarkButton } from "@/components/BookmarkProvider";
-import { GiscusComments } from "@/components/GiscusComments";
+import {
+  isCommentApproved,
+  readMomentCommentsMapAsync,
+} from "@/lib/moment-comments";
+import { PostCommentsSection } from "@/components/PostCommentsSection";
 import { CoverCarousel } from "@/components/CoverCarousel";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +56,10 @@ export default async function PostDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [post, allPosts] = await Promise.all([
+  const [post, allPosts, commentsMap] = await Promise.all([
     getPostBySlugAsync(slug),
     getAllPostsAsync(),
+    readMomentCommentsMapAsync(),
   ]);
   if (!post) notFound();
 
@@ -62,6 +67,10 @@ export default async function PostDetailPage({
   const idx = allPosts.findIndex((p) => p.slug === post.slug);
   const prevPost = idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
   const nextPost = idx > 0 ? allPosts[idx - 1] : null;
+  const threadKey = `post-${post.slug}`.replace(/[^a-zA-Z0-9_-]/g, "");
+  const initialComments = Array.isArray(commentsMap[threadKey])
+    ? commentsMap[threadKey].filter(isCommentApproved)
+    : [];
 
   return (
     <>
@@ -184,7 +193,11 @@ export default async function PostDetailPage({
               )}
             </nav>
 
-            <GiscusComments term={`post-${post.slug}`} />
+            <PostCommentsSection
+              slug={post.slug}
+              postTitle={post.title}
+              initialComments={initialComments}
+            />
           </div>
 
           <div className="hidden lg:col-span-3 lg:block">
