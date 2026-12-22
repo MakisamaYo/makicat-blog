@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  Aperture,
   ArrowUpRight,
   BookOpen,
   CalendarClock,
@@ -27,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { useYukiTheme } from "./ThemeProvider";
+import { useBackground } from "./BackgroundProvider";
 import { SearchModal } from "./SearchModal";
 
 const PRIMARY_ITEMS = [
@@ -106,6 +108,8 @@ function getActiveRailKey(pathname: string): string {
 export function Navbar() {
   const pathname = usePathname();
   const { theme, toggleTheme, snowLevel, cycleSnowLevel } = useYukiTheme();
+  const { backgrounds, displayIndex, displayScene, isSwitching, cycleNext } =
+    useBackground();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -430,17 +434,17 @@ export function Navbar() {
               {/* Hairline separator */}
               <span
                 aria-hidden="true"
-                className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/40 to-transparent xl:block"
+                className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/45 to-transparent min-[1140px]:block"
               />
 
-              {/* Live Dynamic Telemetry Pill (Strict compact w-[72px] at all xl/2xl widths so max-w-6xl never overflows!) */}
+              {/* Live Dynamic Telemetry Pill (Appears at >=1140px so laptop & desktop viewports feel balanced) */}
               {bgmState.playing ? (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
                   title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
                   aria-label="暂停当前背景音乐"
-                  className="group hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-400/55 bg-gradient-to-r from-sky-500/14 via-cyan-400/12 to-pink-400/14 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:border-sky-400 dark:text-sky-200 xl:inline-flex"
+                  className="group hidden w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-sky-400/60 bg-gradient-to-r from-sky-500/16 via-cyan-400/14 to-pink-400/16 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-[0_2px_12px_-3px_rgba(14,165,233,0.32)] transition hover:border-sky-400 dark:border-cyan-300/40 dark:text-sky-100 min-[1140px]:inline-flex"
                 >
                   <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                     <span
@@ -465,17 +469,26 @@ export function Navbar() {
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                   title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
-                  className="hidden w-[72px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-sky-300/35 bg-white/45 px-2 py-1 text-[11px] transition hover:border-sky-400/65 hover:bg-white/65 dark:bg-slate-900/40 dark:hover:bg-slate-900/65 xl:inline-flex"
+                  className="hidden w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-sky-300/45 bg-gradient-to-r from-white/70 via-sky-50/55 to-cyan-50/45 px-2.5 py-1 text-[11px] shadow-[0_2px_10px_-3px_rgba(14,165,233,0.22)] transition hover:border-sky-400/70 hover:bg-white/80 dark:border-sky-300/25 dark:from-slate-900/60 dark:to-sky-950/50 dark:hover:border-sky-300/45 min-[1140px]:inline-flex"
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-65" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-cyan-300" />
                   </span>
-                  <span className="font-mono text-[10px] font-bold tracking-wider text-sky-600 dark:text-cyan-300">
+                  <span className="font-mono text-[10px] font-bold tracking-wider text-sky-700 dark:text-cyan-300">
                     {telemetry.code}
                   </span>
                 </button>
               )}
+            </div>
+
+            {/* Left Symmetric Crystal Bridge */}
+            <div
+              aria-hidden="true"
+              className="hidden min-w-[8px] max-w-[44px] flex-1 items-center gap-1.5 px-1 min-[1060px]:flex"
+            >
+              <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-gradient-to-br from-sky-400 to-cyan-300 opacity-75" />
+              <span className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/45 via-cyan-300/25 to-transparent" />
             </div>
 
             {/* Center Cluster: Magnetic Fluid Liquid-Crystal Rail (6 Core Tabs + Explore Bento Trigger) */}
@@ -656,7 +669,16 @@ export function Navbar() {
               </div>
             </div>
 
-            {/* Right Cluster: Tactile Controls */}
+            {/* Right Symmetric Crystal Bridge */}
+            <div
+              aria-hidden="true"
+              className="hidden min-w-[8px] max-w-[44px] flex-1 items-center gap-1.5 px-1 min-[1060px]:flex"
+            >
+              <span className="h-[1px] flex-1 bg-gradient-to-l from-pink-400/45 via-cyan-300/25 to-transparent" />
+              <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-gradient-to-br from-cyan-300 to-pink-400 opacity-75" />
+            </div>
+
+            {/* Right Cluster: Search Portal + Frosted Atmosphere Dock */}
             <div className="relative z-10 flex shrink-0 items-center gap-1.5">
               {/* ⌘K Command Portal Button */}
               <button
@@ -666,80 +688,108 @@ export function Navbar() {
                 className="group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/40 bg-white/50 px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] shadow-sm transition hover:border-sky-400/80 hover:bg-white/75 hover:text-[var(--fg-primary)] dark:bg-slate-900/45 dark:hover:bg-slate-900/75"
               >
                 <Search className="h-3.5 w-3.5 shrink-0 text-sky-500 transition-transform duration-300 group-hover:scale-110" />
-                <span className="hidden whitespace-nowrap sm:inline">搜索</span>
-                <kbd className="hidden rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-300 sm:inline">
+                <span className="hidden whitespace-nowrap sm:inline lg:hidden min-[1140px]:inline">
+                  搜索
+                </span>
+                <kbd className="hidden rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-300 sm:inline lg:hidden min-[1140px]:inline">
                   ⌘K
                 </kbd>
               </button>
 
-              {/* Compact Quick Audio Toggle (Always reachable even on <xl screens) */}
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
-                title={
-                  bgmState.playing
-                    ? `暂停：${bgmState.trackTitle || "冬日 BGM"}`
-                    : "播放冬日 BGM"
-                }
-                aria-label={bgmState.playing ? "暂停冬日 BGM" : "播放冬日 BGM"}
-                className={`relative flex h-8 w-8 items-center justify-center rounded-xl border transition ${
-                  bgmState.playing
-                    ? "border-sky-400/65 bg-gradient-to-br from-sky-400/20 to-pink-400/20 text-sky-600 shadow-sm dark:text-cyan-200"
-                    : "border-sky-300/40 bg-white/45 text-[var(--fg-secondary)] hover:border-sky-400 hover:text-sky-600 dark:bg-slate-900/40 dark:hover:text-sky-300"
-                }`}
-              >
-                {bgmState.playing ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+              {/* Unified Frosted Atmosphere Control Dock */}
+              <div className="flex items-center gap-0.5 rounded-2xl border border-white/55 bg-white/35 p-1 shadow-inner shadow-sky-900/5 dark:border-sky-200/12 dark:bg-slate-950/30">
+                {/* Quick Prism Backdrop Switch */}
+                {backgrounds.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      cycleNext({
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                      });
+                    }}
+                    title={`切换雪境壁纸（当前：${displayScene.title} ${displayIndex + 1}/${backgrounds.length}）`}
+                    aria-label={`切换雪境壁纸，当前 ${displayScene.title}`}
+                    className="group relative flex h-7 w-7 items-center justify-center rounded-xl text-sky-600 transition hover:bg-white/70 hover:text-pink-500 active:scale-[0.94] dark:text-cyan-300 dark:hover:bg-slate-900/65 dark:hover:text-pink-300"
+                  >
+                    <Aperture
+                      className={`h-3.5 w-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90 ${
+                        isSwitching ? "animate-spin" : ""
+                      }`}
+                    />
+                  </button>
                 )}
-              </button>
 
-              {/* 3-State Snowfall Switch */}
-              <button
-                type="button"
-                onClick={cycleSnowLevel}
-                title={snowTooltip}
-                aria-label={snowTooltip}
-                className={`relative flex h-8 w-8 items-center justify-center rounded-xl border transition ${
-                  snowLevel === "off"
-                    ? "border-transparent bg-white/25 text-[var(--fg-muted)] hover:border-sky-300/35 hover:bg-white/50 dark:bg-slate-900/25"
-                    : snowLevel === "blizzard"
-                      ? "border-sky-400/70 bg-sky-400/22 text-sky-600 shadow-sm dark:text-sky-200"
-                      : "border-sky-300/40 bg-white/45 text-sky-500 hover:border-sky-400 dark:bg-slate-900/40 dark:text-sky-300"
-                }`}
-              >
-                <Snowflake
-                  className={`h-4 w-4 ${
-                    snowLevel === "blizzard" ? "animate-spin-slow" : ""
+                {/* Compact Quick Audio Toggle */}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
+                  title={
+                    bgmState.playing
+                      ? `暂停：${bgmState.trackTitle || "冬日 BGM"}`
+                      : "播放冬日 BGM"
+                  }
+                  aria-label={bgmState.playing ? "暂停冬日 BGM" : "播放冬日 BGM"}
+                  className={`relative flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-[0.94] ${
+                    bgmState.playing
+                      ? "bg-gradient-to-br from-sky-400/25 to-pink-400/25 text-sky-700 shadow-sm dark:text-cyan-200"
+                      : "text-[var(--fg-secondary)] hover:bg-white/70 hover:text-sky-600 dark:hover:bg-slate-900/65 dark:hover:text-sky-300"
                   }`}
-                />
-                {snowLevel !== "off" && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full ${
-                      snowLevel === "blizzard"
-                        ? "bg-pink-400 shadow-[0_0_6px_rgba(244,114,182,0.9)]"
-                        : "bg-sky-400"
+                >
+                  {bgmState.playing ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+                  )}
+                </button>
+
+                {/* 3-State Snowfall Switch */}
+                <button
+                  type="button"
+                  onClick={cycleSnowLevel}
+                  title={snowTooltip}
+                  aria-label={snowTooltip}
+                  className={`relative flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-[0.94] ${
+                    snowLevel === "off"
+                      ? "text-[var(--fg-muted)] hover:bg-white/60 dark:hover:bg-slate-900/55"
+                      : snowLevel === "blizzard"
+                        ? "bg-sky-400/24 text-sky-600 shadow-sm dark:text-sky-200"
+                        : "text-sky-500 hover:bg-white/70 dark:text-sky-300 dark:hover:bg-slate-900/65"
+                  }`}
+                >
+                  <Snowflake
+                    className={`h-3.5 w-3.5 ${
+                      snowLevel === "blizzard" ? "animate-spin-slow" : ""
                     }`}
                   />
-                )}
-              </button>
+                  {snowLevel !== "off" && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full ${
+                        snowLevel === "blizzard"
+                          ? "bg-pink-400 shadow-[0_0_6px_rgba(244,114,182,0.9)]"
+                          : "bg-sky-400"
+                      }`}
+                    />
+                  )}
+                </button>
 
-              {/* Celestial Day / Night Morph Toggle */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                title={theme === "light" ? "切换至极光雪夜" : "切换至冰晶水昼"}
-                aria-label="切换昼夜主题"
-                className="group relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-sky-300/40 bg-white/45 text-sky-600 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400 hover:bg-sky-500/15 active:scale-[0.96] dark:bg-slate-900/40 dark:text-amber-300"
-              >
-                {theme === "light" ? (
-                  <Moon className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-12" />
-                ) : (
-                  <Sun className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
-                )}
-              </button>
+                {/* Celestial Day / Night Morph Toggle */}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={theme === "light" ? "切换至极光雪夜" : "切换至冰晶水昼"}
+                  aria-label="切换昼夜主题"
+                  className="group relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-xl text-sky-600 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white/70 hover:text-indigo-600 active:scale-[0.94] dark:text-amber-300 dark:hover:bg-slate-900/65"
+                >
+                  {theme === "light" ? (
+                    <Moon className="h-3.5 w-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-12" />
+                  ) : (
+                    <Sun className="h-3.5 w-3.5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
+                  )}
+                </button>
+              </div>
 
               {/* Animated Morphing 2-Line Mobile Menu Toggle (B7) */}
               <button
