@@ -5,7 +5,7 @@ import {
   isCommentApproved,
   readMomentCommentsMapAsync,
 } from "@/lib/moment-comments";
-import { FriendsBoard } from "@/components/FriendsBoard";
+import { FriendsBoard, SiteExchangeCard } from "@/components/FriendsBoard";
 import { SnowfieldGuestbook } from "@/components/SnowfieldGuestbook";
 import { EditorialPageHeader } from "@/components/EditorialPageHeader";
 
@@ -33,17 +33,19 @@ export default async function FriendsPage() {
         ghostWord="FRIENDS"
         title="冰晶友链墙"
         accentSuffix="& 留言板"
-        description="海内存知己，雪落共此时。欢迎在这里串门打卡、交换友链，或在下方免登录雪境留言贴纸墙留下一句冬日问候。"
+        description="海内存知己，雪落共此时。先在雪境留言贴纸墙留下一句冬日问候，也可以复制本站名片互换友链，下方是同频共振的冰晶友链墙。"
         jpVertical="雪の約束。"
         metrics={[
-          { value: friends.length, label: "FRIENDS" },
           { value: initialNotes.length, label: "NOTES" },
+          { value: friends.length, label: "FRIENDS" },
         ]}
       />
 
-      <FriendsBoard friends={friends} />
-
       <SnowfieldGuestbook initialNotes={initialNotes} />
+
+      <SiteExchangeCard />
+
+      <FriendsBoard friends={friends} />
     </div>
   );
 }
