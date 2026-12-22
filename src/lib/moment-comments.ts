@@ -12,7 +12,19 @@ export interface MomentComment {
   createdAt: string;
   replyTo?: string;
   isAuthor?: boolean;
+  website?: string;
+  likes?: number;
+  noteTone?: "ice" | "sakura" | "lavender" | "mint";
 }
+
+export const GUESTBOOK_KEY = "guestbook";
+
+export const ALLOWED_NOTE_TONES = [
+  "ice",
+  "sakura",
+  "lavender",
+  "mint",
+] as const;
 
 export type MomentCommentsMap = Record<string, MomentComment[]>;
 

@@ -491,9 +491,14 @@ export function AdminConsole() {
     for (const [mId, list] of Object.entries(commentsMap)) {
       const m = momentLookup.get(mId);
       for (const c of list || []) {
+        const isGuestbook = mId === "guestbook";
         rows.push({
           comment: c,
-          momentSnippet: m ? m.content.slice(0, 42) : `动态 ${mId}`,
+          momentSnippet: isGuestbook
+            ? "雪境留言贴纸墙 (/friends)"
+            : m
+              ? m.content.slice(0, 42)
+              : `动态 ${mId}`,
           momentDate: m ? m.date : "",
         });
       }
@@ -2126,10 +2131,10 @@ export function AdminConsole() {
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
-                💬 碎碎念评论审核与站长回复 ({totalCommentsCount})
+                💬 碎碎念 & 留言板评论审核与回复 ({totalCommentsCount})
               </h2>
               <p className="text-xs text-[var(--fg-muted)]">
-                前台已隐藏删除按钮，所有评论审核、删除与「👑 站长」官方回复均在此统一操作。
+                统一管理碎碎念评论与「/friends 雪境留言贴纸墙」免登录便签，支持删除与「👑 站长」官方回复。
               </p>
             </div>
             <input
@@ -2177,7 +2182,8 @@ export function AdminConsole() {
                             )}
                           </div>
                           <p className="text-[10px] text-[var(--fg-muted)]">
-                            所属动态：{momentSnippet} · {comment.createdAt}
+                            来源：{momentSnippet} · {comment.createdAt}
+                            {comment.website ? ` · 小站：${comment.website}` : ""}
                           </p>
                         </div>
                       </div>

@@ -307,6 +307,7 @@ export async function POST(request: Request) {
 
       revalidatePath("/");
       revalidatePath("/moments");
+      revalidatePath("/friends");
 
       return NextResponse.json({
         ok: true,
@@ -547,6 +548,7 @@ export async function POST(request: Request) {
         `feat(moments): admin reply on ${momentId}`
       );
       revalidatePath("/moments");
+      revalidatePath("/friends");
 
       return NextResponse.json({
         ok: true,

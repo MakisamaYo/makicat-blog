@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/auth";
 import {
   ALLOWED_COMMENT_AVATARS,
+  ALLOWED_NOTE_TONES,
   readMomentCommentsMapAsync,
   saveMomentCommentsAsync,
   type MomentComment,
@@ -43,12 +44,35 @@ export async function POST(request: Request) {
       avatar?: string;
       content?: string;
       replyTo?: string;
+      website?: string;
+      noteTone?: string;
+      hp?: string; // simple honeypot field
     };
+
+    if (body.hp && String(body.hp).trim()) {
+      return NextResponse.json({ error: "提交无效" }, { status: 400 });
+    }
 
     const momentId = (body.momentId || "").replace(/[^a-zA-Z0-9_-]/g, "");
     const content = (body.content || "").trim();
     const rawAuthor = (body.author || "").trim();
     const replyTo = (body.replyTo || "").trim().slice(0, 24) || undefined;
+
+    const rawWebsite = (body.website || "").trim().slice(0, 200);
+    let safeWebsite: string | undefined = undefined;
+    if (rawWebsite) {
+      if (/^https?:\/\//i.test(rawWebsite)) {
+        safeWebsite = rawWebsite;
+      } else if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(rawWebsite)) {
+        safeWebsite = `https://${rawWebsite}`;
+      }
+    }
+
+    const noteTone = ALLOWED_NOTE_TONES.includes(
+      body.noteTone as (typeof ALLOWED_NOTE_TONES)[number]
+    )
+      ? (body.noteTone as MomentComment["noteTone"])
+      : undefined;
 
     if (!momentId) {
       return NextResponse.json({ error: "缺少动态 ID" }, { status: 400 });
@@ -84,6 +108,9 @@ export async function POST(request: Request) {
       content,
       createdAt: formatNow(),
       ...(replyTo ? { replyTo } : {}),
+      ...(safeWebsite ? { website: safeWebsite } : {}),
+      ...(noteTone ? { noteTone } : {}),
+      ...(momentId === "guestbook" ? { likes: 0 } : {}),
       ...(isAuthor ? { isAuthor: true } : {}),
     };
 
@@ -104,6 +131,51 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
+  } catch {
+    return NextResponse.json({ error: "请求格式不正确" }, { status: 400 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      momentId?: string;
+      commentId?: string;
+      delta?: number;
+    };
+
+    const momentId = (body.momentId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const commentId = (body.commentId || "").trim();
+    const delta = body.delta === -1 ? -1 : 1;
+
+    if (!momentId || !commentId) {
+      return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
+    }
+
+    const store = await readMomentCommentsMapAsync();
+    const list = Array.isArray(store[momentId]) ? [...store[momentId]] : [];
+    const idx = list.findIndex((c) => c.id === commentId);
+    if (idx < 0) {
+      return NextResponse.json({ error: "未找到该留言" }, { status: 404 });
+    }
+
+    const currentLikes = Math.max(0, Number(list[idx].likes) || 0);
+    list[idx] = {
+      ...list[idx],
+      likes: Math.max(0, currentLikes + delta),
+    };
+    store[momentId] = list;
+
+    await saveMomentCommentsAsync(
+      store,
+      `chore(guestbook): update like count on ${commentId}`
+    );
+
+    return NextResponse.json({
+      ok: true,
+      comment: list[idx],
+      comments: list,
+    });
   } catch {
     return NextResponse.json({ error: "请求格式不正确" }, { status: 400 });
   }
