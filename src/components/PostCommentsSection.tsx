@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CornerDownRight,
   Crown,
-  ExternalLink,
   Heart,
-  Link2,
   Loader2,
   MessageSquareHeart,
   Send,
@@ -30,7 +28,6 @@ export function PostCommentsSection({
   const threadKey = `post-${slug}`.replace(/[^a-zA-Z0-9_-]/g, "");
   const [comments, setComments] = useState<MomentComment[]>(initialComments);
   const [author, setAuthor] = useState("");
-  const [website, setWebsite] = useState("");
   const [content, setContent] = useState("");
   const [hp, setHp] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -49,10 +46,8 @@ export function PostCommentsSection({
       if (savedProfile) {
         const p = JSON.parse(savedProfile) as {
           author?: string;
-          website?: string;
         };
         if (p.author) setAuthor(p.author);
-        if (p.website) setWebsite(p.website);
       }
       const savedLikes = window.localStorage.getItem(LIKED_STORAGE_KEY);
       if (savedLikes) {
@@ -84,7 +79,6 @@ export function PostCommentsSection({
         body: JSON.stringify({
           momentId: threadKey,
           author: author.trim(),
-          website: website.trim(),
           content: trimmed,
           replyTo: replyTo || undefined,
           hp,
@@ -107,11 +101,15 @@ export function PostCommentsSection({
       showMessage("ok", "评论已发布！");
 
       try {
+        const rawExisting = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+        const existingParsed = rawExisting
+          ? (JSON.parse(rawExisting) as Record<string, unknown>)
+          : {};
         window.localStorage.setItem(
           PROFILE_STORAGE_KEY,
           JSON.stringify({
+            ...existingParsed,
             author: author.trim(),
-            website: website.trim(),
           })
         );
       } catch {
@@ -230,24 +228,14 @@ export function PostCommentsSection({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
           <input
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             maxLength={24}
-            placeholder="你的昵称（留空则叫「路过的小雪花」）"
-            className="w-full rounded-xl border border-sky-300/45 bg-white/75 px-3.5 py-2 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 dark:border-sky-200/20 dark:bg-slate-950/50"
+            placeholder="你的昵称 / ID（留空则叫「路过的小雪花」）"
+            className="w-full rounded-xl border border-sky-300/45 bg-white/75 px-3.5 py-2 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 sm:w-64 dark:border-sky-200/20 dark:bg-slate-950/50"
           />
-          <div className="relative">
-            <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
-            <input
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              maxLength={200}
-              placeholder="你的小站 / B站链接（选填）"
-              className="w-full rounded-xl border border-sky-300/45 bg-white/75 py-2 pl-9 pr-3.5 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 dark:border-sky-200/20 dark:bg-slate-950/50"
-            />
-          </div>
         </div>
 
         <textarea
@@ -363,19 +351,6 @@ export function PostCommentsSection({
                       </p>
                     </div>
                   </div>
-
-                  {c.website && (
-                    <a
-                      href={c.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`访问 ${c.author} 的小站`}
-                      aria-label={`访问 ${c.author} 的小站`}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sky-300/40 bg-white/60 text-sky-600 transition hover:border-sky-400 hover:bg-sky-500/15 dark:border-sky-200/20 dark:bg-slate-900/50 dark:text-sky-300"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
                 </div>
 
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--fg-primary)]">
