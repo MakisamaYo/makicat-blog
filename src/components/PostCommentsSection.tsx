@@ -15,17 +15,6 @@ import {
 } from "lucide-react";
 import type { MomentComment } from "@/lib/moment-comments";
 
-const COMMENT_AVATARS = [
-  "🐾",
-  "❄️",
-  "🌸",
-  "🐱",
-  "✨",
-  "🎮",
-  "🍓",
-  "☕",
-] as const;
-
 const PROFILE_STORAGE_KEY = "yukilog-guestbook-profile-v1";
 const LIKED_STORAGE_KEY = "yukilog-post-comments-liked-v1";
 
@@ -42,7 +31,6 @@ export function PostCommentsSection({
   const [comments, setComments] = useState<MomentComment[]>(initialComments);
   const [author, setAuthor] = useState("");
   const [website, setWebsite] = useState("");
-  const [avatar, setAvatar] = useState<string>(COMMENT_AVATARS[0]);
   const [content, setContent] = useState("");
   const [hp, setHp] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -62,18 +50,9 @@ export function PostCommentsSection({
         const p = JSON.parse(savedProfile) as {
           author?: string;
           website?: string;
-          avatar?: string;
         };
         if (p.author) setAuthor(p.author);
         if (p.website) setWebsite(p.website);
-        if (
-          p.avatar &&
-          COMMENT_AVATARS.includes(
-            p.avatar as (typeof COMMENT_AVATARS)[number]
-          )
-        ) {
-          setAvatar(p.avatar);
-        }
       }
       const savedLikes = window.localStorage.getItem(LIKED_STORAGE_KEY);
       if (savedLikes) {
@@ -106,7 +85,6 @@ export function PostCommentsSection({
           momentId: threadKey,
           author: author.trim(),
           website: website.trim(),
-          avatar,
           content: trimmed,
           replyTo: replyTo || undefined,
           hp,
@@ -134,7 +112,6 @@ export function PostCommentsSection({
           JSON.stringify({
             author: author.trim(),
             website: website.trim(),
-            avatar,
           })
         );
       } catch {
@@ -294,23 +271,9 @@ export function PostCommentsSection({
         />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 rounded-2xl border border-sky-300/35 bg-white/60 p-1 dark:border-sky-200/15 dark:bg-slate-950/40">
-            {COMMENT_AVATARS.map((em) => (
-              <button
-                key={em}
-                type="button"
-                onClick={() => setAvatar(em)}
-                aria-label={`选择头像 ${em}`}
-                className={`flex h-7 w-7 items-center justify-center rounded-xl text-sm transition ${
-                  avatar === em
-                    ? "scale-110 bg-sky-500/20 ring-1 ring-sky-400/70"
-                    : "opacity-70 hover:bg-sky-500/10 hover:opacity-100"
-                }`}
-              >
-                {em}
-              </button>
-            ))}
-          </div>
+          <span className="text-[11px] text-[var(--fg-muted)]">
+            Ctrl+Enter 快捷发布
+          </span>
 
           <div className="flex items-center gap-3">
             <span className="font-mono text-[11px] text-[var(--fg-muted)]">
@@ -363,9 +326,20 @@ export function PostCommentsSection({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-white/80 text-base shadow-sm dark:border-sky-200/20 dark:bg-slate-900/70">
-                      {c.avatar || "🐾"}
-                    </span>
+                    {c.isAuthor ? (
+                      <img
+                        src="/images/avatar-maki.jpg"
+                        alt={c.author}
+                        className="h-9 w-9 shrink-0 rounded-xl border border-white/75 object-cover shadow-sm dark:border-sky-200/25"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-gradient-to-br from-sky-400/20 via-cyan-300/20 to-indigo-300/25 text-sm font-extrabold text-sky-700 shadow-sm dark:border-sky-200/20 dark:text-sky-200"
+                      >
+                        {(c.author.trim().slice(0, 1) || "雪").toUpperCase()}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-xs font-extrabold text-[var(--fg-primary)]">

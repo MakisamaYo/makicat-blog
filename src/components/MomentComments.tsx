@@ -4,19 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { CornerDownRight, Crown, Send, X } from "lucide-react";
 import type { MomentComment } from "@/lib/moment-comments";
 
-const AVATAR_CHOICES = ["🐾", "❄️", "🌸", "🐱", "✨", "🎮", "🍓", "☕"] as const;
-const QUICK_KAOMOJI = [
-  "(｡•̀ᴗ-)✧",
-  "贴贴~",
-  "太可爱啦！",
-  "❄️",
-  "🐾",
-  "🌸",
-  "✨",
-];
+const QUICK_KAOMOJI = ["(｡•̀ᴗ-)✧", "贴贴~", "太可爱啦！"];
 
 const NICKNAME_KEY = "yukilog-commenter-name";
-const AVATAR_KEY = "yukilog-commenter-avatar";
 
 export function MomentComments({
   momentId,
@@ -28,7 +18,6 @@ export function MomentComments({
   onCommentsChange: (next: MomentComment[]) => void;
 }) {
   const [author, setAuthor] = useState("");
-  const [avatar, setAvatar] = useState<string>("🐾");
   const [content, setContent] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -36,18 +25,11 @@ export function MomentComments({
   const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Remember commenter nickname & sticker avatar across visits
+  // Remember commenter nickname across visits
   useEffect(() => {
     try {
       const savedName = localStorage.getItem(NICKNAME_KEY);
-      const savedAvatar = localStorage.getItem(AVATAR_KEY);
       if (savedName) setAuthor(savedName);
-      if (
-        savedAvatar &&
-        AVATAR_CHOICES.includes(savedAvatar as (typeof AVATAR_CHOICES)[number])
-      ) {
-        setAvatar(savedAvatar);
-      }
     } catch {
       // ignore storage restrictions
     }
@@ -65,7 +47,6 @@ export function MomentComments({
       const savedAuthor = author.trim();
       try {
         if (savedAuthor) localStorage.setItem(NICKNAME_KEY, savedAuthor);
-        localStorage.setItem(AVATAR_KEY, avatar);
       } catch {
         // ignore storage errors
       }
@@ -77,7 +58,6 @@ export function MomentComments({
         body: JSON.stringify({
           momentId,
           author: savedAuthor || "路过的小雪花",
-          avatar,
           content: trimmed,
           replyTo: replyTo || undefined,
         }),
@@ -129,7 +109,7 @@ export function MomentComments({
       {/* Existing Comments List */}
       {comments.length === 0 ? (
         <p className="pb-3 text-center text-xs text-[var(--fg-muted)]">
-          ❄️ 还没有小伙伴留言呢，来抢第一个软萌沙发吧 🐾
+          还没有小伙伴留言呢，来抢第一个沙发吧
         </p>
       ) : (
         <div className="mb-3.5 space-y-2.5">
@@ -138,12 +118,20 @@ export function MomentComments({
               key={c.id}
               className="flex items-start gap-2.5 rounded-2xl border border-white/55 bg-white/55 px-3 py-2.5 transition hover:border-sky-300/60 dark:border-sky-300/15 dark:bg-slate-900/50"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/20 via-cyan-300/20 to-pink-300/25 text-base shadow-sm"
-              >
-                {c.avatar || "🐾"}
-              </span>
+              {c.isAuthor ? (
+                <img
+                  src="/images/avatar-maki.jpg"
+                  alt={c.author}
+                  className="h-8 w-8 shrink-0 rounded-xl border border-white/75 object-cover shadow-sm"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-gradient-to-br from-sky-400/20 via-cyan-300/20 to-indigo-300/25 text-xs font-extrabold text-sky-700 shadow-sm dark:border-sky-300/20 dark:text-sky-200"
+                >
+                  {(c.author.trim().slice(0, 1) || "雪").toUpperCase()}
+                </span>
+              )}
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -215,24 +203,6 @@ export function MomentComments({
             aria-label="评论昵称"
             className="w-full rounded-xl border border-sky-300/40 bg-white/70 px-3 py-1.5 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-sky-400 focus:outline-none sm:w-52 dark:bg-slate-900/55"
           />
-
-          <div className="flex flex-wrap items-center gap-1">
-            {AVATAR_CHOICES.map((emo) => (
-              <button
-                key={emo}
-                type="button"
-                onClick={() => setAvatar(emo)}
-                aria-label={`选择头像 ${emo}`}
-                className={`flex h-7 w-7 items-center justify-center rounded-xl text-sm transition ${
-                  avatar === emo
-                    ? "scale-105 bg-gradient-to-br from-sky-400/35 to-pink-400/35 ring-2 ring-sky-400/70"
-                    : "bg-white/50 hover:bg-sky-500/15 dark:bg-slate-900/45"
-                }`}
-              >
-                {emo}
-              </button>
-            ))}
-          </div>
         </div>
 
         <textarea
@@ -244,7 +214,7 @@ export function MomentComments({
           placeholder={
             replyTo
               ? `回复 @${replyTo} 一句温暖的话吧...`
-              : "写下你的想法、吐槽或贴贴留言... 🐾"
+              : "写下你的想法、吐槽或贴贴留言..."
           }
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {

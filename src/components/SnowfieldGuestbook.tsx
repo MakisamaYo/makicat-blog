@@ -17,16 +17,6 @@ import type { MomentComment } from "@/lib/moment-comments";
 import { CinemaSceneDivider } from "./CinemaSceneDivider";
 
 const GUESTBOOK_KEY = "guestbook";
-const COMMENT_AVATARS = [
-  "🐾",
-  "❄️",
-  "🌸",
-  "🐱",
-  "✨",
-  "🎮",
-  "🍓",
-  "☕",
-] as const;
 
 type NoteTone = NonNullable<MomentComment["noteTone"]>;
 
@@ -98,7 +88,6 @@ export function SnowfieldGuestbook({
   const [notes, setNotes] = useState<MomentComment[]>(initialNotes);
   const [author, setAuthor] = useState("");
   const [website, setWebsite] = useState("");
-  const [avatar, setAvatar] = useState<string>(COMMENT_AVATARS[0]);
   const [tone, setTone] = useState<NoteTone>("ice");
   const [content, setContent] = useState("");
   const [hp, setHp] = useState("");
@@ -110,7 +99,7 @@ export function SnowfieldGuestbook({
   } | null>(null);
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
 
-  // Restore visitor nickname/site/avatar and liked note IDs from localStorage
+  // Restore visitor nickname/site and liked note IDs from localStorage
   useEffect(() => {
     try {
       const savedLikes = window.localStorage.getItem(LIKED_STORAGE_KEY);
@@ -123,18 +112,9 @@ export function SnowfieldGuestbook({
         const p = JSON.parse(savedProfile) as {
           author?: string;
           website?: string;
-          avatar?: string;
         };
         if (p.author) setAuthor(p.author);
         if (p.website) setWebsite(p.website);
-        if (
-          p.avatar &&
-          COMMENT_AVATARS.includes(
-            p.avatar as (typeof COMMENT_AVATARS)[number]
-          )
-        ) {
-          setAvatar(p.avatar);
-        }
       }
     } catch {
       // ignore storage errors
@@ -167,7 +147,6 @@ export function SnowfieldGuestbook({
           momentId: GUESTBOOK_KEY,
           author: author.trim(),
           website: website.trim(),
-          avatar,
           noteTone: tone,
           content: trimmed,
           replyTo: replyTo || undefined,
@@ -202,7 +181,6 @@ export function SnowfieldGuestbook({
           JSON.stringify({
             author: author.trim(),
             website: website.trim(),
-            avatar,
           })
         );
       } catch {
@@ -355,25 +333,6 @@ export function SnowfieldGuestbook({
         {/* Picker Bar + Submit */}
         <div className="mt-3.5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            {/* Emoji Avatar Selector */}
-            <div className="flex items-center gap-1 rounded-2xl border border-sky-300/35 bg-white/55 p-1 dark:border-sky-200/15 dark:bg-slate-900/45">
-              {COMMENT_AVATARS.map((em) => (
-                <button
-                  key={em}
-                  type="button"
-                  onClick={() => setAvatar(em)}
-                  aria-label={`选择头像 ${em}`}
-                  className={`flex h-7 w-7 items-center justify-center rounded-xl text-sm transition ${
-                    avatar === em
-                      ? "scale-110 bg-sky-500/20 ring-1 ring-sky-400/70"
-                      : "opacity-70 hover:bg-sky-500/10 hover:opacity-100"
-                  }`}
-                >
-                  {em}
-                </button>
-              ))}
-            </div>
-
             {/* Sticker Paper Tone Selector */}
             <div className="flex items-center gap-1.5 rounded-2xl border border-sky-300/35 bg-white/55 px-2.5 py-1.5 dark:border-sky-200/15 dark:bg-slate-900/45">
               <span className="text-[11px] font-medium text-[var(--fg-muted)]">
@@ -461,9 +420,20 @@ export function SnowfieldGuestbook({
                   {/* Sticker Header: Avatar + Author + Author Crown / Site Link */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/80 bg-white/75 text-base shadow-sm dark:border-sky-200/20 dark:bg-slate-900/65">
-                        {note.avatar || "🐾"}
-                      </span>
+                      {note.isAuthor ? (
+                        <img
+                          src="/images/avatar-maki.jpg"
+                          alt={note.author}
+                          className="h-9 w-9 shrink-0 rounded-xl border border-white/80 object-cover shadow-sm dark:border-sky-200/25"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/80 bg-gradient-to-br from-sky-400/20 via-cyan-300/20 to-indigo-300/25 text-sm font-extrabold text-sky-700 shadow-sm dark:border-sky-200/20 dark:text-sky-200"
+                        >
+                          {(note.author.trim().slice(0, 1) || "雪").toUpperCase()}
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-xs font-extrabold text-[var(--fg-primary)]">

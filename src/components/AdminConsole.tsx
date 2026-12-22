@@ -1570,7 +1570,7 @@ export function AdminConsole() {
                     >
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-[var(--fg-primary)]">
-                          {comment.avatar} {comment.author}
+                          {comment.author}
                           {comment.isAuthor && (
                             <span className="ml-1.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
                               站长
@@ -2309,9 +2309,20 @@ export function AdminConsole() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-base">
-                          {comment.avatar || "🐾"}
-                        </span>
+                        {comment.isAuthor ? (
+                          <img
+                            src="/images/avatar-maki.jpg"
+                            alt={comment.author}
+                            className="h-8 w-8 shrink-0 rounded-xl border border-white/75 object-cover shadow-sm"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-gradient-to-br from-sky-400/20 via-cyan-300/20 to-indigo-300/25 text-xs font-extrabold text-sky-700 shadow-sm dark:border-sky-300/20 dark:text-sky-200"
+                          >
+                            {(comment.author.trim().slice(0, 1) || "雪").toUpperCase()}
+                          </span>
+                        )}
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-xs font-extrabold text-[var(--fg-primary)]">
