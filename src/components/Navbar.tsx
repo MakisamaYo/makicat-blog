@@ -37,17 +37,10 @@ const PRIMARY_ITEMS = [
   { key: "music", href: "/music", label: "音乐", code: "05", icon: Music2 },
   { key: "acg", href: "/acg", label: "番剧和游戏", code: "06", icon: Tv },
   { key: "about", href: "/about", label: "关于我", code: "07", icon: User },
+  { key: "friends", href: "/friends", label: "友链", code: "08", icon: HeartHandshake },
 ] as const;
 
 const EXPLORE_ITEMS = [
-  {
-    href: "/friends",
-    label: "友链站台",
-    code: "08",
-    desc: "邻居名单 · 定制雪境纪念车票 PNG",
-    icon: HeartHandshake,
-    accent: "from-sky-400/20 to-cyan-300/20 text-sky-600 dark:text-sky-300",
-  },
   {
     href: "/archive",
     label: "时光归档",
@@ -89,7 +82,7 @@ function getRouteTelemetry(pathname: string): { code: string; label: string } {
   if (pathname.startsWith("/music")) return { code: "CH.05", label: "黑胶音屋" };
   if (pathname.startsWith("/acg")) return { code: "CH.06", label: "番剧和游戏" };
   if (pathname.startsWith("/about")) return { code: "CH.07", label: "关于我" };
-  if (pathname.startsWith("/friends")) return { code: "CH.08", label: "雪境站台" };
+  if (pathname.startsWith("/friends")) return { code: "CH.08", label: "友链留言" };
   if (pathname.startsWith("/archive")) return { code: "CH.09", label: "时光归档" };
   if (pathname.startsWith("/focus")) return { code: "CH.10", label: "自习工具" };
   if (pathname.startsWith("/admin")) return { code: "SYS", label: "站长后台" };
@@ -521,7 +514,7 @@ export function Navbar() {
                       setExploreOpen(false);
                       setHoveredKey(item.key);
                     }}
-                    className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:gap-1.5 xl:px-2.5 ${
+                    className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[12.5px] font-semibold transition-colors duration-200 xl:px-2 xl:text-[13px] ${
                       isHighlighted
                         ? "text-sky-800 dark:text-sky-100"
                         : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -560,7 +553,7 @@ export function Navbar() {
                   onClick={() => setExploreOpen((v) => !v)}
                   aria-expanded={exploreOpen}
                   aria-haspopup="menu"
-                  className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-2 py-1.5 text-[13px] font-semibold transition-colors duration-200 xl:px-2.5 ${
+                  className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[12.5px] font-semibold transition-colors duration-200 xl:px-2 xl:text-[13px] ${
                     (hoveredKey ?? activeKey) === "explore" || exploreOpen
                       ? "text-sky-800 dark:text-sky-100"
                       : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -600,7 +593,7 @@ export function Navbar() {
                         SNOWFIELD INDEX // 更多空间
                       </span>
                       <span className="text-[10px] text-[var(--fg-muted)]">
-                        08 — 10
+                        09 — 10
                       </span>
                     </div>
 
