@@ -187,6 +187,13 @@ interface ReplyCommentPayload {
   replyTo?: string;
 }
 
+interface ModerateCommentPayload {
+  action: "moderate_comment";
+  momentId: string;
+  commentId: string;
+  status: "approved" | "pending";
+}
+
 type ManagePostPayload =
   | UpsertAcgPayload
   | UpdateMomentPayload
@@ -194,7 +201,8 @@ type ManagePostPayload =
   | UpsertBgmPayload
   | UpsertGalleryPayload
   | UpsertSettingsPayload
-  | ReplyCommentPayload;
+  | ReplyCommentPayload
+  | ModerateCommentPayload;
 
 /**
  * POST /api/manage — Create/update ACG, Friends, BGM, Moments, Settings, or Admin Comment Replies
@@ -535,6 +543,7 @@ export async function POST(request: Request) {
         avatar: "🐱",
         content: content.slice(0, 400),
         createdAt: formatNow(),
+        status: "approved",
         ...(payload.replyTo?.trim()
           ? { replyTo: payload.replyTo.trim().slice(0, 24) }
           : {}),
@@ -555,6 +564,45 @@ export async function POST(request: Request) {
         comment: newReply,
         momentComments: map,
         message: "已以「👑 站长」身份发布回复！",
+      });
+    }
+
+    if (payload.action === "moderate_comment") {
+      const momentId = (payload.momentId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      const commentId = (payload.commentId || "").trim();
+      const nextStatus: "approved" | "pending" =
+        payload.status === "pending" ? "pending" : "approved";
+      if (!momentId || !commentId) {
+        return NextResponse.json(
+          { error: "缺少动态 ID 或评论 ID" },
+          { status: 400 }
+        );
+      }
+
+      const map = await readMomentCommentsMapAsync();
+      const list = Array.isArray(map[momentId]) ? [...map[momentId]] : [];
+      const idx = list.findIndex((c) => c.id === commentId);
+      if (idx < 0) {
+        return NextResponse.json({ error: "未找到该条评论" }, { status: 404 });
+      }
+      list[idx] = { ...list[idx], status: nextStatus };
+      map[momentId] = list;
+
+      await saveMomentCommentsAsync(
+        map,
+        `chore(moderation): mark ${commentId} as ${nextStatus}`
+      );
+      revalidatePath("/friends");
+      revalidatePath("/moments");
+
+      return NextResponse.json({
+        ok: true,
+        comment: list[idx],
+        momentComments: map,
+        message:
+          nextStatus === "approved"
+            ? "已通过审核并公开展示！"
+            : "已撤回为待审核隐藏状态",
       });
     }
 
@@ -705,6 +753,7 @@ export async function DELETE(request: Request) {
         `chore(moments): delete comment ${body.id}`
       );
       revalidatePath("/moments");
+      revalidatePath("/friends");
       return NextResponse.json({
         ok: true,
         momentComments: map,

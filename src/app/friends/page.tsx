@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getAllFriendsAsync } from "@/lib/content";
 import {
   GUESTBOOK_KEY,
+  isCommentApproved,
   readMomentCommentsMapAsync,
 } from "@/lib/moment-comments";
 import { FriendsBoard } from "@/components/FriendsBoard";
@@ -22,7 +23,7 @@ export default async function FriendsPage() {
     readMomentCommentsMapAsync(),
   ]);
   const initialNotes = Array.isArray(commentsMap[GUESTBOOK_KEY])
-    ? commentsMap[GUESTBOOK_KEY]
+    ? commentsMap[GUESTBOOK_KEY].filter(isCommentApproved)
     : [];
 
   return (

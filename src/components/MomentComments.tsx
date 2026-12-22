@@ -33,6 +33,7 @@ export function MomentComments({
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Remember commenter nickname & sticker avatar across visits
@@ -84,6 +85,7 @@ export function MomentComments({
 
       const data = (await res.json()) as {
         comments?: MomentComment[];
+        pending?: boolean;
         error?: string;
       };
 
@@ -97,6 +99,12 @@ export function MomentComments({
       }
       setContent("");
       setReplyTo(null);
+      if (data.pending) {
+        setNotice("评论已提交，站长审核通过后就会展示出来哦~");
+        window.setTimeout(() => setNotice(null), 4000);
+      } else {
+        setNotice(null);
+      }
     } catch {
       setError("网络似乎开小差了，请稍后重试");
     } finally {
@@ -278,6 +286,11 @@ export function MomentComments({
 
         {error && (
           <p className="text-xs font-medium text-rose-500">{error}</p>
+        )}
+        {notice && (
+          <p className="text-xs font-medium text-emerald-600 dark:text-emerald-300">
+            {notice}
+          </p>
         )}
       </form>
     </div>

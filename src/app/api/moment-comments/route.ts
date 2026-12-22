@@ -1,9 +1,12 @@
 import crypto from "crypto";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/auth";
 import {
   ALLOWED_COMMENT_AVATARS,
   ALLOWED_NOTE_TONES,
+  filterApprovedCommentsMap,
+  isCommentApproved,
   readMomentCommentsMapAsync,
   saveMomentCommentsAsync,
   type MomentComment,
@@ -24,7 +27,10 @@ function formatNow(): string {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const momentId = (searchParams.get("momentId") || "").trim();
-  const all = await readMomentCommentsMapAsync();
+  const includePending =
+    searchParams.get("includePending") === "1" && verifyAdminRequest(request);
+  const rawAll = await readMomentCommentsMapAsync();
+  const all = includePending ? rawAll : filterApprovedCommentsMap(rawAll);
 
   if (momentId) {
     return NextResponse.json({
@@ -61,10 +67,24 @@ export async function POST(request: Request) {
     const rawWebsite = (body.website || "").trim().slice(0, 200);
     let safeWebsite: string | undefined = undefined;
     if (rawWebsite) {
+      let candidate = "";
       if (/^https?:\/\//i.test(rawWebsite)) {
-        safeWebsite = rawWebsite;
+        candidate = rawWebsite;
       } else if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(rawWebsite)) {
-        safeWebsite = `https://${rawWebsite}`;
+        candidate = `https://${rawWebsite}`;
+      }
+      if (candidate) {
+        try {
+          const parsed = new URL(candidate);
+          if (
+            (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+            parsed.hostname.includes(".")
+          ) {
+            safeWebsite = parsed.toString();
+          }
+        } catch {
+          safeWebsite = undefined;
+        }
       }
     }
 
@@ -107,6 +127,7 @@ export async function POST(request: Request) {
       avatar,
       content,
       createdAt: formatNow(),
+      status: isAuthor ? "approved" : "pending",
       ...(replyTo ? { replyTo } : {}),
       ...(safeWebsite ? { website: safeWebsite } : {}),
       ...(noteTone ? { noteTone } : {}),
@@ -121,13 +142,19 @@ export async function POST(request: Request) {
 
     await saveMomentCommentsAsync(
       store,
-      `feat(moments): add comment on ${momentId} by ${author}`
+      `feat(moments): add ${isAuthor ? "approved" : "pending"} comment on ${momentId} by ${author}`
     );
+
+    if (isAuthor) {
+      revalidatePath("/friends");
+      revalidatePath("/moments");
+    }
 
     return NextResponse.json(
       {
         comment: newComment,
-        comments: list,
+        pending: !isAuthor,
+        comments: list.filter(isCommentApproved),
       },
       { status: 201 }
     );
@@ -155,7 +182,7 @@ export async function PATCH(request: Request) {
     const store = await readMomentCommentsMapAsync();
     const list = Array.isArray(store[momentId]) ? [...store[momentId]] : [];
     const idx = list.findIndex((c) => c.id === commentId);
-    if (idx < 0) {
+    if (idx < 0 || !isCommentApproved(list[idx])) {
       return NextResponse.json({ error: "未找到该留言" }, { status: 404 });
     }
 
@@ -174,7 +201,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       ok: true,
       comment: list[idx],
-      comments: list,
+      comments: list.filter(isCommentApproved),
     });
   } catch {
     return NextResponse.json({ error: "请求格式不正确" }, { status: 400 });

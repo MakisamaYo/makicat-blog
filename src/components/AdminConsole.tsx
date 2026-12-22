@@ -276,6 +276,9 @@ export function AdminConsole() {
 
   // 3) Comments Moderation State
   const [commentFilter, setCommentFilter] = useState("");
+  const [commentStatusFilter, setCommentStatusFilter] = useState<
+    "all" | "pending" | "approved" | "guestbook"
+  >("all");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   // 4) ACG Editor State
@@ -503,16 +506,46 @@ export function AdminConsole() {
         });
       }
     }
-    rows.sort((a, b) => (a.comment.createdAt < b.comment.createdAt ? 1 : -1));
+    rows.sort((a, b) => {
+      const aPending = a.comment.status === "pending" ? 0 : 1;
+      const bPending = b.comment.status === "pending" ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      return a.comment.createdAt < b.comment.createdAt ? 1 : -1;
+    });
+    const statusFiltered = rows.filter((r) => {
+      if (commentStatusFilter === "pending") {
+        return r.comment.status === "pending";
+      }
+      if (commentStatusFilter === "approved") {
+        return r.comment.status !== "pending";
+      }
+      if (commentStatusFilter === "guestbook") {
+        return r.comment.momentId === "guestbook";
+      }
+      return true;
+    });
     const q = commentFilter.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
+    if (!q) return statusFiltered;
+    return statusFiltered.filter(
       (r) =>
         r.comment.author.toLowerCase().includes(q) ||
         r.comment.content.toLowerCase().includes(q) ||
         r.momentSnippet.toLowerCase().includes(q)
     );
-  }, [commentsMap, moments, commentFilter]);
+  }, [commentsMap, moments, commentFilter, commentStatusFilter]);
+
+  const pendingCommentsCount = useMemo(
+    () =>
+      Object.values(commentsMap).reduce(
+        (sum, list) =>
+          sum +
+          (Array.isArray(list)
+            ? list.filter((c) => c.status === "pending").length
+            : 0),
+        0
+      ),
+    [commentsMap]
+  );
 
   const totalCommentsCount = useMemo(
     () =>
@@ -721,6 +754,47 @@ export function AdminConsole() {
       if (data.momentComments) setCommentsMap(data.momentComments);
       setReplyDrafts((prev) => ({ ...prev, [draftKey]: "" }));
       showToast("ok", data.message || "已以站长身份回复！", "/moments");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleModerateComment = async (
+    momentId: string,
+    commentId: string,
+    nextStatus: "approved" | "pending"
+  ) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "moderate_comment",
+          momentId,
+          commentId,
+          status: nextStatus,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        momentComments?: MomentCommentsMap;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "审核状态更新失败");
+        return;
+      }
+      if (data.momentComments) setCommentsMap(data.momentComments);
+      showToast(
+        "ok",
+        data.message ||
+          (nextStatus === "approved"
+            ? "已通过审核并公开展示！"
+            : "已撤回为待审核状态"),
+        momentId === "guestbook" ? "/friends" : "/moments"
+      );
     } finally {
       setSaving(false);
     }
@@ -1245,16 +1319,22 @@ export function AdminConsole() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{tab.label}</span>
-                {typeof tab.count === "number" && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                      active
-                        ? "bg-white/25 text-white"
-                        : "bg-sky-500/12 text-sky-700 dark:text-sky-300"
-                    }`}
-                  >
-                    {tab.count}
+                {tab.key === "comments" && pendingCommentsCount > 0 ? (
+                  <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950 shadow-sm">
+                    待审 {pendingCommentsCount}
                   </span>
+                ) : (
+                  typeof tab.count === "number" && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                        active
+                          ? "bg-white/25 text-white"
+                          : "bg-sky-500/12 text-sky-700 dark:text-sky-300"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )
                 )}
               </button>
             );
@@ -2145,18 +2225,63 @@ export function AdminConsole() {
             />
           </div>
 
+          {/* Moderation Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                {
+                  key: "all",
+                  label: `全部 (${totalCommentsCount})`,
+                  tone: "default",
+                },
+                {
+                  key: "pending",
+                  label: `待审核 (${pendingCommentsCount})`,
+                  tone: pendingCommentsCount > 0 ? "amber" : "default",
+                },
+                { key: "approved", label: "已公开", tone: "default" },
+                { key: "guestbook", label: "仅看留言板", tone: "default" },
+              ] as const
+            ).map((pill) => {
+              const selected = commentStatusFilter === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setCommentStatusFilter(pill.key)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    selected
+                      ? pill.tone === "amber"
+                        ? "bg-amber-400 text-slate-950 shadow-sm"
+                        : "ice-btn-primary"
+                      : pill.tone === "amber"
+                        ? "border border-amber-400/60 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-200"
+                        : "border border-sky-300/35 bg-white/45 text-[var(--fg-secondary)] hover:border-sky-400 dark:bg-slate-900/40"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
           {flatComments.length === 0 ? (
             <div className="rounded-2xl border border-sky-300/30 bg-white/40 py-14 text-center text-sm text-[var(--fg-muted)] dark:bg-slate-900/35">
-              没有匹配的碎碎念评论 🐾
+              没有匹配的碎碎念评论或留言 🐾
             </div>
           ) : (
             <div className="space-y-3">
               {flatComments.map(({ comment, momentSnippet }) => {
                 const draftKey = `${comment.momentId}:${comment.id}`;
+                const isPending = comment.status === "pending";
                 return (
                   <div
                     key={comment.id}
-                    className="rounded-2xl border border-sky-300/35 bg-white/50 p-4 dark:bg-slate-900/45"
+                    className={`rounded-2xl border p-4 transition ${
+                      isPending
+                        ? "border-amber-400/65 bg-amber-50/45 dark:border-amber-400/45 dark:bg-amber-950/20"
+                        : "border-sky-300/35 bg-white/50 dark:bg-slate-900/45"
+                    }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -2168,6 +2293,15 @@ export function AdminConsole() {
                             <span className="text-xs font-extrabold text-[var(--fg-primary)]">
                               {comment.author}
                             </span>
+                            {isPending ? (
+                              <span className="rounded-full bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                                ⏳ 待审核
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                ✓ 已公开
+                              </span>
+                            )}
                             {comment.isAuthor && (
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                                 <Crown className="h-2.5 w-2.5" />
@@ -2188,21 +2322,55 @@ export function AdminConsole() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleDelete(
-                            "comment",
-                            comment.id,
-                            `${comment.author} 的评论`,
-                            comment.momentId
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-xl bg-rose-500/12 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        删除评论
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isPending ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleModerateComment(
+                                comment.momentId,
+                                comment.id,
+                                "approved"
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            通过展示
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleModerateComment(
+                                comment.momentId,
+                                comment.id,
+                                "pending"
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl border border-amber-400/45 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-200"
+                          >
+                            撤回隐藏
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleDelete(
+                              "comment",
+                              comment.id,
+                              `${comment.author} 的评论`,
+                              comment.momentId
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-xl bg-rose-500/12 px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {isPending ? "拒绝删除" : "删除评论"}
+                        </button>
+                      </div>
                     </div>
 
                     <p className="mt-2.5 whitespace-pre-wrap text-sm text-[var(--fg-primary)]">

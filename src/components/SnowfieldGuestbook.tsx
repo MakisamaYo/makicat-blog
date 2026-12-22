@@ -176,6 +176,7 @@ export function SnowfieldGuestbook({
       });
       const data = (await res.json()) as {
         comments?: MomentComment[];
+        pending?: boolean;
         error?: string;
       };
       if (!res.ok) {
@@ -188,7 +189,12 @@ export function SnowfieldGuestbook({
       }
       setContent("");
       setReplyTo(null);
-      showMessage("ok", "你的雪境便签已成功贴上留言墙！");
+      showMessage(
+        "ok",
+        data.pending
+          ? "便签已提交！站长审核通过后就会贴上留言墙哦~"
+          : "你的雪境便签已成功贴上留言墙！"
+      );
 
       try {
         window.localStorage.setItem(
@@ -292,7 +298,7 @@ export function SnowfieldGuestbook({
                 写一张冰晶便签
               </h3>
               <p className="text-[11px] text-[var(--fg-muted)]">
-                无需登录 GitHub · 直写服务器 · 站长会在后台看到并回复哦
+                无需登录 · 提交后经站长审核通过即会贴上留言墙
               </p>
             </div>
           </div>

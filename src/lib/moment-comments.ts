@@ -15,6 +15,21 @@ export interface MomentComment {
   website?: string;
   likes?: number;
   noteTone?: "ice" | "sakura" | "lavender" | "mint";
+  status?: "pending" | "approved";
+}
+
+export function isCommentApproved(c: MomentComment): boolean {
+  return c.status !== "pending";
+}
+
+export function filterApprovedCommentsMap(
+  map: MomentCommentsMap
+): MomentCommentsMap {
+  const next: MomentCommentsMap = {};
+  for (const [key, list] of Object.entries(map || {})) {
+    next[key] = Array.isArray(list) ? list.filter(isCommentApproved) : [];
+  }
+  return next;
 }
 
 export const GUESTBOOK_KEY = "guestbook";

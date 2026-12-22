@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getAllMomentsAsync } from "@/lib/content";
-import { readMomentCommentsMapAsync } from "@/lib/moment-comments";
+import {
+  filterApprovedCommentsMap,
+  readMomentCommentsMapAsync,
+} from "@/lib/moment-comments";
 import { MomentsFeed } from "@/components/MomentsFeed";
 import { EditorialPageHeader } from "@/components/EditorialPageHeader";
 
@@ -36,7 +39,10 @@ export default async function MomentsPage() {
         ]}
       />
 
-      <MomentsFeed moments={moments} initialComments={initialComments} />
+      <MomentsFeed
+        moments={moments}
+        initialComments={filterApprovedCommentsMap(initialComments)}
+      />
     </div>
   );
 }
