@@ -237,7 +237,7 @@ export function SnowfieldGuestbook({
   return (
     <section id="guestbook" className="scroll-mt-24 space-y-6">
       <CinemaSceneDivider
-        cut="CUT 03"
+        cut="CUT 02"
         title="GUESTBOOK WALL"
         meta={`${notes.length} NOTES · NO LOGIN NEEDED`}
         heading="雪境留言贴纸墙"

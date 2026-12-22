@@ -8,7 +8,6 @@ import {
 import { FriendsBoard } from "@/components/FriendsBoard";
 import { SnowfieldGuestbook } from "@/components/SnowfieldGuestbook";
 import { EditorialPageHeader } from "@/components/EditorialPageHeader";
-import { SnowfieldTicketCard } from "@/components/SnowfieldTicketCard";
 
 export const dynamic = "force-dynamic";
 
@@ -43,8 +42,6 @@ export default async function FriendsPage() {
       />
 
       <FriendsBoard friends={friends} />
-
-      <SnowfieldTicketCard />
 
       <SnowfieldGuestbook initialNotes={initialNotes} />
     </div>
