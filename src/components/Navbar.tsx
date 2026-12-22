@@ -482,15 +482,6 @@ export function Navbar() {
               )}
             </div>
 
-            {/* Left Symmetric Crystal Bridge */}
-            <div
-              aria-hidden="true"
-              className="hidden min-w-[8px] max-w-[44px] flex-1 items-center gap-1.5 px-1 min-[1060px]:flex"
-            >
-              <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-gradient-to-br from-sky-400 to-cyan-300 opacity-75" />
-              <span className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/45 via-cyan-300/25 to-transparent" />
-            </div>
-
             {/* Center Cluster: Magnetic Fluid Liquid-Crystal Rail (6 Core Tabs + Explore Bento Trigger) */}
             <div
               ref={railRef}
@@ -667,15 +658,6 @@ export function Navbar() {
                   </div>
                 )}
               </div>
-            </div>
-
-            {/* Right Symmetric Crystal Bridge */}
-            <div
-              aria-hidden="true"
-              className="hidden min-w-[8px] max-w-[44px] flex-1 items-center gap-1.5 px-1 min-[1060px]:flex"
-            >
-              <span className="h-[1px] flex-1 bg-gradient-to-l from-pink-400/45 via-cyan-300/25 to-transparent" />
-              <span className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-gradient-to-br from-cyan-300 to-pink-400 opacity-75" />
             </div>
 
             {/* Right Cluster: Search Portal + Frosted Atmosphere Dock */}
