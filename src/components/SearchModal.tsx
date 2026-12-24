@@ -122,10 +122,10 @@ export function SearchModal({
       {
         id: "cmd-entrance",
         group: "command",
-        title: "重播月行水上开场动画",
-        subtitle: "重温鹰角×P3R冬日蓝调液滴、冰晶斜切视窗与蚀月光束开场动画",
+        title: "重播初雪加载动画",
+        subtitle: "随时再次欣赏 Maki Cat 水晶球自动加载动画",
         badge: "动画",
-        keywords: "加载 入场 动画 重播 鹰角 月行水上 p3r 蚀月 changing track splash entrance loading",
+        keywords: "加载 入场 动画 重播 雪花 splash entrance loading",
         icon: "entrance",
         action: () => {
           onClose();
