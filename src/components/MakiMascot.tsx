@@ -500,7 +500,7 @@ export function MakiMascot() {
 
   if (collapsed) {
     return (
-      <div className="fixed bottom-4 left-4 z-40">
+      <div className="fixed bottom-[82px] left-3 z-40 lg:bottom-4 lg:left-4">
         <button
           type="button"
           onClick={() => handleToggleCollapse(false)}
@@ -526,7 +526,7 @@ export function MakiMascot() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-0 left-1 z-30 select-none sm:left-3"
+      className="pointer-events-none fixed bottom-[74px] left-1 z-30 select-none sm:left-3 lg:bottom-0"
       onMouseEnter={() => {
         hoverRef.current = true;
       }}

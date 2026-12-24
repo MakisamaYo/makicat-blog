@@ -20,7 +20,7 @@ export default async function ArchivePage() {
   return (
     <div className="space-y-8">
       <EditorialPageHeader
-        chapter="08"
+        chapter="09"
         enTag="TIMELINE ARCHIVE // CHRONOLOGY"
         ghostWord="TIMELINE"
         title="冰晶时光轴"

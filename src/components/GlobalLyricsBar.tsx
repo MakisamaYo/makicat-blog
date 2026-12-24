@@ -137,7 +137,7 @@ export function GlobalLyricsBar() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[82px] z-30 flex justify-center px-4 lg:bottom-4"
     >
       <div className="pointer-events-auto group flex max-w-[min(92vw,540px)] items-center gap-3 rounded-full border border-slate-900/12 bg-white/74 px-4 py-2 shadow-xl shadow-sky-900/10 backdrop-blur-xl transition-all duration-300 dark:border-sky-200/20 dark:bg-slate-950/76">
         <Music2 className="h-3.5 w-3.5 shrink-0 animate-pulse text-sky-500 dark:text-sky-300" />

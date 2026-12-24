@@ -12,6 +12,7 @@ import { AmbientBackdrop } from "@/components/AmbientBackdrop";
 import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { MobileBottomDock } from "@/components/MobileBottomDock";
 import { BgmPlayer } from "@/components/BgmPlayer";
 import { GlobalLyricsBar } from "@/components/GlobalLyricsBar";
 import { BackToTopButton } from "@/components/BackToTopButton";
@@ -105,6 +106,7 @@ export default async function RootLayout({
                   <PageTransition>{children}</PageTransition>
                 </main>
                 <Footer />
+                <MobileBottomDock />
                 <MakiMascot />
                 <BackToTopButton />
                 <GlobalLyricsBar />

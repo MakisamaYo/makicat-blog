@@ -28,7 +28,7 @@ export default async function FriendsPage() {
   return (
     <div className="space-y-8">
       <EditorialPageHeader
-        chapter="07"
+        chapter="08"
         enTag="FRIENDS // SNOWFIELD GUESTBOOK"
         ghostWord="FRIENDS"
         title="冰晶友链墙"

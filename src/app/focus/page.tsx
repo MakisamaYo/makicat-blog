@@ -12,7 +12,7 @@ export default function FocusPage() {
   return (
     <div className="space-y-8">
       <EditorialPageHeader
-        chapter="09"
+        chapter="10"
         enTag="FOCUS STUDIO // POMODORO & TOOLS"
         ghostWord="FOCUS"
         title="雪境自习室"
