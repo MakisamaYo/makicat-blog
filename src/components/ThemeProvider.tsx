@@ -58,7 +58,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleTheme = () => {
-    setTheme(theme === "light" ? "dark" : "light");
+    const next: ThemeMode = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    window.dispatchEvent(
+      new CustomEvent("yukilog:theme-switched", { detail: { theme: next } })
+    );
   };
 
   const cycleSnowLevel = () => {
@@ -70,12 +74,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           : "gentle";
     setSnowLevel(next);
     localStorage.setItem("yukilog-snow", next);
+    window.dispatchEvent(
+      new CustomEvent("yukilog:snow-switched", { detail: { snowLevel: next } })
+    );
   };
 
   const toggleClickFx = () => {
     setClickFx((prev) => {
       const next = !prev;
       localStorage.setItem("yukilog-click-fx", next ? "1" : "0");
+      window.dispatchEvent(
+        new CustomEvent("yukilog:fx-switched", { detail: { enabled: next } })
+      );
       return next;
     });
   };

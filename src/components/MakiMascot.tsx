@@ -198,6 +198,13 @@ export function MakiMascot() {
   const hoverRef = useRef(false);
   const rapidClickTimestampsRef = useRef<number[]>([]);
   const manualMoodIndexRef = useRef(0);
+  const bgmInitializedRef = useRef(false);
+  const prevBgmPlayingRef = useRef(false);
+  const collapsedRef = useRef(collapsed);
+
+  useEffect(() => {
+    collapsedRef.current = collapsed;
+  }, [collapsed]);
 
   // Restore persisted affection & collapsed preference + detect late night on client only (0 hydration mismatch)
   useEffect(() => {
@@ -214,16 +221,7 @@ export function MakiMascot() {
     }
   }, []);
 
-  // Listen to global BGM state so she switches into happy dancing mode when music plays
-  useEffect(() => {
-    const onBgm = (e: Event) => {
-      const playing = (e as CustomEvent<{ playing?: boolean }>).detail?.playing;
-      if (typeof playing === "boolean") setBgmPlaying(playing);
-    };
-    window.addEventListener("yukilog:bgm-state", onBgm);
-    window.dispatchEvent(new Event("yukilog:bgm-request-state"));
-    return () => window.removeEventListener("yukilog:bgm-state", onBgm);
-  }, []);
+  // BGM state listener moved below showBubbleBriefly/triggerBounce for reactive bubbles
 
   useEffect(() => {
     setMessage(getContextLine(pathname));
@@ -357,11 +355,162 @@ export function MakiMascot() {
     }, 980);
   }, []);
 
-  const triggerBounce = () => {
+  const triggerBounce = useCallback(() => {
     setPatAnimating(false);
     window.requestAnimationFrame(() => setPatAnimating(true));
     window.setTimeout(() => setPatAnimating(false), 580);
-  };
+  }, []);
+
+  // Listen to global BGM state so she dances & reacts when user toggles music
+  useEffect(() => {
+    const onBgm = (e: Event) => {
+      const detail = (e as CustomEvent<{ playing?: boolean; trackTitle?: string }>).detail;
+      const playing = detail?.playing;
+      if (typeof playing !== "boolean") return;
+      setBgmPlaying(playing);
+
+      if (!bgmInitializedRef.current) {
+        bgmInitializedRef.current = true;
+        prevBgmPlayingRef.current = playing;
+        return;
+      }
+      if (playing === prevBgmPlayingRef.current) return;
+      prevBgmPlayingRef.current = playing;
+      if (collapsedRef.current) return;
+
+      if (playing) {
+        const title = detail?.trackTitle ? `《${detail.trackTitle}》` : "冬日歌单";
+        triggerBounce();
+        setTemporaryMood("happy", 4600);
+        spawnStars(["♪", "♫", "✦", "♡"]);
+        showBubbleBriefly(`冬日旋律响起来啦 ♪ 正在播放${title}，跟着节拍摇一摇～`, 4400);
+      } else {
+        setTemporaryMood("idle", 3000);
+        showBubbleBriefly("音乐先按下暂停键啦，雪境重新安静下来了 ❄", 3400);
+      }
+    };
+    window.addEventListener("yukilog:bgm-state", onBgm);
+    window.dispatchEvent(new Event("yukilog:bgm-request-state"));
+    return () => window.removeEventListener("yukilog:bgm-state", onBgm);
+  }, [showBubbleBriefly, setTemporaryMood, spawnStars, triggerBounce]);
+
+  // Site-wide contextual reactions: wallpaper switch, visitor mood stamp, day/night, snow, UID pass
+  useEffect(() => {
+    const onBackdrop = (e: Event) => {
+      if (collapsedRef.current) return;
+      const detail = (e as CustomEvent<{ id?: string; title?: string }>).detail;
+      const id = detail?.id || "";
+      const title = detail?.title || "新画布";
+      let mood: DragonMood = "happy";
+      let line = `棱镜切景成功！已切换到「${title}」，新画布好有氛围感～`;
+
+      if (id === "bg-crystal-sanctuary") {
+        mood = "happy";
+        line = "换到「冰晶水亭」啦！玻璃亭外的白银雪景好清澈，小龙翼都亮晶晶的 ✦";
+      } else if (id === "bg-aurora-lake") {
+        mood = "happy";
+        line = "哇——是「极光雪湖」！本龙最喜欢看星尘落在湖面上的光影啦 ✦";
+      } else if (id === "bg-winter-tea") {
+        mood = "shy";
+        line = "切到「初雪暖光」咯～窗边暖灯配初雪，最适合窝着看书摸鱼啦";
+      } else if (id === "bg-ice-water") {
+        mood = "idle";
+        line = "回到最温柔的「冰晶水昼」蓝调时光啦，水波光影真好看～";
+      }
+
+      triggerBounce();
+      setTemporaryMood(mood, 4400);
+      spawnStars(["❄", "✦", "♡", "✧"]);
+      showBubbleBriefly(line, 4600);
+    };
+
+    const onVisitorMood = (e: Event) => {
+      if (collapsedRef.current) return;
+      const tag = (e as CustomEvent<{ moodTag?: string }>).detail?.moodTag || "";
+      let mood: DragonMood = "happy";
+      let line = `收到你的踏雪印记「${tag}」啦！已经好好收藏进雪境日志～`;
+      let glyphs: string[] = ["♡", "✦", "❄", "✧"];
+
+      if (tag === "催更喵喵") {
+        mood = "coding";
+        line = "呜哇抓到一只催更雪客！本龙已经去疯狂敲 Maki Cat 的键盘催稿啦！";
+        glyphs = ["💻", "⚡", "✦", "!"];
+      } else if (tag === "听雪路过") {
+        mood = "happy";
+        line = "欢迎听雪路过的小可爱！雪境门廊已经记下你的足迹啦 ✦";
+      } else if (tag === "赏画打卡") {
+        mood = "shy";
+        line = "嘿嘿被夸好看啦？相册和拍立得里还藏着好多私藏美图哦～";
+      } else if (tag === "冬夜听歌") {
+        mood = "happy";
+        line = "冬夜听歌最治愈啦！要不要顺手点右下角音乐盒放首《雪之华》？";
+        glyphs = ["♪", "♫", "♡", "✦"];
+      } else if (tag === "夜猫探班") {
+        mood = "tired";
+        line = "夜猫子握爪！本龙也在熬夜值班中，记得早点休息别太晚睡哦～";
+        glyphs = ["💤", "☕", "✦", "♡"];
+      }
+
+      triggerBounce();
+      setTemporaryMood(mood, 5000);
+      spawnStars(glyphs);
+      showBubbleBriefly(line, 5000);
+    };
+
+    const onTheme = (e: Event) => {
+      if (collapsedRef.current) return;
+      const nextTheme = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+      triggerBounce();
+      if (nextTheme === "dark") {
+        setTemporaryMood("happy", 4200);
+        spawnStars(["✦", "✧", "❄", "♡"]);
+        showBubbleBriefly("极光雪夜降临～把小毯子披好，夜色里的冰晶最温柔啦", 4400);
+      } else {
+        setTemporaryMood("happy", 4200);
+        spawnStars(["❄", "✦", "♡", "✧"]);
+        showBubbleBriefly("切回冰晶雪昼啦！清透蓝调阳光照进窗边小屋咯", 4400);
+      }
+    };
+
+    const onSnow = (e: Event) => {
+      if (collapsedRef.current) return;
+      const level = (e as CustomEvent<{ snowLevel?: string }>).detail?.snowLevel;
+      triggerBounce();
+      if (level === "blizzard") {
+        setTemporaryMood("happy", 4000);
+        spawnStars(["❄", "❄", "✦", "✧"]);
+        showBubbleBriefly("初雪纷飞模式开启！大雪花飘下来好热闹～", 4000);
+      } else if (level === "off") {
+        setTemporaryMood("shy", 3800);
+        showBubbleBriefly("雪停啦～雪境暂时进入静谧无雪模式", 3800);
+      } else {
+        setTemporaryMood("idle", 3800);
+        spawnStars(["❄", "✦", "♡", "✧"]);
+        showBubbleBriefly("轻雪慢慢飘起来咯，这才是最舒服的冬日节奏～", 3800);
+      }
+    };
+
+    const onUidOpened = () => {
+      if (collapsedRef.current) return;
+      triggerBounce();
+      setTemporaryMood("hmph", 4400);
+      spawnStars(["✦", "♡", "⚡", "✧"]);
+      showBubbleBriefly("偷偷翻出 Maki Cat 的游戏 UID 啦？点一下卡片就能复制加好友一起开黑！", 4600);
+    };
+
+    window.addEventListener("yukilog:backdrop-switched", onBackdrop);
+    window.addEventListener("yukilog:visitor-mood-stamped", onVisitorMood);
+    window.addEventListener("yukilog:theme-switched", onTheme);
+    window.addEventListener("yukilog:snow-switched", onSnow);
+    window.addEventListener("yukilog:uid-opened", onUidOpened);
+    return () => {
+      window.removeEventListener("yukilog:backdrop-switched", onBackdrop);
+      window.removeEventListener("yukilog:visitor-mood-stamped", onVisitorMood);
+      window.removeEventListener("yukilog:theme-switched", onTheme);
+      window.removeEventListener("yukilog:snow-switched", onSnow);
+      window.removeEventListener("yukilog:uid-opened", onUidOpened);
+    };
+  }, [showBubbleBriefly, setTemporaryMood, spawnStars, triggerBounce]);
 
   const glyphsForMood = (mood: DragonMood): string[] => {
     if (mood === "fish") return ["🐟", "♡", "✦", "+1"];

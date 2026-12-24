@@ -20,6 +20,7 @@ import { EntranceSplash } from "@/components/EntranceSplash";
 import { ImageZoomProvider } from "@/components/ImageZoomProvider";
 import { PageTransition } from "@/components/PageTransition";
 import { ClickSparkleLayer } from "@/components/ClickSparkleLayer";
+import { CrystalCursor } from "@/components/CrystalCursor";
 import { MakiMascot } from "@/components/MakiMascot";
 import { VisitorTracker } from "@/components/VisitorTracker";
 
@@ -100,6 +101,7 @@ export default async function RootLayout({
                 <AmbientBackdrop />
                 <SnowfallCanvas />
                 <ClickSparkleLayer />
+                <CrystalCursor />
                 <Navbar />
                 <main
                   id="main-content"

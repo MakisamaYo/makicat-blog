@@ -519,6 +519,11 @@ export function BackgroundProvider({
           detail: { x: ox, y: oy },
         })
       );
+      window.dispatchEvent(
+        new CustomEvent("yukilog:backdrop-switched", {
+          detail: { id: toScene.id, title: toScene.title, style },
+        })
+      );
       window.dispatchEvent(new Event("yukilog:fluid-wave"));
 
       if (switchTimerRef.current !== null) {

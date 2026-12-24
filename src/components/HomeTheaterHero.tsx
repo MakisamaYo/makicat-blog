@@ -442,7 +442,10 @@ export function HomeTheaterHero({
               />
               <button
                 type="button"
-                onClick={() => setUidModalOpen(true)}
+                onClick={() => {
+                  setUidModalOpen(true);
+                  window.dispatchEvent(new Event("yukilog:uid-opened"));
+                }}
                 aria-label="查看游戏 UID 亚克力通行证"
                 title="点击查看并复制游戏 UID 名片"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-white/55 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-sky-800 shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white/85 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/55 dark:text-sky-200 dark:hover:bg-slate-900/80"

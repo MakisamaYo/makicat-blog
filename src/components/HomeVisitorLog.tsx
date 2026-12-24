@@ -103,6 +103,11 @@ export function HomeVisitorLog({
         if (data?.ok && data.summary) {
           setSummary(data.summary);
           setNowMs(Date.now());
+          window.dispatchEvent(
+            new CustomEvent("yukilog:visitor-mood-stamped", {
+              detail: { moodTag: tag },
+            })
+          );
         }
       }
     } catch {
