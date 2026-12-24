@@ -122,10 +122,10 @@ export function SearchModal({
       {
         id: "cmd-entrance",
         group: "command",
-        title: "重播线稿游戏开场动画",
-        subtitle: "随时再次欣赏 Maki 人物线稿上色与游戏风五幕拉帘开场动画",
+        title: "重播 Blue Sky 开场动画",
+        subtitle: "重温动态图形几何分裂、节点连线与像素遮罩开场动画",
         badge: "动画",
-        keywords: "加载 入场 动画 重播 雪花 splash entrance loading",
+        keywords: "加载 入场 动画 重播 雪花 blue sky mg ae splash entrance loading",
         icon: "entrance",
         action: () => {
           onClose();
