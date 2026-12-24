@@ -123,7 +123,7 @@ export function SearchModal({
         id: "cmd-entrance",
         group: "command",
         title: "重播月行水上开场动画",
-        subtitle: "重温鹰角×P3R风格液态水珠、正负剪影与蚀月光束开场动画",
+        subtitle: "重温鹰角×P3R冬日蓝调液滴、冰晶斜切视窗与蚀月光束开场动画",
         badge: "动画",
         keywords: "加载 入场 动画 重播 鹰角 月行水上 p3r 蚀月 changing track splash entrance loading",
         icon: "entrance",
