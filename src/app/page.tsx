@@ -85,10 +85,10 @@ export default async function HomePage() {
   const featuredPost = posts.find((p) => p.featured) || posts[0];
   const otherPosts = posts.filter((p) => p.slug !== featuredPost?.slug);
 
-  // Build Polaroid memory wall: 1 frame = 1 Moment (supports multi-photo slow-reveal carousel & direct jump)
+  // Build Polaroid memory wall: 1 frame = 1 Moment (feeds seamless 60fps Polaroid filmstrip)
   const polaroids: PolaroidPhoto[] = allMoments
     .filter((m) => Array.isArray(m.images) && m.images.length > 0)
-    .slice(0, 4)
+    .slice(0, 12)
     .map((m) => ({
       momentId: m.id,
       media: m.images!,
@@ -169,7 +169,7 @@ export default async function HomePage() {
             title="POLAROID MEMORIES"
             meta="35MM FILM · 00:00:52:12"
             heading="冬日拍立得"
-            subtitle="一框一碎碎念 · 多图缓显切换"
+            subtitle="胶片漫游 · 悬停定格 · 点击直达碎碎念"
             action={
               <Link
                 href="/moments"
