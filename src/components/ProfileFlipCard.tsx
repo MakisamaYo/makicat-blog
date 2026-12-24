@@ -129,7 +129,7 @@ export function ProfileFlipCard({
     "border border-white/85 bg-white/88 shadow-[var(--glass-shadow-editorial)] dark:border-sky-200/20 dark:bg-[#0a1730]/88";
 
   const restingSurfaceClass = isTheater
-    ? "border border-white/75 bg-white/56 shadow-[0_24px_60px_-18px_rgba(14,116,198,0.28),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-xl dark:border-sky-200/24 dark:bg-slate-950/54 dark:shadow-[0_24px_60px_-18px_rgba(2,8,23,0.7)]"
+    ? "border border-white/65 bg-white/46 shadow-[0_20px_54px_-18px_rgba(12,74,110,0.28),inset_0_1px_0_rgba(255,255,255,0.82)] backdrop-blur-xl dark:border-sky-200/20 dark:bg-slate-950/48 dark:shadow-[0_24px_60px_-18px_rgba(2,8,23,0.7)]"
     : "ice-glass-editorial";
 
   const frontPad = isTheater ? "p-5" : "p-6";
