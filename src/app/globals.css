@@ -1343,6 +1343,112 @@ img[data-zoomable="true"]:hover {
   opacity: 1;
 }
 
+/* =========================================================
+   Symmetrical 3-Column Wide-Screen Hero Wing Grid
+   Uses explicit CSS media queries so Tailwind v4 arbitrary
+   px breakpoints never lose cascade order against rem sizes.
+   ========================================================= */
+.hero-wing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.hero-wing-center {
+  order: 1;
+}
+
+.hero-wing-left {
+  order: 2;
+}
+
+.hero-wing-right {
+  order: 3;
+}
+
+.hero-clock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .hero-clock-row {
+    grid-template-columns: minmax(0, 1fr) 142px;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-wing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-wing-center {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1500px) {
+  .hero-wing-grid {
+    width: min(calc(100vw - 2.5rem), 1500px);
+    margin-left: calc(50% - min(calc(50vw - 1.25rem), 750px));
+    grid-template-columns: 220px minmax(0, 1fr) 220px;
+    align-items: start;
+    gap: 1rem;
+  }
+  .hero-wing-left {
+    order: 1;
+  }
+  .hero-wing-center {
+    order: 2;
+    grid-column: auto;
+  }
+  .hero-wing-right {
+    order: 3;
+  }
+  .hero-clock-row {
+    grid-template-columns: minmax(0, 1fr) 136px;
+  }
+}
+
+@media (min-width: 1680px) {
+  .hero-wing-grid {
+    width: min(calc(100vw - 3rem), 1650px);
+    margin-left: calc(50% - min(calc(50vw - 1.5rem), 825px));
+    grid-template-columns: 256px minmax(0, 1fr) 256px;
+    gap: 1.25rem;
+  }
+  .hero-clock-row {
+    grid-template-columns: minmax(0, 1fr) 148px;
+  }
+}
+
+@media (min-width: 1820px) {
+  .hero-wing-grid {
+    width: min(calc(100vw - 10rem), 1688px);
+    margin-left: calc(50% - min(calc(50vw - 5rem), 844px));
+    grid-template-columns: 272px minmax(0, 1fr) 272px;
+    gap: 1.25rem;
+  }
+}
+
+/* HomeCinemaRail visibility synchronized with wing breakpoints */
+.home-cinema-rail {
+  display: none;
+}
+
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .home-cinema-rail {
+    display: flex;
+  }
+}
+
+@media (min-width: 1820px) {
+  .home-cinema-rail {
+    display: flex;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;

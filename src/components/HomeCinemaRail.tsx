@@ -44,7 +44,7 @@ export function HomeCinemaRail() {
   return (
     <aside
       aria-label="主页剧场版分镜导航标尺"
-      className="pointer-events-none fixed right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex 2xl:right-5"
+      className="home-cinema-rail pointer-events-none fixed right-2 top-1/2 z-30 -translate-y-1/2 flex-col items-end gap-2.5 2xl:right-4"
     >
       <div className="group/rail pointer-events-auto flex flex-col items-end gap-2 rounded-2xl border border-white/45 bg-white/42 px-2 py-2.5 shadow-lg shadow-sky-900/8 backdrop-blur-md transition-all duration-300 dark:border-sky-200/15 dark:bg-slate-950/42 2xl:px-2.5 2xl:py-3">
         {SCENES.map((scene) => {
