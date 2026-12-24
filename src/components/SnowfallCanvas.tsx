@@ -112,23 +112,23 @@ export function SnowfallCanvas() {
     let frontGrad: CanvasGradient | string = "rgba(255, 255, 255, 0.88)";
 
     const rebuildSnowGradients = () => {
-      const rg = ctx.createLinearGradient(0, height - 28, 0, height);
+      const rg = ctx.createLinearGradient(0, height - 44, 0, height);
       if (isDark) {
-        rg.addColorStop(0, "rgba(125, 211, 252, 0.22)");
-        rg.addColorStop(1, "rgba(15, 23, 42, 0.38)");
+        rg.addColorStop(0, "rgba(125, 211, 252, 0.34)");
+        rg.addColorStop(1, "rgba(30, 58, 138, 0.52)");
       } else {
-        rg.addColorStop(0, "rgba(186, 230, 253, 0.42)");
-        rg.addColorStop(1, "rgba(224, 242, 254, 0.65)");
+        rg.addColorStop(0, "rgba(147, 213, 253, 0.52)");
+        rg.addColorStop(1, "rgba(186, 230, 253, 0.78)");
       }
       rearGrad = rg;
 
-      const fg = ctx.createLinearGradient(0, height - 24, 0, height);
+      const fg = ctx.createLinearGradient(0, height - 38, 0, height);
       if (isDark) {
-        fg.addColorStop(0, "rgba(224, 242, 254, 0.34)");
-        fg.addColorStop(1, "rgba(56, 189, 248, 0.16)");
+        fg.addColorStop(0, "rgba(224, 247, 255, 0.58)");
+        fg.addColorStop(1, "rgba(125, 211, 252, 0.34)");
       } else {
-        fg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
-        fg.addColorStop(1, "rgba(240, 249, 255, 0.94)");
+        fg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        fg.addColorStop(1, "rgba(224, 242, 254, 0.98)");
       }
       frontGrad = fg;
     };
@@ -136,11 +136,11 @@ export function SnowfallCanvas() {
     const seedDrift = () => {
       for (let i = 0; i < BINS; i++) {
         const u = i / (BINS - 1);
-        const edgeLift = Math.pow(Math.abs(u - 0.5) * 2, 1.8) * 7;
+        const edgeLift = Math.pow(Math.abs(u - 0.5) * 2, 1.8) * 10;
         const undulation =
-          Math.sin(u * Math.PI * 5.5) * 2.6 + Math.cos(u * Math.PI * 11) * 1.4;
-        snowHeight[i] = Math.max(4, 7.5 + edgeLift + undulation);
-        backDrift[i] = Math.max(6, 11 + edgeLift * 1.2 + Math.cos(u * Math.PI * 4.2) * 3.2);
+          Math.sin(u * Math.PI * 5.5) * 3.6 + Math.cos(u * Math.PI * 11) * 1.9;
+        snowHeight[i] = Math.max(7, 12 + edgeLift + undulation);
+        backDrift[i] = Math.max(11, 18 + edgeLift * 1.25 + Math.cos(u * Math.PI * 4.2) * 4.5);
       }
     };
 
@@ -205,21 +205,31 @@ export function SnowfallCanvas() {
       const normalized = (e.clientX / Math.max(width, 1) - 0.5) * 1.4;
       pointerWindRef.current = normalized;
 
-      // Interactive Snow-Brush & Kitty Paw Stamps near bottom snowdrift!
-      if (e.clientY > height - 74) {
+      // Interactive Snow-Brush / Plow & Kitty Paw Stamps near bottom snowdrift!
+      if (e.clientY > height - 92) {
         const bin = Math.max(
           0,
           Math.min(BINS - 1, Math.floor((e.clientX / Math.max(width, 1)) * BINS))
         );
-        // Brush snow aside gently around pointer
+        // Carve center furrow and displace snow onto side shoulders for visible plowing
+        let displaced = 0;
         for (let offset = -3; offset <= 3; offset++) {
           const b = bin + offset;
           if (b < 0 || b >= BINS) continue;
           const falloff = 1 - Math.abs(offset) / 4;
-          snowHeight[b] = Math.max(2.5, snowHeight[b] - 2.2 * falloff);
+          const prev = snowHeight[b];
+          const next = Math.max(4, prev - 3.2 * falloff);
+          displaced += prev - next;
+          snowHeight[b] = next;
+        }
+        const pushPerShoulder = displaced * 0.16;
+        for (const offset of [-5, -4, 4, 5]) {
+          const b = bin + offset;
+          if (b < 0 || b >= BINS) continue;
+          snowHeight[b] = Math.min(38, snowHeight[b] + pushPerShoulder);
         }
         // Kick up sparkling powder snow!
-        spawnPuff(e.clientX, height - snowHeight[bin] - 2, 4, 1.35);
+        spawnPuff(e.clientX, height - snowHeight[bin] - 2, 5, 1.55);
 
         // Stamp delicate fading snow-kitty paw print along the snowbank
         if (Math.abs(e.clientX - lastPawX) > 64) {
@@ -269,7 +279,8 @@ export function SnowfallCanvas() {
     const drawSnowCurve = (
       heights: Float32Array,
       fillStyle: CanvasGradient | string,
-      strokeStyle: string
+      strokeStyle: string,
+      haloStyle?: string
     ) => {
       const stepX = width / (BINS - 1);
       ctx.beginPath();
@@ -292,18 +303,30 @@ export function SnowfallCanvas() {
       ctx.fillStyle = fillStyle;
       ctx.fill();
 
-      // Luminous top frost rim
-      ctx.beginPath();
-      ctx.moveTo(0, height - heights[0]);
-      for (let i = 0; i < BINS - 1; i++) {
-        const x0 = i * stepX;
-        const y0 = height - heights[i];
-        const x1 = (i + 1) * stepX;
-        const y1 = height - heights[i + 1];
-        ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      // Subtle ice-blue outer rim halo for contrast over white wallpaper areas
+      const traceCrest = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, height - heights[0]);
+        for (let i = 0; i < BINS - 1; i++) {
+          const x0 = i * stepX;
+          const y0 = height - heights[i];
+          const x1 = (i + 1) * stepX;
+          const y1 = height - heights[i + 1];
+          ctx.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+        }
+      };
+
+      if (haloStyle) {
+        traceCrest();
+        ctx.strokeStyle = haloStyle;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
       }
+
+      // Luminous top frost rim
+      traceCrest();
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = haloStyle ? 1.6 : 1.25;
       ctx.stroke();
     };
 
@@ -346,13 +369,13 @@ export function SnowfallCanvas() {
 
         // Snowflake physically lands on the bottom snowdrift!
         if (f.y >= groundY) {
-          const deposit = f.crystal ? 0.85 : 0.32;
-          snowHeight[bin] = Math.min(24, snowHeight[bin] + deposit);
-          if (bin > 0) snowHeight[bin - 1] = Math.min(24, snowHeight[bin - 1] + deposit * 0.45);
-          if (bin < BINS - 1) snowHeight[bin + 1] = Math.min(24, snowHeight[bin + 1] + deposit * 0.45);
+          const deposit = f.crystal ? 1.25 : 0.5;
+          snowHeight[bin] = Math.min(38, snowHeight[bin] + deposit);
+          if (bin > 0) snowHeight[bin - 1] = Math.min(38, snowHeight[bin - 1] + deposit * 0.45);
+          if (bin < BINS - 1) snowHeight[bin + 1] = Math.min(38, snowHeight[bin + 1] + deposit * 0.45);
 
           if (f.crystal) {
-            spawnPuff(f.x, groundY, 2, 0.75);
+            spawnPuff(f.x, groundY, 2, 0.85);
           }
 
           f.y = -14;
@@ -379,19 +402,20 @@ export function SnowfallCanvas() {
       // 2) Smooth snowdrift diffusion + gentle equilibrium melt
       for (let i = 1; i < BINS - 1; i++) {
         const avg = (snowHeight[i - 1] + snowHeight[i] * 6 + snowHeight[i + 1]) / 8;
-        snowHeight[i] = Math.max(4.5, avg - 0.0045 * dt);
+        snowHeight[i] = Math.max(8, avg - 0.003 * dt);
       }
 
       // 3) Render Dual-Layer Translucent Winter Snowdrift Horizon using cached gradients
       drawSnowCurve(
         backDrift,
         rearGrad,
-        isDark ? "rgba(186, 230, 253, 0.24)" : "rgba(255, 255, 255, 0.55)"
+        isDark ? "rgba(186, 230, 253, 0.38)" : "rgba(255, 255, 255, 0.72)"
       );
       drawSnowCurve(
         snowHeight,
         frontGrad,
-        isDark ? "rgba(224, 247, 255, 0.62)" : "rgba(255, 255, 255, 0.98)"
+        isDark ? "rgba(224, 247, 255, 0.82)" : "rgba(255, 255, 255, 0.99)",
+        isDark ? "rgba(56, 189, 248, 0.36)" : "rgba(125, 211, 252, 0.58)"
       );
 
       // 4) Draw Fading Snow-Kitty Paw Tracks along the snowbank

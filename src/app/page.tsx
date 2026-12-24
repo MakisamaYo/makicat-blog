@@ -98,8 +98,8 @@ export default async function HomePage() {
     }));
 
   return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* Static Zero-Lag 35mm Optical Lens Vignette & Micro Film Grain */}
+    <>
+      {/* Static Zero-Lag 35mm Optical Lens Vignette & Micro Film Grain (kept outside space-y so fixed inset-0 stays 100vh!) */}
       <div
         aria-hidden="true"
         className="cinema-optical-vignette pointer-events-none fixed inset-0 z-[5]"
@@ -110,7 +110,8 @@ export default async function HomePage() {
       />
       <HomeCinemaRail />
 
-      {/* Anime Ice-Crystal Hero with Tier-1 Optical Quartz Plate */}
+      <div className="space-y-16 sm:space-y-20">
+        {/* Anime Ice-Crystal Hero with Tier-1 Optical Quartz Plate */}
       <section
         id="scene-hero"
         className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
@@ -432,6 +433,7 @@ export default async function HomePage() {
       </section>
         </div>
       </CinemaReveal>
-    </div>
+      </div>
+    </>
   );
 }
