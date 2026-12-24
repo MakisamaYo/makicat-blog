@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ListMusic,
   Pause,
@@ -35,6 +37,7 @@ const DEFAULT_CHORDS = [
 ];
 
 const FFT_BAR_COUNT = 16;
+const DOCK_COMPACT_KEY = "yukilog-bgm-dock-compact";
 
 export type AcousticPreset = "crystal" | "hall" | "lofi";
 
@@ -62,6 +65,7 @@ export function BgmPlayer() {
     }))
   );
   const [expanded, setExpanded] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [showList, setShowList] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
@@ -86,8 +90,15 @@ export function BgmPlayer() {
   const expandedBarsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const miniBarsRef = useRef<(HTMLSpanElement | null)[]>([]);
 
-  // Load dynamic playlist from /api/bgm
+  // Load dynamic playlist from /api/bgm & restore saved compact dock preference
   useEffect(() => {
+    try {
+      if (window.localStorage.getItem(DOCK_COMPACT_KEY) === "1") {
+        setCompact(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
     fetch("/api/bgm", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { tracks?: BgmTrackItem[] } | null) => {
@@ -96,6 +107,15 @@ export function BgmPlayer() {
         }
       })
       .catch(() => {});
+  }, []);
+
+  const toggleCompact = useCallback((next: boolean) => {
+    setCompact(next);
+    try {
+      window.localStorage.setItem(DOCK_COMPACT_KEY, next ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const currentTrack = tracks[trackIndex % Math.max(tracks.length, 1)] || tracks[0];
@@ -668,9 +688,12 @@ export function BgmPlayer() {
       />
 
       {!expanded ? (
-        /* ===== COLLAPSED: Translucent Acrylic Mini-CD Capsule ===== */
+        /* ===== COLLAPSED: Switchable Ultra-Compact Mini-CD Puck (68px) or Sleek Capsule ===== */
         <div
-          className={`ice-glass-strong group relative overflow-hidden rounded-2xl border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          data-testid={compact ? "bgm-mini-puck" : "bgm-capsule-dock"}
+          className={`ice-glass-strong group relative overflow-hidden border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            compact ? "rounded-full" : "rounded-2xl"
+          } ${
             playing
               ? "border-sky-400/55 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.42)] dark:border-cyan-300/35 dark:shadow-[0_14px_36px_-12px_rgba(56,189,248,0.38)]"
               : "border-white/70 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] hover:border-sky-400/55 dark:border-sky-200/18"
@@ -682,14 +705,35 @@ export function BgmPlayer() {
             className="pointer-events-none absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/90 to-transparent dark:via-cyan-200/45"
           />
 
-          <div className="flex items-center gap-2.5 p-1.5 sm:pr-2">
+          <div
+            className={`flex items-center ${
+              compact ? "gap-1 p-1.5 pr-1.5" : "gap-2 p-1.5 sm:pr-1.5"
+            }`}
+          >
+            {/* Restore / Expand handle when shortened to ultra-compact mini CD puck */}
+            {compact && (
+              <button
+                type="button"
+                onClick={() => toggleCompact(false)}
+                aria-label="展开音乐胶囊"
+                title={`展开音乐栏 · ${currentTrack.title}`}
+                className="flex h-7 w-5 items-center justify-center rounded-full text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 active:scale-95 dark:hover:text-cyan-200"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+            )}
+
             {/* Tactile Mini Vinyl / CD Disc (Direct Play/Pause Toggle) */}
             <button
               type="button"
               onClick={handleQuickTogglePlay}
               aria-label={playing ? "暂停冬日 BGM" : "播放冬日 BGM"}
-              title={playing ? "暂停播放（Alt+P）" : "点击播放冬日 BGM（Alt+P）"}
-              className="group/disc relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none"
+              title={
+                playing
+                  ? `正在播放：${currentTrack.title}（点击暂停）`
+                  : `点击播放：${currentTrack.title}（Alt+P）`
+              }
+              className="group/disc relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus:outline-none sm:h-10 sm:w-10"
             >
               {/* Soft playing halo */}
               {playing && (
@@ -701,7 +745,7 @@ export function BgmPlayer() {
 
               {/* Spinning Cover CD with etched groove ring + holographic glint */}
               <span
-                className={`relative block h-10 w-10 overflow-hidden rounded-full border border-white/80 bg-slate-900 shadow-[0_4px_12px_-3px_rgba(14,165,233,0.45)] ring-1 ring-sky-400/35 dark:border-cyan-200/35 ${
+                className={`relative block h-full w-full overflow-hidden rounded-full border border-white/80 bg-slate-900 shadow-[0_4px_12px_-3px_rgba(14,165,233,0.45)] ring-1 ring-sky-400/35 dark:border-cyan-200/35 ${
                   playing ? "animate-spin-slow" : ""
                 }`}
               >
@@ -739,94 +783,90 @@ export function BgmPlayer() {
               </span>
             </button>
 
-            {/* Single-Line Track Info + Live Mini Spectrum (Opens Expanded CD Deck) */}
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              aria-label="展开冰晶随身听音乐舱"
-              className="hidden min-w-0 max-w-[148px] flex-col items-start text-left transition-opacity hover:opacity-90 focus:outline-none sm:flex"
-            >
-              <span className="w-full truncate text-[12px] font-bold leading-tight tracking-tight text-[var(--fg-primary)]">
-                {currentTrack.title}
-              </span>
-              <span className="mt-1 flex w-full items-center gap-1.5 text-[10px] font-medium leading-none text-sky-700/90 dark:text-cyan-200/85">
-                {/* 4-Bar Live Mini Spectrum */}
-                <span
-                  className="inline-flex h-2.5 shrink-0 items-end gap-[2px]"
-                  aria-hidden="true"
+            {!compact && (
+              <>
+                {/* Single-Line Track Info + Live Mini Spectrum (Opens Expanded CD Deck) */}
+                <button
+                  type="button"
+                  onClick={() => setExpanded(true)}
+                  aria-label="展开冰晶随身听音乐舱"
+                  className="hidden min-w-0 max-w-[116px] flex-col items-start text-left transition-opacity hover:opacity-90 focus:outline-none sm:flex"
                 >
-                  {[0, 1, 2, 3].map((i) => (
+                  <span className="w-full truncate text-[12px] font-bold leading-tight tracking-tight text-[var(--fg-primary)]">
+                    {currentTrack.title}
+                  </span>
+                  <span className="mt-1 flex w-full items-center gap-1.5 text-[10px] font-medium leading-none text-sky-700/90 dark:text-cyan-200/85">
+                    {/* 4-Bar Live Mini Spectrum */}
                     <span
-                      key={i}
-                      ref={(el) => {
-                        miniBarsRef.current[i] = el;
-                      }}
-                      style={{
-                        transform: playing
-                          ? "scaleY(0.35)"
-                          : `scaleY(${[0.32, 0.62, 0.44, 0.28][i]})`,
-                      }}
-                      className={`h-full w-[2px] origin-bottom rounded-full will-change-transform ${
-                        playing
-                          ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-indigo-400"
-                          : "bg-sky-400/55 dark:bg-cyan-300/45"
-                      }`}
-                    />
-                  ))}
-                </span>
-                <span className="truncate font-mono text-[10px]">
-                  {playing
-                    ? isRealAudio && duration > 0
-                      ? `${formatTime(currentTime)} · ${currentTrack.artist}`
-                      : currentTrack.artist
-                    : "冬日 BGM · 点击试听"}
-                </span>
-              </span>
-            </button>
+                      className="inline-flex h-2.5 shrink-0 items-end gap-[2px]"
+                      aria-hidden="true"
+                    >
+                      {[0, 1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          ref={(el) => {
+                            miniBarsRef.current[i] = el;
+                          }}
+                          style={{
+                            transform: playing
+                              ? "scaleY(0.35)"
+                              : `scaleY(${[0.32, 0.62, 0.44, 0.28][i]})`,
+                          }}
+                          className={`h-full w-[2px] origin-bottom rounded-full will-change-transform ${
+                            playing
+                              ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-indigo-400"
+                              : "bg-sky-400/55 dark:bg-cyan-300/45"
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    <span className="truncate font-mono text-[10px]">
+                      {playing
+                        ? isRealAudio && duration > 0
+                          ? `${formatTime(currentTime)} · ${currentTrack.artist}`
+                          : currentTrack.artist
+                        : "冬日 BGM"}
+                    </span>
+                  </span>
+                </button>
 
-            {/* Mobile-only compact expand trigger */}
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              aria-label="展开播放器面板"
-              className="flex h-7 w-6 items-center justify-center rounded-lg text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 sm:hidden dark:hover:text-cyan-200"
-            >
-              <ChevronUp className="h-3.5 w-3.5" />
-            </button>
+                {/* Mobile-only compact expand trigger */}
+                <button
+                  type="button"
+                  onClick={() => setExpanded(true)}
+                  aria-label="展开播放器面板"
+                  className="flex h-7 w-6 items-center justify-center rounded-lg text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 sm:hidden dark:hover:text-cyan-200"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
 
-            {/* Hairline Divider + Micro Action Buttons */}
-            <div className="hidden items-center gap-1 border-l border-sky-900/10 pl-1.5 sm:flex dark:border-sky-200/14">
-              <button
-                type="button"
-                onClick={handleQuickTogglePlay}
-                aria-label={playing ? "暂停" : "播放"}
-                title={playing ? "暂停" : "播放"}
-                className={`flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-95 ${
-                  playing
-                    ? "bg-sky-500/18 text-sky-700 hover:bg-sky-500/28 dark:bg-cyan-400/20 dark:text-cyan-200"
-                    : "bg-white/55 text-slate-700 hover:bg-sky-500/15 hover:text-sky-700 dark:bg-slate-900/55 dark:text-sky-200 dark:hover:bg-cyan-400/18"
-                }`}
-              >
-                {playing ? (
-                  <Pause className="h-3.5 w-3.5 fill-current" />
-                ) : (
-                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setExpanded(true)}
-                aria-label="展开播放器面板"
-                title="展开歌单与频谱面板"
-                className="flex h-7 w-7 items-center justify-center rounded-xl text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 active:scale-95 dark:hover:text-cyan-200"
-              >
-                <ChevronUp className="h-3.5 w-3.5" />
-              </button>
-            </div>
+                {/* Hairline Divider + Micro Action Buttons (Expand Deck + Shorten to Mini Disc) */}
+                <div className="hidden items-center gap-0.5 border-l border-sky-900/10 pl-1 sm:flex dark:border-sky-200/14">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(true)}
+                    aria-label="展开播放器面板"
+                    title="展开歌单与声谱面板"
+                    className="flex h-7 w-7 items-center justify-center rounded-xl text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 active:scale-95 dark:hover:text-cyan-200"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleCompact(true)}
+                    aria-label="缩短为迷你唱片"
+                    title="缩短隐藏文字，仅保留小唱片"
+                    className="flex h-7 w-7 items-center justify-center rounded-xl text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 active:scale-95 dark:hover:text-cyan-200"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Razor-thin bottom progress rail for real cloud audio */}
-          {playing && isRealAudio && duration > 0 && (
+          {!compact && playing && isRealAudio && duration > 0 && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-sky-900/8 dark:bg-sky-200/10"
