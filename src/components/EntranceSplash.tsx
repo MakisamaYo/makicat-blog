@@ -570,18 +570,38 @@ export function EntranceSplash() {
       }`}
     >
       {/* ===== 5-COLUMN ARCHITECTURAL STUDIO SHUTTER BACKDROP (Porcelain Snow-White Day / Graphite Obsidian Dark) ===== */}
-      <div aria-hidden="true" className="absolute inset-0 grid grid-cols-5">
+      <div aria-hidden="true" className="absolute inset-0">
+        {/* Seamless solid backing while loading/impact so fractional DPI scaling can NEVER bleed a 1px gap */}
+        {!isShutter && (
+          <div
+            className={`absolute inset-0 ${
+              isImpact
+                ? "bg-slate-950 dark:bg-white"
+                : "bg-[#f5f8fc] dark:bg-[#090d16]"
+            }`}
+          />
+        )}
         {[0, 1, 2, 3, 4].map((col) => (
           <div
             key={col}
             style={{
+              left: `${col * 20}%`,
+              width: col < 4 ? "calc(20% + 2px)" : "20%",
               transitionDelay: isShutter ? `${col * 58}ms` : "0ms",
             }}
-            className={`relative h-full w-full border-r border-slate-900/[0.06] transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform last:border-r-0 dark:border-sky-100/[0.07] ${
+            className={`absolute inset-y-0 transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+              col > 0
+                ? "border-l border-slate-900/[0.06] dark:border-sky-100/[0.07]"
+                : ""
+            } ${
               isImpact
                 ? "bg-slate-950 dark:bg-white"
                 : "bg-[#f5f8fc] dark:bg-[#090d16]"
-            } ${isShutter ? "-translate-y-full" : "translate-y-0"}`}
+            } ${
+              isShutter
+                ? "will-change-transform -translate-y-full"
+                : "translate-y-0"
+            }`}
           />
         ))}
       </div>
