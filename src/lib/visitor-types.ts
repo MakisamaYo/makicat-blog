@@ -8,41 +8,21 @@ export const VISITOR_MOOD_TAGS = [
 
 export type VisitorMoodTag = (typeof VISITOR_MOOD_TAGS)[number];
 
-export interface VisitorEntry {
-  id: string;
-  visitorNo: number;
-  hashPrefix: string;
-  region: string;
-  os: string;
-  browser: string;
-  deviceType: "desktop" | "mobile";
-  path: string;
-  pageLabel: string;
-  moodTag?: string;
-  visitedAt: string;
-}
-
 export interface VisitorDailyPoint {
   date: string;
   count: number;
 }
 
-export interface CurrentVisitorInfo {
-  visitorNo: number;
-  hashPrefix: string;
-  region: string;
-  os: string;
-  browser: string;
-  moodTag?: string;
-  isReturning: boolean;
-}
-
 export interface VisitorSummary {
   totalVisits: number;
-  uniqueVisitors: number;
   todayVisits: number;
   onlineNow: number;
+  /** Current date in Asia/Shanghai (YYYY-MM-DD) */
+  todayKey: string;
+  /** Daily visitor counts keyed by YYYY-MM-DD (retained up to 366 days for calendar browsing) */
+  dailyCounts: Record<string, number>;
+  /** Convenience last 14-day series */
   dailySeries: VisitorDailyPoint[];
-  recent: VisitorEntry[];
-  currentVisitor?: CurrentVisitorInfo;
+  /** Aggregate anonymous mood stamp counts */
+  moodCounts: Record<string, number>;
 }

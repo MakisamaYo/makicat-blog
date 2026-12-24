@@ -3,53 +3,102 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-const SESSION_KEY = "yukilog-visitor-session-v1";
+const SESSION_ID_KEY = "yukilog-anon-session-v2";
+const VISITOR_KEY_STORAGE = "yukilog-anon-visitor-v2";
+const HEARTBEAT_MS = 4 * 60 * 1000;
+
+function generateAnonToken(prefix: string): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    }
+  } catch {
+    // fallback below
+  }
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function getOrCreateAnonVisitorTokens(): {
+  sessionId: string;
+  visitorKey: string;
+} {
+  let sessionId = "";
+  let visitorKey = "";
+  try {
+    sessionId = window.sessionStorage.getItem(SESSION_ID_KEY) || "";
+    if (!sessionId) {
+      sessionId = generateAnonToken("s");
+      window.sessionStorage.setItem(SESSION_ID_KEY, sessionId);
+    }
+  } catch {
+    sessionId = generateAnonToken("s");
+  }
+
+  try {
+    visitorKey = window.localStorage.getItem(VISITOR_KEY_STORAGE) || "";
+    if (!visitorKey) {
+      visitorKey = generateAnonToken("v");
+      window.localStorage.setItem(VISITOR_KEY_STORAGE, visitorKey);
+    }
+  } catch {
+    visitorKey = sessionId;
+  }
+
+  return { sessionId, visitorKey };
+}
 
 /**
- * Lightweight invisible site-wide visitor beacon.
- * - Fires once on initial session arrival (isNewSession = true) and on route switches (isNewSession = false).
- * - Broadcasts the updated VisitorSummary via a CustomEvent so HomeVisitorLog refreshes immediately
- *   without firing duplicate API requests.
+ * Privacy-first zero-IP visitor beacon.
+ * - Uses only browser-local random tokens (no IP, geolocation, or device fingerprinting).
+ * - Updates today's arrival count & live online counter cleanly, plus keeps online status fresh
+ *   with a gentle 4-minute heartbeat while the tab is visible.
  */
 export function VisitorTracker() {
   const pathname = usePathname();
-  const lastSentPathRef = useRef<string | null>(null);
+  const hasSentInitialRef = useRef(false);
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
-    if (lastSentPathRef.current === pathname) return;
-    lastSentPathRef.current = pathname;
 
-    let isNewSession = false;
-    try {
-      if (!window.sessionStorage.getItem(SESSION_KEY)) {
-        window.sessionStorage.setItem(SESSION_KEY, String(Date.now()));
-        isNewSession = true;
-      }
-    } catch {
-      // sessionStorage blocked -> default false
+    let disposed = false;
+
+    const sendPing = () => {
+      const { sessionId, visitorKey } = getOrCreateAnonVisitorTokens();
+      fetch("/api/visitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "visit", sessionId, visitorKey }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!disposed && data?.ok && data.summary) {
+            window.dispatchEvent(
+              new CustomEvent("yukilog:visitors-updated", {
+                detail: data.summary,
+              })
+            );
+          }
+        })
+        .catch(() => {
+          // silent fail
+        });
+    };
+
+    if (!hasSentInitialRef.current) {
+      hasSentInitialRef.current = true;
+      sendPing();
     }
 
-    const controller = new AbortController();
-    fetch("/api/visitors", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: pathname, isNewSession }),
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.ok && data.summary) {
-          window.dispatchEvent(
-            new CustomEvent("yukilog:visitors-updated", { detail: data.summary })
-          );
-        }
-      })
-      .catch(() => {
-        // silent fail — never disrupt UX
-      });
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        sendPing();
+      }
+    }, HEARTBEAT_MS);
 
-    return () => controller.abort();
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
   }, [pathname]);
 
   return null;

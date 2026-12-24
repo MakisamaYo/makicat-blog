@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import {
@@ -8,29 +7,33 @@ import {
 } from "@/lib/store";
 import {
   VISITOR_MOOD_TAGS,
-  type CurrentVisitorInfo,
   type VisitorDailyPoint,
-  type VisitorEntry,
   type VisitorMoodTag,
   type VisitorSummary,
 } from "@/lib/visitor-types";
 
 export {
   VISITOR_MOOD_TAGS,
-  type CurrentVisitorInfo,
   type VisitorDailyPoint,
-  type VisitorEntry,
   type VisitorMoodTag,
   type VisitorSummary,
 };
 
+/**
+ * Privacy-first zero-IP visitor telemetry state.
+ * - Never reads, hashes, or stores IP addresses, geolocation, or browser/OS fingerprints.
+ * - Tracks only aggregate arrival counts, daily counts (for calendar), and anonymous active sessions.
+ */
 interface StoredVisitorState {
   totalVisits: number;
-  nextVisitorNo: number;
-  uniqueHashes: string[];
   dailyCounts: Record<string, number>;
+  /** Anonymous random sessionId -> lastSeen timestamp (ms), pruned after 10 min */
   activeSessions: Record<string, number>;
-  recent: VisitorEntry[];
+  /** Today's anonymous random visitor keys only (pruned on day rollover) to keep daily counts honest on F5 */
+  todayKeysDate: string;
+  todayVisitorKeys: string[];
+  /** Aggregate mood stamp tallies */
+  moodCounts: Record<string, number>;
 }
 
 const BLOB_KEY = "visitors-v1";
@@ -38,15 +41,12 @@ const LOCAL_FILENAME = ".visitors.json";
 const LOCAL_PATH = path.join(process.cwd(), "content", LOCAL_FILENAME);
 
 const ONLINE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_RECENT_ENTRIES = 30;
-const MAX_UNIQUE_HASHES = 5000;
-const MAX_DAILY_DAYS = 90;
-const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_DAILY_DAYS = 366;
+const MAX_TODAY_KEYS = 10000;
 
 let memoryState: StoredVisitorState | null = null;
-const geoCache = new Map<string, { region: string; expiresAt: number }>();
 
-function getShanghaiDateKey(date = new Date()): string {
+export function getShanghaiDateKey(date = new Date()): string {
   try {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Shanghai",
@@ -66,57 +66,76 @@ function getShanghaiDateKey(date = new Date()): string {
 function buildEmptyState(): StoredVisitorState {
   return {
     totalVisits: 0,
-    nextVisitorNo: 1,
-    uniqueHashes: [],
     dailyCounts: {},
     activeSessions: {},
-    recent: [],
+    todayKeysDate: getShanghaiDateKey(),
+    todayVisitorKeys: [],
+    moodCounts: {},
   };
+}
+
+function sanitizeToken(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
 }
 
 function normalizeState(raw: unknown): StoredVisitorState {
   if (!raw || typeof raw !== "object") return buildEmptyState();
   const obj = raw as Partial<StoredVisitorState>;
-  const totalVisits =
-    typeof obj.totalVisits === "number" && Number.isFinite(obj.totalVisits) && obj.totalVisits >= 0
-      ? Math.floor(obj.totalVisits)
-      : 0;
-  const recent = Array.isArray(obj.recent)
-    ? obj.recent
-        .filter((item): item is VisitorEntry => Boolean(item && typeof item === "object" && item.id))
-        .slice(0, MAX_RECENT_ENTRIES)
-    : [];
-  const nextVisitorNo =
-    typeof obj.nextVisitorNo === "number" && obj.nextVisitorNo >= 1
-      ? Math.floor(obj.nextVisitorNo)
-      : Math.max(totalVisits + 1, (recent[0]?.visitorNo ?? 0) + 1);
-  const uniqueHashes = Array.isArray(obj.uniqueHashes)
-    ? obj.uniqueHashes.map(String).slice(-MAX_UNIQUE_HASHES)
-    : [];
+  const todayKey = getShanghaiDateKey();
+
   const dailyCounts: Record<string, number> = {};
   if (obj.dailyCounts && typeof obj.dailyCounts === "object") {
     for (const [k, v] of Object.entries(obj.dailyCounts)) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v >= 0) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && Number.isFinite(v) && v >= 0) {
         dailyCounts[k] = Math.floor(v);
       }
     }
   }
+
+  const dailySum = Object.values(dailyCounts).reduce((acc, n) => acc + n, 0);
+  const totalVisits =
+    typeof obj.totalVisits === "number" && Number.isFinite(obj.totalVisits) && obj.totalVisits >= 0
+      ? Math.max(Math.floor(obj.totalVisits), dailySum)
+      : dailySum;
+
   const activeSessions: Record<string, number> = {};
   if (obj.activeSessions && typeof obj.activeSessions === "object") {
     const now = Date.now();
     for (const [k, v] of Object.entries(obj.activeSessions)) {
-      if (typeof v === "number" && now - v <= ONLINE_WINDOW_MS) {
-        activeSessions[k] = v;
+      const cleanKey = sanitizeToken(k);
+      if (cleanKey && typeof v === "number" && now - v <= ONLINE_WINDOW_MS) {
+        activeSessions[cleanKey] = v;
       }
     }
   }
+
+  const sameDay = obj.todayKeysDate === todayKey;
+  const todayVisitorKeys =
+    sameDay && Array.isArray(obj.todayVisitorKeys)
+      ? obj.todayVisitorKeys
+          .map(sanitizeToken)
+          .filter(Boolean)
+          .slice(-MAX_TODAY_KEYS)
+      : [];
+
+  const moodCounts: Record<string, number> = {};
+  if (obj.moodCounts && typeof obj.moodCounts === "object") {
+    for (const tag of VISITOR_MOOD_TAGS) {
+      const val = (obj.moodCounts as Record<string, unknown>)[tag];
+      if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+        moodCounts[tag] = Math.floor(val);
+      }
+    }
+  }
+
   return {
     totalVisits,
-    nextVisitorNo,
-    uniqueHashes,
     dailyCounts,
     activeSessions,
-    recent,
+    todayKeysDate: todayKey,
+    todayVisitorKeys,
+    moodCounts,
   };
 }
 
@@ -134,19 +153,27 @@ async function loadState(): Promise<StoredVisitorState> {
 }
 
 async function saveState(state: StoredVisitorState): Promise<void> {
-  // Prune old daily keys to keep file tiny
+  // Retain up to 366 days of calendar history
   const sortedDates = Object.keys(state.dailyCounts).sort();
   if (sortedDates.length > MAX_DAILY_DAYS) {
     for (const oldKey of sortedDates.slice(0, sortedDates.length - MAX_DAILY_DAYS)) {
       delete state.dailyCounts[oldKey];
     }
   }
-  // Prune stale active sessions
+
+  // Prune stale online sessions
   const now = Date.now();
   for (const [k, ts] of Object.entries(state.activeSessions)) {
     if (now - ts > ONLINE_WINDOW_MS) {
       delete state.activeSessions[k];
     }
+  }
+
+  // Roll over today's deduplication list if date changed
+  const todayKey = getShanghaiDateKey();
+  if (state.todayKeysDate !== todayKey) {
+    state.todayKeysDate = todayKey;
+    state.todayVisitorKeys = [];
   }
 
   memoryState = state;
@@ -164,159 +191,10 @@ async function saveState(state: StoredVisitorState): Promise<void> {
   }
 }
 
-export function resolvePageLabel(rawPath: string): string {
-  const clean = (rawPath || "/").split("?")[0].split("#")[0].trim() || "/";
-  if (clean === "/") return "雪境首页";
-  if (clean === "/posts") return "文章馆";
-  if (clean.startsWith("/posts/")) return "文章阅读";
-  if (clean.startsWith("/moments")) return "生活碎碎念";
-  if (clean.startsWith("/gallery")) return "冰晶相册";
-  if (clean.startsWith("/music")) return "雪境音乐屋";
-  if (clean.startsWith("/acg")) return "番剧和游戏";
-  if (clean.startsWith("/about")) return "关于我";
-  if (clean.startsWith("/friends")) return "友链驿站";
-  if (clean.startsWith("/focus")) return "雪境自习室";
-  if (clean.startsWith("/archive")) return "时间归档";
-  if (clean.startsWith("/admin")) return "观测后台";
-  return "雪境漫游";
-}
-
-export function parseUserAgent(ua: string): {
-  os: string;
-  browser: string;
-  deviceType: "desktop" | "mobile";
-} {
-  const s = ua || "";
-  const isMobile = /Mobile|Android|iPhone|iPad|iPod|HarmonyOS/i.test(s);
-
-  let os = "未知系统";
-  if (/Windows NT/i.test(s)) os = "Windows";
-  else if (/iPhone|iPad|iPod/i.test(s)) os = "iOS";
-  else if (/Mac OS X|Macintosh/i.test(s)) os = "macOS";
-  else if (/HarmonyOS/i.test(s)) os = "HarmonyOS";
-  else if (/Android/i.test(s)) os = "Android";
-  else if (/Linux/i.test(s)) os = "Linux";
-
-  let browser = "浏览器";
-  if (/Edg\//i.test(s)) browser = "Edge";
-  else if (/OPR\/|Opera/i.test(s)) browser = "Opera";
-  else if (/MicroMessenger/i.test(s)) browser = "微信";
-  else if (/QQBrowser|MQQBrowser/i.test(s)) browser = "QQ浏览器";
-  else if (/Firefox\//i.test(s)) browser = "Firefox";
-  else if (/Chrome\/|CriOS\//i.test(s)) browser = "Chrome";
-  else if (/Safari\//i.test(s)) browser = "Safari";
-
-  return {
-    os,
-    browser,
-    deviceType: isMobile ? "mobile" : "desktop",
-  };
-}
-
 export function isBotUserAgent(ua: string): boolean {
   return /bot|crawler|spider|slurp|bingpreview|lighthouse|headlesschrome\/.*google|curl|wget|python-requests/i.test(
     ua || ""
   );
-}
-
-function isPrivateOrLocalIp(ip: string): boolean {
-  const clean = ip.replace(/^::ffff:/, "").trim();
-  if (!clean) return true;
-  if (
-    clean === "::1" ||
-    clean === "127.0.0.1" ||
-    clean === "localhost" ||
-    clean.startsWith("10.") ||
-    clean.startsWith("192.168.") ||
-    clean.startsWith("fc") ||
-    clean.startsWith("fd") ||
-    clean.startsWith("fe80:")
-  ) {
-    return true;
-  }
-  const m = clean.match(/^172\.(\d+)\./);
-  if (m) {
-    const second = Number(m[1]);
-    if (second >= 16 && second <= 31) return true;
-  }
-  return false;
-}
-
-export function computeVisitorHash(ip: string, userAgent: string): string {
-  const cleanIp = ip.replace(/^::ffff:/, "").trim() || "local";
-  const salt = process.env.ADMIN_SESSION_SECRET || "makicat-snowfield-visitor-v1";
-  return crypto
-    .createHash("sha256")
-    .update(`${salt}:${cleanIp}:${userAgent.slice(0, 120)}`)
-    .digest("hex")
-    .slice(0, 16);
-}
-
-export async function resolveVisitorRegion(
-  ip: string,
-  headerRegion?: string | null
-): Promise<string> {
-  if (headerRegion && headerRegion.trim()) {
-    return headerRegion.trim().slice(0, 24);
-  }
-  const cleanIp = ip.replace(/^::ffff:/, "").trim();
-  if (isPrivateOrLocalIp(cleanIp)) {
-    return "本地雪境 · 观测站";
-  }
-
-  const cached = geoCache.get(cleanIp);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.region;
-  }
-
-  let resolved = "远方雪境";
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1100);
-    try {
-      const res = await fetch(
-        `http://ip-api.com/json/${encodeURIComponent(cleanIp)}?lang=zh-CN&fields=status,country,regionName,city`,
-        { signal: controller.signal, cache: "no-store" }
-      );
-      if (res.ok) {
-        const data = (await res.json()) as {
-          status?: string;
-          country?: string;
-          regionName?: string;
-          city?: string;
-        };
-        if (data.status === "success") {
-          const regionName = (data.regionName || "").replace(/省$|市$|自治区$|特别行政区$/, "").trim();
-          const city = (data.city || "").replace(/市$/, "").trim();
-          const country = (data.country || "").trim();
-
-          if (country === "中国" || country === "China") {
-            if (regionName && city && regionName !== city) {
-              resolved = `${regionName} · ${city}`;
-            } else if (city || regionName) {
-              resolved = city || regionName;
-            } else {
-              resolved = "中国 · 雪境";
-            }
-          } else if (country && city && country !== city) {
-            resolved = `${country} · ${city}`;
-          } else if (country || city) {
-            resolved = country || city;
-          }
-        }
-      }
-    } finally {
-      clearTimeout(timer);
-    }
-  } catch {
-    // Non-blocking fallback when geo lookup times out or offline
-  }
-
-  geoCache.set(cleanIp, {
-    region: resolved,
-    expiresAt: Date.now() + GEO_CACHE_TTL_MS,
-  });
-  return resolved;
 }
 
 function buildDailySeries(dailyCounts: Record<string, number>, days = 14): VisitorDailyPoint[] {
@@ -333,217 +211,78 @@ function buildDailySeries(dailyCounts: Record<string, number>, days = 14): Visit
   return result;
 }
 
-function toSummary(
-  state: StoredVisitorState,
-  currentVisitor?: CurrentVisitorInfo,
-  recentLimit = 12
-): VisitorSummary {
+function toSummary(state: StoredVisitorState, ensureAtLeastOneOnline = false): VisitorSummary {
   const now = Date.now();
   const todayKey = getShanghaiDateKey();
   const onlineCount = Object.values(state.activeSessions).filter(
     (ts) => now - ts <= ONLINE_WINDOW_MS
   ).length;
-  const safeLimit = Math.max(1, Math.min(MAX_RECENT_ENTRIES, Math.floor(recentLimit)));
 
   return {
     totalVisits: state.totalVisits,
-    uniqueVisitors: Math.max(state.uniqueHashes.length, state.totalVisits > 0 ? 1 : 0),
     todayVisits: state.dailyCounts[todayKey] || 0,
-    onlineNow: Math.max(onlineCount, currentVisitor ? 1 : 0),
+    onlineNow: ensureAtLeastOneOnline ? Math.max(onlineCount, 1) : onlineCount,
+    todayKey,
+    dailyCounts: { ...state.dailyCounts },
     dailySeries: buildDailySeries(state.dailyCounts, 14),
-    recent: state.recent.slice(0, safeLimit),
-    currentVisitor,
+    moodCounts: { ...state.moodCounts },
   };
 }
 
-export async function readVisitorSummaryAsync(recentLimit = 12): Promise<VisitorSummary> {
+export async function readVisitorSummaryAsync(): Promise<VisitorSummary> {
   const state = await loadState();
-  return toSummary(state, undefined, recentLimit);
+  return toSummary(state, false);
 }
 
 export async function resetVisitorsAsync(): Promise<VisitorSummary> {
   const empty = buildEmptyState();
   await saveState(empty);
-  return toSummary(empty, undefined, 24);
-}
-
-export async function deleteVisitorEntryAsync(
-  entryId: string
-): Promise<VisitorSummary> {
-  const state = await loadState();
-  const cleanId = entryId.trim();
-  if (cleanId) {
-    state.recent = state.recent.filter((item) => item.id !== cleanId);
-    await saveState(state);
-  }
-  return toSummary(state, undefined, 24);
+  return toSummary(empty, false);
 }
 
 export async function recordVisitAsync(params: {
-  ip: string;
-  userAgent: string;
-  pathname: string;
-  headerRegion?: string | null;
-  isNewSession?: boolean;
+  sessionId: string;
+  visitorKey: string;
 }): Promise<VisitorSummary> {
   const state = await loadState();
-  const hash = computeVisitorHash(params.ip, params.userAgent);
-  const hashPrefix = hash.slice(0, 6);
-  const parsedUa = parseUserAgent(params.userAgent);
-  const region = await resolveVisitorRegion(params.ip, params.headerRegion);
-  const cleanPath = (params.pathname || "/").slice(0, 120);
-  const pageLabel = resolvePageLabel(cleanPath);
   const now = Date.now();
-  const nowIso = new Date(now).toISOString();
   const todayKey = getShanghaiDateKey(new Date(now));
 
-  const isReturning = state.uniqueHashes.includes(hash);
-  if (!isReturning) {
-    state.uniqueHashes.push(hash);
-    if (state.uniqueHashes.length > MAX_UNIQUE_HASHES) {
-      state.uniqueHashes = state.uniqueHashes.slice(-MAX_UNIQUE_HASHES);
-    }
+  if (state.todayKeysDate !== todayKey) {
+    state.todayKeysDate = todayKey;
+    state.todayVisitorKeys = [];
   }
 
-  state.activeSessions[hash] = now;
+  const cleanSession = sanitizeToken(params.sessionId) || `s_${now.toString(36)}`;
+  const cleanVisitor = sanitizeToken(params.visitorKey) || cleanSession;
 
-  // Check if the same visitor already logged a visit within the last 15 minutes
-  const existingIdx = state.recent.findIndex((item) => item.hashPrefix === hashPrefix);
-  const existingEntry = existingIdx >= 0 ? state.recent[existingIdx] : null;
-  const recentlyLogged =
-    existingEntry && now - new Date(existingEntry.visitedAt).getTime() < 15 * 60 * 1000;
+  // Refresh online presence (anonymous random session token, no IP)
+  state.activeSessions[cleanSession] = now;
 
-  let visitorNo: number;
-  let moodTag: string | undefined;
-
-  if (existingEntry && recentlyLogged && !params.isNewSession) {
-    // Update current route & timestamp on existing recent visit without inflating F5 refreshes
-    existingEntry.path = cleanPath;
-    existingEntry.pageLabel = pageLabel;
-    existingEntry.visitedAt = nowIso;
-    existingEntry.region = region;
-    visitorNo = existingEntry.visitorNo;
-    moodTag = existingEntry.moodTag;
-    if (existingIdx > 0) {
-      state.recent.splice(existingIdx, 1);
-      state.recent.unshift(existingEntry);
+  // Count at most once per anonymous browser key per calendar day so F5 refreshes stay honest
+  if (!state.todayVisitorKeys.includes(cleanVisitor)) {
+    state.todayVisitorKeys.push(cleanVisitor);
+    if (state.todayVisitorKeys.length > MAX_TODAY_KEYS) {
+      state.todayVisitorKeys = state.todayVisitorKeys.slice(-MAX_TODAY_KEYS);
     }
-  } else if (existingEntry && recentlyLogged && params.isNewSession) {
-    // Same visitor within 15m starting a new tab: refresh timestamp + route, keep visit count honest
-    existingEntry.path = cleanPath;
-    existingEntry.pageLabel = pageLabel;
-    existingEntry.visitedAt = nowIso;
-    existingEntry.region = region;
-    visitorNo = existingEntry.visitorNo;
-    moodTag = existingEntry.moodTag;
-    if (existingIdx > 0) {
-      state.recent.splice(existingIdx, 1);
-      state.recent.unshift(existingEntry);
-    }
-  } else {
-    // Genuine new visit
     state.totalVisits += 1;
-    visitorNo = state.nextVisitorNo;
-    state.nextVisitorNo += 1;
     state.dailyCounts[todayKey] = (state.dailyCounts[todayKey] || 0) + 1;
-
-    const entry: VisitorEntry = {
-      id: `${now}-${hashPrefix}`,
-      visitorNo,
-      hashPrefix,
-      region,
-      os: parsedUa.os,
-      browser: parsedUa.browser,
-      deviceType: parsedUa.deviceType,
-      path: cleanPath,
-      pageLabel,
-      visitedAt: nowIso,
-    };
-    state.recent.unshift(entry);
-    if (state.recent.length > MAX_RECENT_ENTRIES) {
-      state.recent = state.recent.slice(0, MAX_RECENT_ENTRIES);
-    }
   }
 
   await saveState(state);
-
-  return toSummary(state, {
-    visitorNo,
-    hashPrefix,
-    region,
-    os: parsedUa.os,
-    browser: parsedUa.browser,
-    moodTag,
-    isReturning,
-  });
+  return toSummary(state, true);
 }
 
-export async function stampVisitorMoodAsync(params: {
-  ip: string;
-  userAgent: string;
-  moodTag: VisitorMoodTag;
-  headerRegion?: string | null;
-}): Promise<VisitorSummary> {
+export async function stampVisitorMoodAsync(
+  moodTag: VisitorMoodTag,
+  sessionId?: string
+): Promise<VisitorSummary> {
   const state = await loadState();
-  const hash = computeVisitorHash(params.ip, params.userAgent);
-  const hashPrefix = hash.slice(0, 6);
-  const parsedUa = parseUserAgent(params.userAgent);
-  const region = await resolveVisitorRegion(params.ip, params.headerRegion);
-  const now = Date.now();
-  const nowIso = new Date(now).toISOString();
-  const todayKey = getShanghaiDateKey(new Date(now));
-
-  const isReturning = state.uniqueHashes.includes(hash);
-  if (!isReturning) {
-    state.uniqueHashes.push(hash);
+  const cleanSession = sanitizeToken(sessionId);
+  if (cleanSession) {
+    state.activeSessions[cleanSession] = Date.now();
   }
-  state.activeSessions[hash] = now;
-
-  const existingIdx = state.recent.findIndex((item) => item.hashPrefix === hashPrefix);
-  let visitorNo: number;
-
-  if (existingIdx >= 0) {
-    const entry = state.recent[existingIdx];
-    entry.moodTag = params.moodTag;
-    entry.visitedAt = nowIso;
-    visitorNo = entry.visitorNo;
-    if (existingIdx > 0) {
-      state.recent.splice(existingIdx, 1);
-      state.recent.unshift(entry);
-    }
-  } else {
-    state.totalVisits += 1;
-    visitorNo = state.nextVisitorNo;
-    state.nextVisitorNo += 1;
-    state.dailyCounts[todayKey] = (state.dailyCounts[todayKey] || 0) + 1;
-
-    state.recent.unshift({
-      id: `${now}-${hashPrefix}`,
-      visitorNo,
-      hashPrefix,
-      region,
-      os: parsedUa.os,
-      browser: parsedUa.browser,
-      deviceType: parsedUa.deviceType,
-      path: "/",
-      pageLabel: "雪境首页",
-      moodTag: params.moodTag,
-      visitedAt: nowIso,
-    });
-    if (state.recent.length > MAX_RECENT_ENTRIES) {
-      state.recent = state.recent.slice(0, MAX_RECENT_ENTRIES);
-    }
-  }
-
+  state.moodCounts[moodTag] = (state.moodCounts[moodTag] || 0) + 1;
   await saveState(state);
-
-  return toSummary(state, {
-    visitorNo,
-    hashPrefix,
-    region,
-    os: parsedUa.os,
-    browser: parsedUa.browser,
-    moodTag: params.moodTag,
-    isReturning,
-  });
+  return toSummary(state, Boolean(cleanSession));
 }

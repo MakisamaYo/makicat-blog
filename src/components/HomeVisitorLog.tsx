@@ -1,57 +1,100 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  CalendarDays,
   Check,
-  Clock3,
-  Compass,
+  ChevronLeft,
+  ChevronRight,
   Footprints,
-  MapPin,
-  Monitor,
   Radio,
   ShieldCheck,
-  Smartphone,
   Sparkles,
-  Users,
 } from "lucide-react";
 import {
   VISITOR_MOOD_TAGS,
-  type VisitorDailyPoint,
   type VisitorMoodTag,
   type VisitorSummary,
 } from "@/lib/visitor-types";
+import { getOrCreateAnonVisitorTokens } from "@/components/VisitorTracker";
 
-function formatRelativeTime(iso: string, nowMs: number): string {
-  const ts = new Date(iso).getTime();
-  if (!Number.isFinite(ts)) return "刚刚";
-  if (nowMs > 0) {
-    const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
-    if (diffSec < 45) return "刚刚";
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
+const WEEKDAY_HEADERS = ["一", "二", "三", "四", "五", "六", "日"];
+const LOCAL_STAMP_KEY = "yukilog-visitor-mood-stamp-v2";
+
+function parseYearMonth(dateKey: string): { year: number; month: number } {
+  const m = dateKey.match(/^(\d{4})-(\d{2})/);
+  if (m) {
+    return { year: Number(m[1]), month: Number(m[2]) };
   }
-  try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Shanghai",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(new Date(ts));
-    const mm = parts.find((p) => p.type === "month")?.value ?? "01";
-    const dd = parts.find((p) => p.type === "day")?.value ?? "01";
-    const hh = parts.find((p) => p.type === "hour")?.value ?? "00";
-    const mi = parts.find((p) => p.type === "minute")?.value ?? "00";
-    return `${mm}-${dd} ${hh}:${mi}`;
-  } catch {
-    return iso.slice(5, 16).replace("T", " ");
-  }
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
 }
 
-function padVisitorNo(n: number): string {
-  return `#${String(Math.max(1, n)).padStart(3, "0")}`;
+function formatDateKey(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function monthDiff(y1: number, m1: number, y2: number, m2: number): number {
+  return (y1 - y2) * 12 + (m1 - m2);
+}
+
+interface CalendarCell {
+  key: string;
+  day: number | null;
+  dateKey: string | null;
+  count: number;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+function buildMonthGrid(
+  year: number,
+  month: number,
+  todayKey: string,
+  dailyCounts: Record<string, number>
+): CalendarCell[] {
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+  const leadingBlanks = (firstDow + 6) % 7; // Mon=0..Sun=6
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells: CalendarCell[] = [];
+
+  for (let i = 0; i < leadingBlanks; i++) {
+    cells.push({
+      key: `blank-pre-${year}-${month}-${i}`,
+      day: null,
+      dateKey: null,
+      count: 0,
+      isToday: false,
+      isFuture: false,
+    });
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = formatDateKey(year, month, day);
+    cells.push({
+      key: dateKey,
+      day,
+      dateKey,
+      count: dailyCounts[dateKey] || 0,
+      isToday: dateKey === todayKey,
+      isFuture: dateKey > todayKey,
+    });
+  }
+
+  const trailingBlanks = (7 - (cells.length % 7)) % 7;
+  for (let i = 0; i < trailingBlanks; i++) {
+    cells.push({
+      key: `blank-post-${year}-${month}-${i}`,
+      day: null,
+      dateKey: null,
+      count: 0,
+      isToday: false,
+      isFuture: false,
+    });
+  }
+
+  return cells;
 }
 
 export function HomeVisitorLog({
@@ -60,40 +103,115 @@ export function HomeVisitorLog({
   initialSummary: VisitorSummary;
 }) {
   const [summary, setSummary] = useState<VisitorSummary>(initialSummary);
-  const [hoveredDay, setHoveredDay] = useState<VisitorDailyPoint | null>(null);
+  const initialYM = parseYearMonth(initialSummary.todayKey);
+  const [viewYear, setViewYear] = useState<number>(initialYM.year);
+  const [viewMonth, setViewMonth] = useState<number>(initialYM.month);
+  const [selectedDate, setSelectedDate] = useState<string>(initialSummary.todayKey);
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
+  const [activeMood, setActiveMood] = useState<VisitorMoodTag | null>(null);
   const [stampingTag, setStampingTag] = useState<VisitorMoodTag | null>(null);
-  const [nowMs, setNowMs] = useState<number>(0);
 
-  // Listen for live updates emitted by VisitorTracker (and refresh relative clock every 30s)
+  // Restore locally chosen mood stamp (stored only in browser sessionStorage)
   useEffect(() => {
-    setNowMs(Date.now());
+    try {
+      const saved = window.sessionStorage.getItem(LOCAL_STAMP_KEY) as VisitorMoodTag | null;
+      if (saved && VISITOR_MOOD_TAGS.includes(saved)) {
+        setActiveMood(saved);
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
+
+  // Listen for live updates emitted by VisitorTracker
+  useEffect(() => {
     const onUpdated = (e: Event) => {
       const detail = (e as CustomEvent<VisitorSummary>).detail;
       if (detail && typeof detail.totalVisits === "number") {
         setSummary(detail);
-        setNowMs(Date.now());
       }
     };
     window.addEventListener("yukilog:visitors-updated", onUpdated);
-
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 30_000);
-
-    return () => {
-      window.removeEventListener("yukilog:visitors-updated", onUpdated);
-      window.clearInterval(timer);
-    };
+    return () => window.removeEventListener("yukilog:visitors-updated", onUpdated);
   }, []);
+
+  const todayYM = useMemo(
+    () => parseYearMonth(summary.todayKey),
+    [summary.todayKey]
+  );
+
+  const calendarCells = useMemo(
+    () =>
+      buildMonthGrid(
+        viewYear,
+        viewMonth,
+        summary.todayKey,
+        summary.dailyCounts || {}
+      ),
+    [viewYear, viewMonth, summary.todayKey, summary.dailyCounts]
+  );
+
+  const monthStats = useMemo(() => {
+    let total = 0;
+    let peak = 0;
+    let activeDays = 0;
+    for (const c of calendarCells) {
+      if (c.day !== null && !c.isFuture) {
+        total += c.count;
+        if (c.count > 0) activeDays += 1;
+        if (c.count > peak) peak = c.count;
+      }
+    }
+    return { total, peak, activeDays };
+  }, [calendarCells]);
+
+  const isCurrentMonth =
+    viewYear === todayYM.year && viewMonth === todayYM.month;
+  const canGoPrev = monthDiff(todayYM.year, todayYM.month, viewYear, viewMonth) < 11;
+  const canGoNext = !isCurrentMonth;
+
+  const goPrevMonth = () => {
+    if (!canGoPrev) return;
+    if (viewMonth === 1) {
+      setViewYear((y) => y - 1);
+      setViewMonth(12);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (!canGoNext) return;
+    if (viewMonth === 12) {
+      setViewYear((y) => y + 1);
+      setViewMonth(1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const goTodayMonth = () => {
+    setViewYear(todayYM.year);
+    setViewMonth(todayYM.month);
+    setSelectedDate(summary.todayKey);
+  };
+
+  const focusedDate = hoveredDate || selectedDate || summary.todayKey;
+  const focusedCount = (summary.dailyCounts || {})[focusedDate] || 0;
+  const focusedRatio =
+    monthStats.peak > 0
+      ? Math.min(100, Math.round((focusedCount / monthStats.peak) * 100))
+      : 0;
 
   const handleMoodStamp = async (tag: VisitorMoodTag) => {
     if (stampingTag) return;
     setStampingTag(tag);
     try {
+      const { sessionId } = getOrCreateAnonVisitorTokens();
       const res = await fetch("/api/visitors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "mood", moodTag: tag }),
+        body: JSON.stringify({ action: "mood", moodTag: tag, sessionId }),
       });
       if (res.ok) {
         const data = (await res.json()) as {
@@ -102,7 +220,12 @@ export function HomeVisitorLog({
         };
         if (data?.ok && data.summary) {
           setSummary(data.summary);
-          setNowMs(Date.now());
+          setActiveMood(tag);
+          try {
+            window.sessionStorage.setItem(LOCAL_STAMP_KEY, tag);
+          } catch {
+            // ignore
+          }
           window.dispatchEvent(
             new CustomEvent("yukilog:visitor-mood-stamped", {
               detail: { moodTag: tag },
@@ -117,12 +240,6 @@ export function HomeVisitorLog({
     }
   };
 
-  const dailySeries = summary.dailySeries || [];
-  const maxDaily = Math.max(1, ...dailySeries.map((d) => d.count));
-  const recentRows = (summary.recent || []).slice(0, 6);
-  const current = summary.currentVisitor;
-  const activeMood = current?.moodTag;
-
   return (
     <div
       data-testid="visitor-telemetry-board"
@@ -134,7 +251,7 @@ export function HomeVisitorLog({
         className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-sky-300/60 to-transparent dark:via-cyan-300/35"
       />
 
-      {/* Top Live Telemetry Ribbon */}
+      {/* Top Live Ribbon (Zero IP, Zero Device Fingerprinting) */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-sky-900/8 pb-4 dark:border-sky-200/10">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -142,85 +259,85 @@ export function HomeVisitorLog({
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.85)] dark:bg-cyan-300" />
           </span>
           <p className="truncate text-xs font-semibold text-[var(--fg-primary)] sm:text-[13px]">
-            {current ? (
+            {summary.todayVisits > 0 ? (
               <>
-                欢迎来自{" "}
-                <span className="text-sky-700 dark:text-cyan-300">
-                  {current.region}
-                </span>{" "}
-                的第{" "}
+                雪境观测站在线 · 今日已有{" "}
                 <span className="font-mono font-bold text-sky-700 dark:text-cyan-300">
-                  {padVisitorNo(current.visitorNo)}
+                  {summary.todayVisits.toLocaleString("zh-CN")}
                 </span>{" "}
-                位雪客 · {current.os} / {current.browser}
+                位雪客踏雪而来
               </>
             ) : (
-              "雪境门廊观测站正在记录每一次踏雪来访"
+              "雪境观测站在线 · 静候今日第一位雪客踏雪而来"
             )}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-sky-700 dark:border-cyan-300/25 dark:bg-cyan-400/10 dark:text-cyan-200">
-            <Radio className="h-3 w-3 animate-pulse text-sky-500 dark:text-cyan-300" />
-            <span>在线漫游 {summary.onlineNow}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-emerald-700 dark:border-emerald-300/25 dark:bg-emerald-400/10 dark:text-emerald-200">
+            <Radio className="h-3 w-3 animate-pulse text-emerald-500 dark:text-emerald-300" />
+            <span>当前在线 {summary.onlineNow}</span>
           </span>
           <span className="hidden items-center gap-1 rounded-full border border-sky-900/10 bg-white/45 px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--fg-muted)] sm:inline-flex dark:border-sky-200/12 dark:bg-slate-900/45">
             <ShieldCheck className="h-3 w-3 text-sky-500/80" />
-            <span>匿名护隐</span>
+            <span>零 IP · 仅记人数</span>
           </span>
         </div>
       </div>
 
-      {/* Balanced 12-Column Split: Left Metrics & Trend (5) + Right Recent Arrivals (7) */}
+      {/* Balanced 12-Column Split: Left Visits/Online Ledger (5) + Right Monthly Visitor Calendar (7) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Left Zone (5 cols): 4 Metrics + 14-Day Crystal Trend + Interactive Mood Stamp */}
+        {/* Left Zone (5 cols): Core Arrival & Online Metrics + Selected Day Spotlight + Mood Stamp */}
         <div className="flex flex-col justify-between gap-5 lg:col-span-5">
-          {/* 4-Metric Hairline Ledger */}
+          {/* 2x2 Focused Stat Ledger */}
           <div className="grid grid-cols-2 gap-3">
             {[
               {
-                label: "累计踏雪",
+                label: "累计到访",
                 sub: "TOTAL VISITS",
                 value: summary.totalVisits,
                 icon: Footprints,
-              },
-              {
-                label: "独立雪客",
-                sub: "UNIQUE",
-                value: summary.uniqueVisitors,
-                icon: Users,
+                accent: "text-sky-500/85 dark:text-cyan-300/85",
               },
               {
                 label: "今日到访",
                 sub: "TODAY",
                 value: summary.todayVisits,
                 icon: Sparkles,
+                accent: "text-indigo-500/85 dark:text-indigo-300/85",
               },
               {
                 label: "当前在线",
-                sub: "ACTIVE 10M",
+                sub: "ONLINE 10M",
                 value: summary.onlineNow,
                 icon: Radio,
+                accent: "text-emerald-500/90 dark:text-emerald-300/90",
+              },
+              {
+                label: `${viewMonth}月到访`,
+                sub: "MONTH TOTAL",
+                value: monthStats.total,
+                icon: CalendarDays,
+                accent: "text-cyan-500/85 dark:text-sky-300/85",
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.label}
-                  className="rounded-2xl border border-white/55 bg-white/40 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] transition duration-200 hover:border-sky-300/60 hover:bg-white/58 dark:border-sky-200/12 dark:bg-slate-900/40 dark:shadow-none dark:hover:border-sky-300/25 dark:hover:bg-slate-900/58"
+                  className="rounded-2xl border border-white/55 bg-white/42 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] transition duration-200 hover:border-sky-300/60 hover:bg-white/60 dark:border-sky-200/12 dark:bg-slate-900/42 dark:shadow-none dark:hover:border-sky-300/25 dark:hover:bg-slate-900/60"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[11px] font-semibold text-[var(--fg-secondary)]">
                       {item.label}
                     </span>
-                    <Icon className="h-3.5 w-3.5 text-sky-500/85 dark:text-cyan-300/85" />
+                    <Icon className={`h-3.5 w-3.5 ${item.accent}`} />
                   </div>
                   <div className="mt-1.5 flex items-baseline justify-between gap-1">
-                    <span className="font-mono text-2xl font-bold tracking-tight text-[var(--fg-primary)]">
+                    <span className="font-mono text-2xl font-bold tabular-nums tracking-tight text-[var(--fg-primary)]">
                       {item.value.toLocaleString("zh-CN")}
                     </span>
-                    <span className="font-mono text-[9px] font-semibold tracking-[0.14em] text-[var(--fg-muted)] opacity-75">
+                    <span className="font-mono text-[9px] font-semibold tracking-[0.12em] text-[var(--fg-muted)] opacity-75">
                       {item.sub}
                     </span>
                   </div>
@@ -229,69 +346,67 @@ export function HomeVisitorLog({
             })}
           </div>
 
-          {/* 14-Day Ice-Crystal Pulse Trend */}
-          <div className="rounded-2xl border border-white/50 bg-white/35 p-4 dark:border-sky-200/12 dark:bg-slate-900/35">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-[var(--fg-secondary)]">
-                14 日踏雪脉冲 · PULSE
-              </span>
-              <span className="min-h-[18px] font-mono text-[10.5px] font-semibold text-sky-700 dark:text-cyan-300">
-                {hoveredDay
-                  ? `${hoveredDay.date.slice(5)} · ${hoveredDay.count} 次到访`
-                  : "悬停查看每日记录"}
+          {/* Selected Date Crystal Spotlight */}
+          <div
+            data-testid="visitor-calendar-spotlight"
+            className="rounded-2xl border border-white/52 bg-white/38 p-4 dark:border-sky-200/12 dark:bg-slate-900/38"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold tracking-wider text-[var(--fg-primary)]">
+                  {focusedDate}
+                </span>
+                {focusedDate === summary.todayKey && (
+                  <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-cyan-400/18 dark:text-cyan-200">
+                    今日实时
+                  </span>
+                )}
+              </div>
+              <span className="font-mono text-sm font-extrabold tabular-nums text-sky-700 dark:text-cyan-300">
+                {focusedCount.toLocaleString("zh-CN")} 人到访
               </span>
             </div>
 
-            <div className="grid h-16 grid-cols-[repeat(14,minmax(0,1fr))] items-end gap-1.5">
-              {dailySeries.map((day, idx) => {
-                const isToday = idx === dailySeries.length - 1;
-                const ratio = day.count > 0 ? Math.max(0.22, day.count / maxDaily) : 0.1;
-                const isHovered = hoveredDay?.date === day.date;
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    onMouseEnter={() => setHoveredDay(day)}
-                    onMouseLeave={() => setHoveredDay(null)}
-                    onFocus={() => setHoveredDay(day)}
-                    aria-label={`${day.date}: ${day.count} 次到访`}
-                    className="group flex h-full w-full items-end focus:outline-none"
-                  >
-                    <span
-                      style={{ height: `${Math.round(ratio * 100)}%` }}
-                      className={`block w-full rounded-t-[5px] rounded-b-[2px] transition-all duration-300 ${
-                        day.count > 0
-                          ? isToday || isHovered
-                            ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-indigo-400 shadow-[0_0_12px_rgba(56,189,248,0.65)]"
-                            : "bg-gradient-to-t from-sky-400/75 to-cyan-300/80 group-hover:from-sky-500 group-hover:to-indigo-400"
-                          : "bg-sky-200/45 group-hover:bg-sky-300/65 dark:bg-slate-800/75 dark:group-hover:bg-slate-700/80"
-                      }`}
-                    />
-                  </button>
-                );
-              })}
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-sky-900/10 dark:bg-sky-200/12">
+              <div
+                style={{ width: `${focusedCount > 0 ? Math.max(10, focusedRatio) : 0}%` }}
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-400 to-indigo-400 transition-all duration-300"
+              />
             </div>
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[9.5px] text-[var(--fg-muted)] opacity-80">
-              <span>{dailySeries[0]?.date.slice(5) || ""}</span>
-              <span>近两周</span>
-              <span>今日</span>
+
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+              <span>
+                {viewMonth}月活跃{" "}
+                <strong className="font-mono text-[var(--fg-secondary)]">
+                  {monthStats.activeDays}
+                </strong>{" "}
+                天
+              </span>
+              <span>
+                单日峰值{" "}
+                <strong className="font-mono text-[var(--fg-secondary)]">
+                  {monthStats.peak}
+                </strong>{" "}
+                人
+              </span>
             </div>
           </div>
 
-          {/* Interactive Curated Winter Mood Stamp */}
+          {/* Interactive Curated Winter Mood Stamp (Anonymous Aggregate Counter) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-semibold text-[var(--fg-secondary)]">
                 留下你的踏雪印记
               </span>
               <span className="text-[10.5px] text-[var(--fg-muted)]">
-                {activeMood ? `已盖章：${activeMood}` : "点击心情标签即时同步右侧日志"}
+                {activeMood ? `已盖章：${activeMood}` : "匿名点亮冬日心情标签"}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {VISITOR_MOOD_TAGS.map((tag) => {
                 const isSelected = activeMood === tag;
                 const isBusy = stampingTag === tag;
+                const count = summary.moodCounts?.[tag] || 0;
                 return (
                   <button
                     key={tag}
@@ -304,8 +419,15 @@ export function HomeVisitorLog({
                         : "border-white/60 bg-white/48 text-[var(--fg-secondary)] hover:border-sky-400/65 hover:bg-white/80 hover:text-sky-700 dark:border-sky-200/14 dark:bg-slate-900/45 dark:hover:border-sky-300/35 dark:hover:bg-slate-900/75 dark:hover:text-sky-200"
                     } ${isBusy ? "opacity-70" : ""}`}
                   >
-                    {isSelected && <Check className="h-3 w-3 text-sky-600 dark:text-cyan-300" />}
+                    {isSelected && (
+                      <Check className="h-3 w-3 text-sky-600 dark:text-cyan-300" />
+                    )}
                     <span>{tag}</span>
+                    {count > 0 && (
+                      <span className="font-mono text-[10px] opacity-70">
+                        {count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -313,108 +435,162 @@ export function HomeVisitorLog({
           </div>
         </div>
 
-        {/* Right Zone (7 cols): Recent Arrival Editorial Feed */}
+        {/* Right Zone (7 cols): Crystal Monthly Daily-Visitor Calendar */}
         <div className="flex flex-col lg:col-span-7 lg:border-l lg:border-sky-900/8 lg:pl-8 dark:lg:border-sky-200/10">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[var(--fg-primary)]">
-              <Compass className="h-3.5 w-3.5 text-sky-500 dark:text-cyan-300" />
-              <span>最近踏雪足迹 · RECENT ARRIVALS</span>
+          {/* Calendar Header + Month Switcher */}
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+              <CalendarDays className="h-3.5 w-3.5 text-sky-500 dark:text-cyan-300" />
+              <span>雪境到访日历</span>
+              <span className="font-mono text-sky-700 dark:text-cyan-300">
+                {viewYear}年{String(viewMonth).padStart(2, "0")}月
+              </span>
             </h3>
-            <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] text-[var(--fg-muted)]">
-              LIVE · 最新 {recentRows.length} 条
-            </span>
+
+            <div className="flex items-center gap-1.5">
+              {!isCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={goTodayMonth}
+                  className="rounded-lg border border-sky-400/40 bg-sky-500/10 px-2 py-1 text-[10.5px] font-semibold text-sky-700 transition hover:bg-sky-500/18 dark:border-cyan-300/30 dark:text-cyan-200"
+                >
+                  回到本月
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!canGoPrev}
+                onClick={goPrevMonth}
+                aria-label="上一个月"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/60 bg-white/50 text-[var(--fg-secondary)] transition hover:border-sky-400/70 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-sky-200/15 dark:bg-slate-900/50 dark:hover:text-cyan-200"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={!canGoNext}
+                onClick={goNextMonth}
+                aria-label="下一个月"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/60 bg-white/50 text-[var(--fg-secondary)] transition hover:border-sky-400/70 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-sky-200/15 dark:bg-slate-900/50 dark:hover:text-cyan-200"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          {recentRows.length > 0 ? (
-            <div className="flex-1 divide-y divide-sky-900/8 dark:divide-sky-200/10">
-              {recentRows.map((row) => {
-                const isSelf = Boolean(current && row.hashPrefix === current.hashPrefix);
-                const DeviceIcon = row.deviceType === "mobile" ? Smartphone : Monitor;
+          {/* Weekday Labels */}
+          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center">
+            {WEEKDAY_HEADERS.map((wd) => (
+              <span
+                key={wd}
+                className="py-1 font-mono text-[10.5px] font-semibold text-[var(--fg-muted)]"
+              >
+                {wd}
+              </span>
+            ))}
+          </div>
+
+          {/* Monthly Day Cells Grid */}
+          <div
+            data-testid="visitor-calendar-grid"
+            className="grid flex-1 grid-cols-7 gap-1.5"
+          >
+            {calendarCells.map((cell) => {
+              if (cell.day === null || !cell.dateKey) {
                 return (
                   <div
-                    key={row.id}
-                    className="group flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-3 first:pt-1.5 last:pb-1 transition"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`inline-flex shrink-0 items-center justify-center rounded-xl border px-2 py-1 font-mono text-[10.5px] font-bold tracking-tight ${
-                          isSelf
-                            ? "border-sky-400/65 bg-sky-500/16 text-sky-800 dark:border-cyan-300/45 dark:bg-cyan-400/18 dark:text-cyan-200"
-                            : "border-white/60 bg-white/50 text-sky-800/85 dark:border-sky-200/14 dark:bg-slate-900/50 dark:text-sky-200/90"
-                        }`}
-                      >
-                        {padVisitorNo(row.visitorNo)}
-                      </span>
-
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 truncate text-xs font-bold text-[var(--fg-primary)]">
-                            <MapPin className="h-3 w-3 shrink-0 text-sky-500/85 dark:text-cyan-300/85" />
-                            <span className="truncate">{row.region}</span>
-                          </span>
-                          {isSelf && (
-                            <span className="rounded-full bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-sky-700 dark:bg-cyan-400/15 dark:text-cyan-200">
-                              YOU
-                            </span>
-                          )}
-                          {row.moodTag && (
-                            <span className="rounded-full border border-pink-400/35 bg-pink-500/10 px-2 py-0.5 text-[10px] font-semibold text-[#c92a5d] dark:border-pink-300/30 dark:bg-pink-400/14 dark:text-pink-200">
-                              {row.moodTag}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--fg-muted)]">
-                          <Link
-                            href={row.path.startsWith("/") ? row.path : "/"}
-                            className="font-medium text-sky-700/90 transition hover:text-sky-500 dark:text-sky-300/90 dark:hover:text-cyan-200"
-                          >
-                            {row.pageLabel}
-                          </Link>
-                          <span aria-hidden="true" className="opacity-40">
-                            ·
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <DeviceIcon className="h-3 w-3 opacity-75" />
-                            <span>
-                              {row.os} / {row.browser}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 font-mono text-[10.5px] text-[var(--fg-muted)]">
-                      <Clock3 className="h-3 w-3 opacity-65" />
-                      <span>{formatRelativeTime(row.visitedAt, nowMs)}</span>
-                    </span>
-                  </div>
+                    key={cell.key}
+                    aria-hidden="true"
+                    className="min-h-[46px] rounded-xl bg-transparent"
+                  />
                 );
-              })}
-              {recentRows.length <= 2 && (
-                <div className="flex items-center justify-between gap-2 py-4 text-[11px] text-[var(--fg-muted)] opacity-75">
-                  <span className="inline-flex items-center gap-2">
-                    <Footprints className="h-3.5 w-3.5 text-sky-400/80" />
-                    <span>新访客到访或切换心情印记后，足迹将自动追加至此处</span>
-                  </span>
-                  <span className="hidden font-mono text-[10px] tracking-widest sm:inline">
-                    AWAITING NEXT FOOTPRINT
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-sky-900/12 py-10 text-center dark:border-sky-200/14">
-              <Footprints className="h-6 w-6 text-sky-400/80" />
-              <p className="mt-2 text-xs font-medium text-[var(--fg-secondary)]">
-                正在同步你的第一串雪境足迹...
-              </p>
-            </div>
-          )}
+              }
 
-          {/* Subtle Editorial Footer Note */}
+              const ratio =
+                monthStats.peak > 0 && cell.count > 0
+                  ? cell.count / monthStats.peak
+                  : 0;
+              const isSelected = focusedDate === cell.dateKey;
+
+              let toneClass =
+                "border-white/45 bg-white/32 text-[var(--fg-secondary)] hover:border-sky-300/65 hover:bg-white/58 dark:border-sky-200/10 dark:bg-slate-900/32 dark:hover:border-sky-300/28 dark:hover:bg-slate-900/55";
+
+              if (cell.isFuture) {
+                toneClass =
+                  "border-transparent bg-white/15 text-[var(--fg-muted)] opacity-35 dark:bg-slate-900/20";
+              } else if (cell.count > 0) {
+                if (ratio > 0.7) {
+                  toneClass =
+                    "border-sky-400/75 bg-gradient-to-br from-sky-400/38 via-cyan-300/30 to-indigo-400/28 text-slate-900 shadow-[0_6px_16px_-10px_rgba(14,165,233,0.65)] dark:border-cyan-300/55 dark:from-sky-400/34 dark:via-cyan-400/26 dark:to-indigo-400/32 dark:text-white";
+                } else if (ratio > 0.35) {
+                  toneClass =
+                    "border-sky-400/52 bg-sky-400/22 text-slate-900 dark:border-cyan-300/38 dark:bg-cyan-400/20 dark:text-sky-50";
+                } else {
+                  toneClass =
+                    "border-sky-300/50 bg-sky-300/16 text-slate-900 dark:border-sky-300/26 dark:bg-sky-400/14 dark:text-sky-100";
+                }
+              }
+
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  disabled={cell.isFuture}
+                  onMouseEnter={() => {
+                    if (!cell.isFuture && cell.dateKey) setHoveredDate(cell.dateKey);
+                  }}
+                  onMouseLeave={() => setHoveredDate(null)}
+                  onFocus={() => {
+                    if (!cell.isFuture && cell.dateKey) setHoveredDate(cell.dateKey);
+                  }}
+                  onClick={() => {
+                    if (!cell.isFuture && cell.dateKey) setSelectedDate(cell.dateKey);
+                  }}
+                  aria-label={`${cell.dateKey}：${cell.count} 人到访`}
+                  className={`relative flex min-h-[46px] flex-col items-center justify-between rounded-xl border px-1 py-1.5 transition duration-200 focus:outline-none ${toneClass} ${
+                    cell.isToday
+                      ? "ring-2 ring-sky-400/85 ring-offset-1 ring-offset-transparent dark:ring-cyan-300/75"
+                      : isSelected
+                        ? "ring-1 ring-sky-500/60 dark:ring-cyan-300/55"
+                        : ""
+                  }`}
+                >
+                  <span className="flex items-center gap-0.5 font-mono text-[11px] font-bold leading-none">
+                    <span>{cell.day}</span>
+                    {cell.isToday && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-cyan-300" />
+                    )}
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] leading-none tabular-nums ${
+                      cell.count > 0
+                        ? "font-bold text-sky-800 dark:text-cyan-200"
+                        : "text-[var(--fg-muted)] opacity-55"
+                    }`}
+                  >
+                    {cell.isFuture ? "" : cell.count > 0 ? `${cell.count}人` : "·"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Calendar Legend & Privacy Footer */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-900/8 pt-3 text-[11px] text-[var(--fg-muted)] dark:border-sky-200/10">
-            <span>仅记录匿名编号、归属地与设备类型，不保存明文 IP</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1">
+                <span>少</span>
+                <span className="h-2.5 w-2.5 rounded-[3px] border border-white/60 bg-white/35 dark:border-sky-200/15 dark:bg-slate-800/60" />
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-300/35" />
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-400/55" />
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-gradient-to-br from-sky-400 to-indigo-400" />
+                <span>多</span>
+              </span>
+              <span aria-hidden="true" className="opacity-40">
+                ·
+              </span>
+              <span>不记录 IP 与设备信息，仅统计每日到访与在线人数</span>
+            </div>
             <Link
               href="/friends"
               className="font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-cyan-200"

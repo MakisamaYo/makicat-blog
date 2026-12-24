@@ -80,7 +80,7 @@ export async function GET(request: Request) {
     getAllGalleryPhotosAsync(),
     readMomentCommentsMapAsync(),
     getSiteSettingsAsync(),
-    readVisitorSummaryAsync(24),
+    readVisitorSummaryAsync(),
   ]);
 
   const posts = postDetails.map(({ content, headings: _h, ...meta }) => {

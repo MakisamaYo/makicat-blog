@@ -388,10 +388,10 @@ export default async function HomePage() {
         <section id="scene-visitors" className="scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 06"
-            title="VISITOR TELEMETRY"
-            meta="LIVE LOG · SNOWFIELD GATE"
-            heading="雪境访客记录"
-            subtitle="每一串踏雪而来的足迹"
+            title="VISITOR CALENDAR"
+            meta="ZERO-IP · DAILY ARRIVALS"
+            heading="雪境到访记录"
+            subtitle="每日到访日历与实时在线"
             action={
               <Link
                 href="/friends"
