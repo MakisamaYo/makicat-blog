@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { verifyAdminRequest } from "@/lib/auth";
 import {
+  deleteVisitorEntryAsync,
   isBotUserAgent,
   readVisitorSummaryAsync,
   recordVisitAsync,
+  resetVisitorsAsync,
   stampVisitorMoodAsync,
   VISITOR_MOOD_TAGS,
   type VisitorMoodTag,
@@ -57,8 +61,15 @@ function extractHeaderRegion(request: Request): string | null {
   return null;
 }
 
-export async function GET() {
-  const summary = await readVisitorSummaryAsync();
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const rawLimit = Number(url.searchParams.get("limit"));
+  const isAdmin = verifyAdminRequest(request);
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit > 0
+      ? Math.min(isAdmin ? 30 : 12, Math.floor(rawLimit))
+      : 12;
+  const summary = await readVisitorSummaryAsync(limit);
   return NextResponse.json(
     { ok: true, summary },
     { headers: { "Cache-Control": "no-store" } }
@@ -120,6 +131,58 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { ok: false, error: "Failed to record visit" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!verifyAdminRequest(request)) {
+    return NextResponse.json(
+      { ok: false, error: "未授权：请先登录后端管理控制台" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as {
+      action?: string;
+      id?: string;
+    };
+
+    if (body.action === "reset") {
+      const summary = await resetVisitorsAsync();
+      revalidatePath("/");
+      return NextResponse.json(
+        {
+          ok: true,
+          summary,
+          message: "访客记录已全部清空，编号已重置为 #001",
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (typeof body.id === "string" && body.id.trim()) {
+      const summary = await deleteVisitorEntryAsync(body.id.trim());
+      revalidatePath("/");
+      return NextResponse.json(
+        {
+          ok: true,
+          summary,
+          message: "已移除该条访客足迹",
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    return NextResponse.json(
+      { ok: false, error: "缺少有效操作参数" },
+      { status: 400 }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "操作访客记录失败" },
       { status: 500 }
     );
   }

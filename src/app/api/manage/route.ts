@@ -32,6 +32,7 @@ import {
   detectStorageProvider,
   writeJsonCollection,
 } from "@/lib/store";
+import { readVisitorSummaryAsync } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
     gallery,
     momentComments,
     siteSettings,
+    visitorSummary,
   ] = await Promise.all([
     detectStorageProvider(),
     getAllPostDetailsAsync(),
@@ -78,6 +80,7 @@ export async function GET(request: Request) {
     getAllGalleryPhotosAsync(),
     readMomentCommentsMapAsync(),
     getSiteSettingsAsync(),
+    readVisitorSummaryAsync(24),
   ]);
 
   const posts = postDetails.map(({ content, headings: _h, ...meta }) => {
@@ -99,6 +102,7 @@ export async function GET(request: Request) {
     gallery,
     momentComments,
     siteSettings,
+    visitorSummary,
   });
 }
 

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Eye,
   Film,
+  Footprints,
   Gamepad2,
   HeartHandshake,
   ImagePlus,
@@ -23,18 +24,23 @@ import {
   Link2,
   Loader2,
   LogOut,
+  MapPin,
   MessageCircle,
+  Monitor,
   Music2,
   Pencil,
   Plus,
+  Radio,
   RefreshCw,
   Save,
   Send,
   Settings,
+  Smartphone,
   Sparkles,
   Trash2,
   Tv,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import type {
@@ -54,6 +60,7 @@ import type {
   GameUidEntry,
   SiteSettings,
 } from "@/lib/site-settings";
+import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalImage } from "@/components/CrystalImage";
 
@@ -82,6 +89,21 @@ interface ManageResponse {
   gallery: GalleryPhoto[];
   momentComments: MomentCommentsMap;
   siteSettings: SiteSettings;
+  visitorSummary?: VisitorSummary;
+}
+
+function formatVisitorTimestamp(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}-${dd} ${hh}:${min}`;
+  } catch {
+    return iso;
+  }
 }
 
 function isVideoUrl(url: string): boolean {
@@ -241,6 +263,10 @@ export function AdminConsole() {
   const [galleryList, setGalleryList] = useState<GalleryPhoto[]>([]);
   const [commentsMap, setCommentsMap] = useState<MomentCommentsMap>({});
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [visitorSummary, setVisitorSummary] = useState<VisitorSummary | null>(
+    null
+  );
+  const [visitorBusy, setVisitorBusy] = useState(false);
 
   // 1) Post Editor State
   const [editingPostSlug, setEditingPostSlug] = useState<string | null>(null);
@@ -361,12 +387,106 @@ export function AdminConsole() {
       setGalleryList(data.gallery || []);
       setCommentsMap(data.momentComments || {});
       setSettings(data.siteSettings || null);
+      setVisitorSummary(data.visitorSummary || null);
     } catch {
       showToast("err", "无法连接到后端 API");
     } finally {
       setLoading(false);
     }
   }, [router, showToast]);
+
+  const handleRefreshVisitors = useCallback(async () => {
+    setVisitorBusy(true);
+    try {
+      const res = await fetch("/api/visitors?limit=24", { cache: "no-store" });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        summary?: VisitorSummary;
+        error?: string;
+      };
+      if (!res.ok || !data.summary) {
+        showToast("err", data.error || "刷新访客数据失败");
+        return;
+      }
+      setVisitorSummary(data.summary);
+      showToast("ok", "访客观测数据已同步");
+    } catch {
+      showToast("err", "刷新访客数据时网络异常");
+    } finally {
+      setVisitorBusy(false);
+    }
+  }, [showToast]);
+
+  const handleResetVisitors = useCallback(async () => {
+    const confirmed = window.confirm(
+      "确定要清空全部访客统计与足迹记录吗？\n清空后累计踏雪、独立雪客与最近来访将全部归零，编号从 #001 重新计数。"
+    );
+    if (!confirmed) return;
+
+    setVisitorBusy(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/visitors", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset" }),
+      });
+      if (res.status === 401) {
+        router.refresh();
+        return;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        summary?: VisitorSummary;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.summary) {
+        showToast("err", data.error || "清空访客记录失败");
+        return;
+      }
+      setVisitorSummary(data.summary);
+      showToast("ok", data.message || "访客记录已全部清空", "/#scene-visitors");
+    } catch {
+      showToast("err", "清空访客记录时网络异常");
+    } finally {
+      setVisitorBusy(false);
+    }
+  }, [router, showToast]);
+
+  const handleDeleteVisitorEntry = useCallback(
+    async (entryId: string) => {
+      setVisitorBusy(true);
+      try {
+        const res = await fetch("/api/visitors", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: entryId }),
+        });
+        if (res.status === 401) {
+          router.refresh();
+          return;
+        }
+        const data = (await res.json()) as {
+          ok?: boolean;
+          summary?: VisitorSummary;
+          message?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.summary) {
+          showToast("err", data.error || "删除访客足迹失败");
+          return;
+        }
+        setVisitorSummary(data.summary);
+        showToast("ok", data.message || "已移除该条访客足迹");
+      } catch {
+        showToast("err", "删除访客足迹时网络异常");
+      } finally {
+        setVisitorBusy(false);
+      }
+    },
+    [router, showToast]
+  );
 
   useEffect(() => {
     void loadInventory();
@@ -1593,6 +1713,247 @@ export function AdminConsole() {
               </div>
             </div>
           </div>
+
+          {/* Visitor Telemetry Overview & Reset Panel */}
+          <section className="ice-glass rounded-[2rem] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="inline-flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                    <Footprints className="h-4 w-4 text-sky-500" />
+                    雪境访客观测 · VISITOR TELEMETRY
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                    {visitorSummary?.onlineNow ?? 0} 人在线
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[var(--fg-muted)]">
+                  自动过滤爬虫与 15 分钟内重复刷新，测试完成后可一键清空历史足迹并重置为 #001
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/#scene-visitors"
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/40 bg-white/50 px-3 py-1.5 text-xs font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/45"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  主页访客板
+                </Link>
+                <button
+                  type="button"
+                  disabled={visitorBusy}
+                  onClick={() => void handleRefreshVisitors()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/40 bg-white/50 px-3 py-1.5 text-xs font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] disabled:opacity-50 dark:bg-slate-900/45"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${visitorBusy ? "animate-spin" : ""}`}
+                  />
+                  刷新
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    visitorBusy ||
+                    (!visitorSummary?.totalVisits &&
+                      !(visitorSummary?.recent?.length))
+                  }
+                  onClick={() => void handleResetVisitors()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/45 bg-rose-500/12 px-3.5 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-45 dark:text-rose-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  清空测试访客记录
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+              {/* Left: 4 Metrics + 14-day Trend */}
+              <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    {
+                      label: "累计踏雪",
+                      value: visitorSummary?.totalVisits ?? 0,
+                      icon: Footprints,
+                      accent: "text-sky-500",
+                    },
+                    {
+                      label: "独立雪客",
+                      value: visitorSummary?.uniqueVisitors ?? 0,
+                      icon: Users,
+                      accent: "text-indigo-500",
+                    },
+                    {
+                      label: "今日到访",
+                      value: visitorSummary?.todayVisits ?? 0,
+                      icon: Sparkles,
+                      accent: "text-cyan-500",
+                    },
+                    {
+                      label: "当前在线",
+                      value: visitorSummary?.onlineNow ?? 0,
+                      icon: Radio,
+                      accent: "text-emerald-500",
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className="rounded-2xl border border-sky-300/30 bg-white/45 px-4 py-3.5 dark:bg-slate-900/40"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-[var(--fg-muted)]">
+                            {item.label}
+                          </span>
+                          <Icon className={`h-3.5 w-3.5 ${item.accent}`} />
+                        </div>
+                        <div className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[var(--fg-primary)]">
+                          {item.value.toLocaleString()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* 14-Day Activity Pulse */}
+                <div className="rounded-2xl border border-sky-300/30 bg-white/40 p-4 dark:bg-slate-900/35">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[var(--fg-secondary)]">
+                      近 14 日到访脉冲
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--fg-muted)]">
+                      峰值{" "}
+                      {Math.max(
+                        0,
+                        ...(visitorSummary?.dailySeries || []).map((d) => d.count)
+                      )}{" "}
+                      次/日
+                    </span>
+                  </div>
+                  <div className="mt-3 flex h-16 items-end gap-1.5">
+                    {(visitorSummary?.dailySeries || []).map((pt, idx) => {
+                      const maxVal = Math.max(
+                        1,
+                        ...(visitorSummary?.dailySeries || []).map((d) => d.count)
+                      );
+                      const pct =
+                        pt.count > 0
+                          ? Math.max(16, Math.round((pt.count / maxVal) * 100))
+                          : 8;
+                      const isToday =
+                        idx === (visitorSummary?.dailySeries.length ?? 0) - 1;
+                      return (
+                        <div
+                          key={pt.date}
+                          title={`${pt.date}：${pt.count} 次到访`}
+                          className="group flex flex-1 flex-col items-center justify-end h-full"
+                        >
+                          <div
+                            style={{ height: `${pct}%` }}
+                            className={`w-full rounded-t-md transition-all ${
+                              pt.count > 0
+                                ? isToday
+                                  ? "bg-gradient-to-t from-sky-500 to-cyan-300 shadow-[0_0_10px_rgba(56,189,248,0.4)]"
+                                  : "bg-sky-400/70 group-hover:bg-sky-500"
+                                : "bg-sky-200/35 dark:bg-slate-700/45"
+                            }`}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+                    <span>
+                      {visitorSummary?.dailySeries?.[0]?.date.slice(5) || "--"}
+                    </span>
+                    <span>今日</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Recent Arrival Rows with Per-Row Remove */}
+              <div className="rounded-2xl border border-sky-300/30 bg-white/40 p-4 dark:bg-slate-900/35 lg:col-span-7">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[var(--fg-primary)]">
+                    最近来访足迹（最多显示 24 条）
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                    当前记录 {visitorSummary?.recent?.length ?? 0} 条
+                  </span>
+                </div>
+
+                {!visitorSummary || visitorSummary.recent.length === 0 ? (
+                  <div className="flex h-52 flex-col items-center justify-center text-center text-xs text-[var(--fg-muted)]">
+                    <Footprints className="mb-2 h-6 w-6 opacity-40" />
+                    <p>暂无访客踏雪记录</p>
+                    <p className="mt-1 text-[11px] opacity-80">
+                      有访客打开站点后，将自动从 #001 开始记录足迹
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+                    {visitorSummary.recent.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-300/25 bg-white/60 px-3 py-2 text-xs transition hover:border-sky-400/45 dark:bg-slate-950/45"
+                      >
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-600 dark:text-sky-300">
+                            #{String(entry.visitorNo).padStart(3, "0")}
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-semibold text-[var(--fg-primary)]">
+                            <MapPin className="h-3 w-3 shrink-0 text-sky-500" />
+                            {entry.region}
+                          </span>
+                          <span
+                            title={entry.path}
+                            className="rounded-md bg-slate-500/10 px-1.5 py-0.5 text-[11px] text-[var(--fg-secondary)]"
+                          >
+                            {entry.pageLabel}
+                          </span>
+                          {entry.moodTag && (
+                            <span className="rounded-full border border-indigo-400/35 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
+                              {entry.moodTag}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5 text-[11px] text-[var(--fg-muted)]">
+                          <span className="inline-flex items-center gap-1 font-mono">
+                            {entry.deviceType === "mobile" ? (
+                              <Smartphone className="h-3 w-3" />
+                            ) : (
+                              <Monitor className="h-3 w-3" />
+                            )}
+                            {entry.os} · {entry.browser}
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {formatVisitorTimestamp(entry.visitedAt)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={visitorBusy}
+                            title="移除此条访客记录"
+                            onClick={() => void handleDeleteVisitorEntry(entry.id)}
+                            className="rounded-lg p-1 text-[var(--fg-muted)] transition hover:bg-rose-500/15 hover:text-rose-500 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
       )}
 

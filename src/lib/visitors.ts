@@ -335,13 +335,15 @@ function buildDailySeries(dailyCounts: Record<string, number>, days = 14): Visit
 
 function toSummary(
   state: StoredVisitorState,
-  currentVisitor?: CurrentVisitorInfo
+  currentVisitor?: CurrentVisitorInfo,
+  recentLimit = 12
 ): VisitorSummary {
   const now = Date.now();
   const todayKey = getShanghaiDateKey();
   const onlineCount = Object.values(state.activeSessions).filter(
     (ts) => now - ts <= ONLINE_WINDOW_MS
   ).length;
+  const safeLimit = Math.max(1, Math.min(MAX_RECENT_ENTRIES, Math.floor(recentLimit)));
 
   return {
     totalVisits: state.totalVisits,
@@ -349,14 +351,32 @@ function toSummary(
     todayVisits: state.dailyCounts[todayKey] || 0,
     onlineNow: Math.max(onlineCount, currentVisitor ? 1 : 0),
     dailySeries: buildDailySeries(state.dailyCounts, 14),
-    recent: state.recent.slice(0, 12),
+    recent: state.recent.slice(0, safeLimit),
     currentVisitor,
   };
 }
 
-export async function readVisitorSummaryAsync(): Promise<VisitorSummary> {
+export async function readVisitorSummaryAsync(recentLimit = 12): Promise<VisitorSummary> {
   const state = await loadState();
-  return toSummary(state);
+  return toSummary(state, undefined, recentLimit);
+}
+
+export async function resetVisitorsAsync(): Promise<VisitorSummary> {
+  const empty = buildEmptyState();
+  await saveState(empty);
+  return toSummary(empty, undefined, 24);
+}
+
+export async function deleteVisitorEntryAsync(
+  entryId: string
+): Promise<VisitorSummary> {
+  const state = await loadState();
+  const cleanId = entryId.trim();
+  if (cleanId) {
+    state.recent = state.recent.filter((item) => item.id !== cleanId);
+    await saveState(state);
+  }
+  return toSummary(state, undefined, 24);
 }
 
 export async function recordVisitAsync(params: {
