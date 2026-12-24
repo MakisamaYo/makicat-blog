@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
@@ -137,16 +137,64 @@ export function HomeTheaterHero({
 
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [uidModalOpen, setUidModalOpen] = useState(false);
+  const [uidPhase, setUidPhase] = useState<"closed" | "loading" | "open" | "exiting">("closed");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const uidTimerRef = useRef<number | null>(null);
   const topMetaRef = useRef<HTMLDivElement | null>(null);
   const poetryRef = useRef<HTMLDivElement | null>(null);
   const leftWingRef = useRef<HTMLDivElement | null>(null);
   const rightWingRef = useRef<HTMLDivElement | null>(null);
 
+  const openUidModal = useCallback(() => {
+    if (uidTimerRef.current !== null) {
+      window.clearTimeout(uidTimerRef.current);
+      uidTimerRef.current = null;
+    }
+    window.dispatchEvent(new Event("yukilog:uid-opened"));
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      setUidPhase("open");
+      return;
+    }
+    setUidPhase("loading");
+    uidTimerRef.current = window.setTimeout(() => {
+      setUidPhase("open");
+      uidTimerRef.current = null;
+    }, 440);
+  }, []);
+
+  const closeUidModal = useCallback(() => {
+    if (uidTimerRef.current !== null) {
+      window.clearTimeout(uidTimerRef.current);
+      uidTimerRef.current = null;
+    }
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      setUidPhase("closed");
+      return;
+    }
+    setUidPhase((curr) => {
+      if (curr === "closed" || curr === "exiting") return curr;
+      uidTimerRef.current = window.setTimeout(() => {
+        setUidPhase("closed");
+        uidTimerRef.current = null;
+      }, 280);
+      return "exiting";
+    });
+  }, []);
+
   useEffect(() => {
     setMounted(true);
+    return () => {
+      if (uidTimerRef.current !== null) {
+        window.clearTimeout(uidTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -263,13 +311,13 @@ export function HomeTheaterHero({
   }, []);
 
   useEffect(() => {
-    if (!uidModalOpen) return;
+    if (uidPhase === "closed") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setUidModalOpen(false);
+      if (e.key === "Escape") closeUidModal();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [uidModalOpen]);
+  }, [uidPhase, closeUidModal]);
 
   const handleCopyUid = async (entry: GameUidEntry) => {
     try {
@@ -442,10 +490,7 @@ export function HomeTheaterHero({
               />
               <button
                 type="button"
-                onClick={() => {
-                  setUidModalOpen(true);
-                  window.dispatchEvent(new Event("yukilog:uid-opened"));
-                }}
+                onClick={openUidModal}
                 aria-label="查看游戏 UID 亚克力通行证"
                 title="点击查看并复制游戏 UID 名片"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-white/55 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-sky-800 shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white/85 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/55 dark:text-sky-200 dark:hover:bg-slate-900/80"
@@ -567,19 +612,25 @@ export function HomeTheaterHero({
         </div>
       </section>
 
-      {/* Portaled Frosted Acrylic Game UID Pass Modal */}
+      {/* Portaled Frosted Acrylic Game UID Pass Modal (Crystal Scan Loading + Smooth Exit) */}
       {mounted &&
-        uidModalOpen &&
+        uidPhase !== "closed" &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-label="游戏 UID 亚克力通行证"
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/38 p-4 backdrop-blur-sm"
-            onClick={() => setUidModalOpen(false)}
+            data-testid="uid-pass-modal"
+            data-phase={uidPhase}
+            className={`fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/38 p-4 backdrop-blur-sm ${
+              uidPhase === "exiting" ? "uid-backdrop-exit" : "uid-backdrop-enter"
+            }`}
+            onClick={closeUidModal}
           >
             <div
-              className="ice-glass-strong relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/75 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.5)] sm:p-6 dark:border-sky-300/25"
+              className={`ice-glass-strong relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/75 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.5)] sm:p-6 dark:border-sky-300/25 ${
+                uidPhase === "exiting" ? "uid-pass-exit" : "uid-pass-enter"
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
@@ -587,72 +638,130 @@ export function HomeTheaterHero({
                 className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
               />
 
+              {/* One-shot holographic foil sheen once unlocked */}
+              {uidPhase === "open" && (
+                <div
+                  aria-hidden="true"
+                  className="uid-foil-sweep pointer-events-none absolute inset-y-0 left-0 z-20 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent dark:via-cyan-200/22"
+                />
+              )}
+
+              {/* Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-sm">
-                    <Gamepad2 className="h-4 w-4" />
+                    <Gamepad2
+                      className={`h-4 w-4 ${uidPhase === "loading" ? "animate-pulse" : ""}`}
+                    />
                   </span>
                   <div>
                     <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-sky-700 dark:text-cyan-300">
                       MAKI PASS // GAME UID
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      点击任意卡片一键复制好友位 UID
+                      {uidPhase === "loading"
+                        ? "正在解码亚克力游戏通行证..."
+                        : "点击任意卡片一键复制好友位 UID"}
                     </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setUidModalOpen(false)}
+                  onClick={closeUidModal}
                   aria-label="关闭游戏 UID 通行证"
-                  className="rounded-full border border-sky-300/40 bg-white/60 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/60"
+                  className="rounded-full border border-sky-300/40 bg-white/60 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] active:scale-90 dark:bg-slate-900/60"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
-                {gameUids.slice(0, 4).map((entry) => {
-                  const isCopied = copiedId === entry.id;
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() => void handleCopyUid(entry)}
-                      className={`group/uid flex flex-col justify-between rounded-2xl border px-3 py-2.5 text-left transition duration-200 active:scale-[0.98] ${
-                        isCopied
-                          ? "border-emerald-400/70 bg-emerald-500/12"
-                          : "border-sky-900/10 bg-white/60 hover:border-sky-400/70 hover:bg-white/90 dark:border-sky-200/16 dark:bg-slate-900/50 dark:hover:bg-slate-900/80"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-bold text-[var(--fg-primary)]">
-                          {entry.game}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-[var(--fg-muted)]">
-                          {isCopied ? (
-                            <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-600 dark:text-emerald-300">
-                              <Check className="h-3 w-3" />
-                              已复制
-                            </span>
-                          ) : (
-                            <Copy className="h-3 w-3 opacity-55 transition group-hover/uid:text-sky-500 group-hover/uid:opacity-100" />
-                          )}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex items-baseline justify-between gap-1">
-                        <span className="truncate font-mono text-[11px] font-semibold tracking-tight text-sky-700 dark:text-sky-300">
-                          {entry.uid}
-                        </span>
-                        <span className="shrink-0 text-[9px] text-[var(--fg-muted)]">
-                          {entry.server}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Phase Body: Crystal Aperture Loading Stage -> Staggered UID Cards */}
+              {uidPhase === "loading" ? (
+                <div
+                  data-testid="uid-pass-loading"
+                  className="relative my-4 flex h-[156px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/35 bg-white/40 px-4 dark:border-sky-200/16 dark:bg-slate-900/45"
+                >
+                  {/* Sweeping crystal scanline */}
+                  <div
+                    aria-hidden="true"
+                    className="uid-scanline-sweep pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-sky-400/28 to-transparent dark:via-cyan-300/22"
+                  />
+
+                  {/* Dual rotating crystal prism aperture */}
+                  <div className="relative flex h-14 w-14 items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 animate-spin rounded-2xl border border-sky-400/70 shadow-[0_0_16px_rgba(56,189,248,0.45)]"
+                      style={{ animationDuration: "1.6s" }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-1.5 animate-spin rounded-xl border border-pink-300/70"
+                      style={{
+                        animationDuration: "1.2s",
+                        animationDirection: "reverse",
+                      }}
+                    />
+                    <Snowflake className="h-5 w-5 animate-spin text-sky-500 dark:text-cyan-300" />
+                  </div>
+
+                  <p className="mt-3 font-mono text-[10.5px] font-bold tracking-[0.2em] text-sky-700 dark:text-cyan-200">
+                    SYNCING SNOWFIELD PASS
+                  </p>
+
+                  <div className="mt-2.5 h-1 w-36 overflow-hidden rounded-full bg-sky-900/12 dark:bg-sky-200/15">
+                    <span className="uid-load-bar block h-full w-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400" />
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  {gameUids.slice(0, 4).map((entry, idx) => {
+                    const isCopied = copiedId === entry.id;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => void handleCopyUid(entry)}
+                        style={
+                          uidPhase === "open"
+                            ? { animationDelay: `${idx * 55}ms` }
+                            : undefined
+                        }
+                        className={`${uidPhase === "open" ? "uid-tile-reveal" : ""} group/uid flex flex-col justify-between rounded-2xl border px-3 py-2.5 text-left transition duration-200 active:scale-[0.98] ${
+                          isCopied
+                            ? "border-emerald-400/70 bg-emerald-500/12"
+                            : "border-sky-900/10 bg-white/60 hover:border-sky-400/70 hover:bg-white/90 dark:border-sky-200/16 dark:bg-slate-900/50 dark:hover:bg-slate-900/80"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                            {entry.game}
+                          </span>
+                          <span className="shrink-0 text-[10px] text-[var(--fg-muted)]">
+                            {isCopied ? (
+                              <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-600 dark:text-emerald-300">
+                                <Check className="h-3 w-3" />
+                                已复制
+                              </span>
+                            ) : (
+                              <Copy className="h-3 w-3 opacity-55 transition group-hover/uid:text-sky-500 group-hover/uid:opacity-100" />
+                            )}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-baseline justify-between gap-1">
+                          <span className="truncate font-mono text-[11px] font-semibold tracking-tight text-sky-700 dark:text-sky-300">
+                            {entry.uid}
+                          </span>
+                          <span className="shrink-0 text-[9px] text-[var(--fg-muted)]">
+                            {entry.server}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="mt-4 flex items-center justify-between border-t border-sky-900/10 pt-3 text-xs dark:border-sky-200/14">
                 <a
@@ -667,7 +776,7 @@ export function HomeTheaterHero({
                 </a>
                 <Link
                   href="/about"
-                  onClick={() => setUidModalOpen(false)}
+                  onClick={closeUidModal}
                   className="inline-flex items-center gap-1 font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-200"
                 >
                   <span>完整名片</span>

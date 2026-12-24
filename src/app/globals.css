@@ -1434,11 +1434,153 @@ img[data-zoomable="true"]:hover {
   );
 }
 
+/* =========================================================
+   Game UID Acrylic Pass: Loading Unfold & Smooth Exit Motion
+   ========================================================= */
+@keyframes uidBackdropEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes uidBackdropExit {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes uidPassEnter {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) translate3d(0, 22px, 0) rotateX(11deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes uidPassExit {
+  0% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1100px) translate3d(0, 14px, 0) rotateX(-8deg) scale(0.92);
+    filter: blur(3px);
+  }
+}
+
+@keyframes uidScanlineSweep {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 380%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes uidLoadProgress {
+  0% {
+    transform: scaleX(0.06);
+  }
+  65% {
+    transform: scaleX(0.84);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes uidTileReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes uidFoilSweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.uid-backdrop-enter {
+  animation: uidBackdropEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uid-backdrop-exit {
+  animation: uidBackdropExit 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.uid-pass-enter {
+  animation: uidPassEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.uid-pass-exit {
+  animation: uidPassExit 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+
+.uid-scanline-sweep {
+  animation: uidScanlineSweep 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uid-load-bar {
+  transform-origin: left center;
+  animation: uidLoadProgress 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.uid-tile-reveal {
+  animation: uidTileReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.uid-foil-sweep {
+  animation: uidFoilSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;
   }
-  .polaroid-filmstrip-track {
+  .polaroid-filmstrip-track,
+  .uid-backdrop-enter,
+  .uid-backdrop-exit,
+  .uid-pass-enter,
+  .uid-pass-exit,
+  .uid-scanline-sweep,
+  .uid-load-bar,
+  .uid-tile-reveal,
+  .uid-foil-sweep {
     animation: none;
   }
   .hero-scene-caption-in,
