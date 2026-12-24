@@ -116,6 +116,31 @@ export default async function HomePage() {
         id="scene-hero"
         className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
       >
+        {/* Left Hero Column: 3D Flippable Acrylic Profile Pass + Clock & Prism */}
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <ProfileFlipCard
+            authorName={settings.authorName}
+            authorHandle={settings.authorHandle}
+            authorRole={settings.authorRole}
+            authorLocation={settings.authorLocation}
+            authorBio={settings.authorBio}
+            bilibiliUrl={siteConfig.author.bilibili}
+            stats={stats}
+            gameUids={settings.gameUids}
+          />
+
+          {/* Standalone Cute Live Clock Card + Creative Crystal Prism Backdrop Switcher side-by-side */}
+          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px]">
+            <HolographicCard maxTilt={4} className="h-full rounded-3xl">
+              <HomeClockCard />
+            </HolographicCard>
+            <HolographicCard maxTilt={6} className="h-full rounded-3xl">
+              <HomeBackdropPrism />
+            </HolographicCard>
+          </div>
+        </div>
+
+        {/* Right Hero Column: Anime Ice-Crystal Welcome Card */}
         <HolographicCard maxTilt={3.2} className="h-full rounded-3xl lg:col-span-7">
           <div className="ice-glass-editorial relative flex h-full flex-col justify-center overflow-hidden rounded-3xl p-6 sm:p-9">
             <div className="ice-pill inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
@@ -158,30 +183,6 @@ export default async function HomePage() {
             </div>
           </div>
         </HolographicCard>
-
-        {/* Right Hero Column: 3D Flippable Acrylic Profile Pass + Clock & Prism */}
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <ProfileFlipCard
-            authorName={settings.authorName}
-            authorHandle={settings.authorHandle}
-            authorRole={settings.authorRole}
-            authorLocation={settings.authorLocation}
-            authorBio={settings.authorBio}
-            bilibiliUrl={siteConfig.author.bilibili}
-            stats={stats}
-            gameUids={settings.gameUids}
-          />
-
-          {/* Standalone Cute Live Clock Card + Creative Crystal Prism Backdrop Switcher side-by-side */}
-          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px]">
-            <HolographicCard maxTilt={4} className="h-full rounded-3xl">
-              <HomeClockCard />
-            </HolographicCard>
-            <HolographicCard maxTilt={6} className="h-full rounded-3xl">
-              <HomeBackdropPrism />
-            </HolographicCard>
-          </div>
-        </div>
       </section>
 
       {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}
