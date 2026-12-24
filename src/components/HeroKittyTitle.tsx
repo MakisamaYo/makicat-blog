@@ -229,7 +229,7 @@ export function HeroKittyTitle({
             <span
               className={`relative inline-flex items-center overflow-hidden rounded-2xl border backdrop-blur-md ${
                 isTheater
-                  ? "h-12 min-w-[180px] border-white/65 bg-white/50 px-4 shadow-[0_12px_32px_-12px_rgba(14,116,198,0.24),inset_0_1px_0_rgba(255,255,255,0.85)] sm:h-14 sm:min-w-[236px] sm:px-5 dark:border-sky-200/22 dark:bg-slate-900/50 dark:shadow-[0_12px_32px_-12px_rgba(2,8,23,0.6),inset_0_1px_0_rgba(186,230,253,0.18)]"
+                  ? "h-12 min-w-[180px] border-white/35 bg-white/24 px-4 backdrop-saturate-150 shadow-[0_12px_32px_-12px_rgba(14,116,198,0.2),inset_0_1px_0_rgba(255,255,255,0.52)] sm:h-14 sm:min-w-[236px] sm:px-5 dark:border-sky-200/18 dark:bg-slate-950/36 dark:shadow-[0_12px_32px_-12px_rgba(2,8,23,0.6),inset_0_1px_0_rgba(186,230,253,0.16)]"
                   : "h-11 min-w-[164px] rounded-xl border-slate-900/12 bg-white/55 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:h-12 sm:min-w-[216px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
               }`}
               style={{ perspective: "760px" }}
