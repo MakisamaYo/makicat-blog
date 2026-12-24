@@ -30,6 +30,8 @@ import {
 import { useYukiTheme } from "./ThemeProvider";
 import { useBackground } from "./BackgroundProvider";
 import { SearchModal } from "./SearchModal";
+import { siteConfig } from "@/lib/site-config";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 const PRIMARY_ITEMS = [
   { key: "home", href: "/", label: "雪境", code: "01", icon: Home },
@@ -133,6 +135,7 @@ export function Navbar() {
   }>({ playing: false, trackTitle: "" });
 
   const navShellRef = useRef<HTMLElement | null>(null);
+  const navRectRef = useRef<DOMRect | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const exploreAreaRef = useRef<HTMLDivElement | null>(null);
@@ -281,17 +284,24 @@ export function Navbar() {
     };
   }, []);
 
-  // Zero-rerender cursor-tracking crystal spotlight
+  // Zero-rerender, zero-reflow cursor-tracking crystal spotlight (caches rect on enter/resize)
+  const handleShellMouseEnter = () => {
+    const el = navShellRef.current;
+    if (el) navRectRef.current = el.getBoundingClientRect();
+  };
+
   const handleShellMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     const el = navShellRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--nav-mx", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--nav-my", `${e.clientY - rect.top}px`);
+    const rect = navRectRef.current ?? el.getBoundingClientRect();
+    navRectRef.current = rect;
+    el.style.setProperty("--nav-mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+    el.style.setProperty("--nav-my", `${(e.clientY - rect.top).toFixed(1)}px`);
     el.style.setProperty("--nav-spot", "1");
   };
 
   const handleShellMouseLeave = () => {
+    navRectRef.current = null;
     navShellRef.current?.style.setProperty("--nav-spot", "0");
   };
 
@@ -337,6 +347,7 @@ export function Navbar() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <nav
             ref={navShellRef}
+            onMouseEnter={handleShellMouseEnter}
             onMouseMove={handleShellMouseMove}
             onMouseLeave={handleShellMouseLeave}
             aria-label="主导航栏"
@@ -392,12 +403,13 @@ export function Navbar() {
                 href="/"
                 className="group flex shrink-0 items-center gap-2.5 rounded-xl px-1 py-1 transition"
               >
-                <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 text-white shadow-md shadow-sky-400/35 transition-transform duration-300 group-hover:scale-105">
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-[2px] rounded-[9px] border border-white/45"
+                <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-white/80 bg-sky-100/60 shadow-md shadow-sky-400/35 transition-transform duration-300 group-hover:scale-105 dark:border-sky-300/45 dark:bg-slate-800/70">
+                  <img
+                    src={getOptimizedImageUrl(siteConfig.author.avatar, 160, 88)}
+                    alt={siteConfig.author.name}
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />
-                  <Snowflake className="h-4 w-4 transition-transform duration-700 group-hover:rotate-180" />
                 </span>
                 <div className="flex h-8 flex-col justify-between py-[1px]">
                   <span className="inline-flex items-baseline gap-0.5 bg-gradient-to-r from-slate-900 via-sky-700 to-indigo-600 bg-clip-text text-[15px] font-extrabold leading-none tracking-tight text-transparent dark:from-white dark:via-sky-200 dark:to-cyan-300">

@@ -55,7 +55,6 @@ export function SnowfallCanvas() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const isDark = theme === "dark";
 
     const BINS = 96;
@@ -147,10 +146,10 @@ export function SnowfallCanvas() {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 1x CSS pixel buffer cuts HiDPI fill-rate by ~36% with identical soft snow rendering
+      canvas.width = Math.floor(width);
+      canvas.height = Math.floor(height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       rebuildSnowGradients();
     };
 
@@ -245,8 +244,14 @@ export function SnowfallCanvas() {
       }
     };
 
+    let scrollingUntil = 0;
+    const onScroll = () => {
+      scrollingUntil = performance.now() + 140;
+    };
+
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     let animId = 0;
     let lastFrameAt = 0;
@@ -332,17 +337,18 @@ export function SnowfallCanvas() {
 
     const render = (now: number) => {
       if (document.hidden) {
-        animId = requestAnimationFrame(render);
+        animId = 0;
         return;
       }
 
-      // Smooth ~45fps pacing (cuts GPU fill-rate significantly with zero visual stutter)
+      // Smooth ~35fps pacing; yields briefly to ~18fps during active wheel scroll so page scroll stays 60fps
+      const minInterval = now < scrollingUntil ? 55 : 28;
       const elapsed = now - lastFrameAt;
-      if (elapsed < 22) {
+      if (elapsed < minInterval) {
         animId = requestAnimationFrame(render);
         return;
       }
-      const dt = Math.min(2.2, elapsed / 16.67);
+      const dt = Math.min(2.6, elapsed / 16.67);
       lastFrameAt = now;
 
       ctx.clearRect(0, 0, width, height);
@@ -457,11 +463,21 @@ export function SnowfallCanvas() {
       animId = requestAnimationFrame(render);
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && !animId) {
+        lastFrameAt = performance.now();
+        animId = requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     animId = requestAnimationFrame(render);
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [snowLevel, theme]);
 

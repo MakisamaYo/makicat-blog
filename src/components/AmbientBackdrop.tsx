@@ -592,26 +592,33 @@ export function AmbientBackdrop() {
       ctx.restore();
     };
 
+    let scrollingUntil = 0;
+    const onScroll = () => {
+      scrollingUntil = performance.now() + 140;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
     const render = (now: number) => {
       if (document.hidden) {
-        rafId = window.requestAnimationFrame(render);
+        rafId = 0;
         return;
       }
 
-      // Adaptive frame pacing: silky ~32fps in serene ambient mode, ~50fps when music plays or ripples animate
+      // Adaptive frame pacing: ~24fps serene ambient, ~40fps active music/ripples, yields during active scroll for 60fps scrolling
       const activeMotion =
         bgmPlayingRef.current ||
         playBlend > 0.03 ||
         ripples.length > 0 ||
         cursorSparks.length > 0 ||
         meteor.active;
-      const targetInterval = activeMotion ? 20 : 32;
+      const targetInterval =
+        now < scrollingUntil ? 70 : activeMotion ? 25 : 42;
       const elapsed = now - lastFrameAt;
       if (elapsed < targetInterval) {
         rafId = window.requestAnimationFrame(render);
         return;
       }
-      const dt = Math.min(2.5, elapsed / 16.67);
+      const dt = Math.min(2.8, elapsed / 16.67);
       lastFrameAt = now;
 
       const t = now * 0.001;
@@ -1108,15 +1115,25 @@ export function AmbientBackdrop() {
       rafId = window.requestAnimationFrame(render);
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && !rafId) {
+        lastFrameAt = performance.now();
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     rafId = window.requestAnimationFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("yukilog:backdrop-ripple", onBackdropRipple);
       document.removeEventListener("mouseleave", onMouseLeave);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

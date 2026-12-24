@@ -235,16 +235,24 @@ export function MakiMascot() {
     let rafId: number | null = null;
     let latestX = 0;
     let latestY = 0;
+    let cachedCenterX = 96;
+    let cachedCenterY = window.innerHeight - 90;
+
+    const updateAnchor = () => {
+      const el = gazeWrapRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      cachedCenterX = rect.left + rect.width * 0.5;
+      cachedCenterY = rect.top + rect.height * 0.45;
+    };
+    updateAnchor();
 
     const applyGaze = () => {
       rafId = null;
       const el = gazeWrapRef.current;
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.45;
-      const dx = (latestX - cx) / Math.max(window.innerWidth * 0.55, 240);
-      const dy = (latestY - cy) / Math.max(window.innerHeight * 0.55, 240);
+      const dx = (latestX - cachedCenterX) / Math.max(window.innerWidth * 0.55, 240);
+      const dy = (latestY - cachedCenterY) / Math.max(window.innerHeight * 0.55, 240);
       const clampedX = Math.max(-1, Math.min(1, dx));
       const clampedY = Math.max(-1, Math.min(1, dy));
 
@@ -272,9 +280,11 @@ export function MakiMascot() {
       }
     };
 
+    window.addEventListener("resize", updateAnchor, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
     return () => {
+      window.removeEventListener("resize", updateAnchor);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("mouseleave", onPointerLeave);
       if (rafId !== null) window.cancelAnimationFrame(rafId);

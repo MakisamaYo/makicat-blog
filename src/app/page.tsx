@@ -99,14 +99,10 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Static Zero-Lag 35mm Optical Lens Vignette & Micro Film Grain (kept outside space-y so fixed inset-0 stays 100vh!) */}
+      {/* Static Zero-Lag 35mm Optical Lens Vignette (removed tiled SVG feTurbulence film-grain for 60fps scroll) */}
       <div
         aria-hidden="true"
         className="cinema-optical-vignette pointer-events-none fixed inset-0 z-[5]"
-      />
-      <div
-        aria-hidden="true"
-        className="cinema-film-grain pointer-events-none fixed inset-0 z-[6]"
       />
       <HomeCinemaRail />
 

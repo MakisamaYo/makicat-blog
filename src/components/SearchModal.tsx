@@ -225,11 +225,11 @@ export function SearchModal({
         id: "cmd-cursor-fx",
         group: "command",
         title: clickFx
-          ? "关闭冰晶微光光标与点击粒子"
-          : "开启冰晶微光光标与点击粒子",
-        subtitle: "控制桌面端冰晶棱镜光标环与点击星尘反馈",
+          ? "关闭点击星尘粒子特效"
+          : "开启点击星尘粒子特效",
+        subtitle: "控制点击页面时触发的冰晶涟漪与星尘反馈",
         badge: clickFx ? "已开启" : "已关闭",
-        keywords: "光标 鼠标 特效 粒子 冰晶 cursor fx sparkle",
+        keywords: "特效 粒子 冰晶 点击 fx sparkle",
         icon: "fx",
         action: () => {
           toggleClickFx();
