@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useYukiTheme } from "./ThemeProvider";
 
-type BootStage = "drop" | "snap" | "boot" | "open";
+type EyecatchStage = "enter" | "hold" | "exit";
 
 const SESSION_KEY = "yukilog-entrance-seen";
 
@@ -20,8 +20,7 @@ export function EntranceSplash() {
   const isDark = theme === "dark";
 
   const [visible, setVisible] = useState(true);
-  const [stage, setStage] = useState<BootStage>("drop");
-  const [bootPip, setBootPip] = useState(0);
+  const [stage, setStage] = useState<EyecatchStage>("enter");
   const [runId, setRunId] = useState(0);
 
   // Auto-play once per browser session on first visit (skip if reduced motion)
@@ -41,8 +40,7 @@ export function EntranceSplash() {
   // Replay anytime from Navbar Explore menu or Ctrl+K Command Palette
   useEffect(() => {
     const onReplay = () => {
-      setStage("drop");
-      setBootPip(0);
+      setStage("enter");
       setVisible(true);
       setRunId((n) => n + 1);
     };
@@ -50,7 +48,7 @@ export function EntranceSplash() {
     return () => window.removeEventListener("yukilog:replay-entrance", onReplay);
   }, []);
 
-  // Lock page scroll only while splash is active
+  // Lock page scroll only while active
   useEffect(() => {
     if (!visible) return;
     const prev = document.body.style.overflow;
@@ -60,39 +58,19 @@ export function EntranceSplash() {
     };
   }, [visible]);
 
-  // Crisp 4-stage handheld console boot choreography (~1.88s total)
+  // Snappy 3-beat anime eyecatch choreography (~1.82s total)
   useEffect(() => {
     if (!visible) return;
     const timers: number[] = [];
 
-    timers.push(
-      window.setTimeout(() => {
-        setStage("snap");
-      }, 500)
-    );
-
-    timers.push(
-      window.setTimeout(() => {
-        setStage("boot");
-        setBootPip(1);
-      }, 920)
-    );
-    timers.push(window.setTimeout(() => setBootPip(2), 1020));
-    timers.push(window.setTimeout(() => setBootPip(3), 1120));
-    timers.push(window.setTimeout(() => setBootPip(4), 1220));
-
+    timers.push(window.setTimeout(() => setStage("hold"), 420));
     timers.push(
       window.setTimeout(() => {
         markSessionSeen();
-        setStage("open");
-      }, 1360)
+        setStage("exit");
+      }, 1260)
     );
-
-    timers.push(
-      window.setTimeout(() => {
-        setVisible(false);
-      }, 1880)
-    );
+    timers.push(window.setTimeout(() => setVisible(false), 1820));
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -106,282 +84,250 @@ export function EntranceSplash() {
 
   if (!visible) return null;
 
-  const isLocked = stage === "snap" || stage === "boot" || stage === "open";
-  const isBooting = stage === "boot" || stage === "open";
-  const isOpening = stage === "open";
-
-  const statusText =
-    stage === "drop"
-      ? "INSERTING CARTRIDGE..."
-      : stage === "snap"
-        ? "CLICK · CARTRIDGE LOCKED"
-        : stage === "boot"
-          ? "BOOTING MAKI CAT..."
-          : "NOW LOADING → READY";
-
-  const lcdPattern = isDark
-    ? "radial-gradient(rgba(186, 230, 253, 0.14) 1px, transparent 1px)"
-    : "radial-gradient(rgba(14, 116, 198, 0.11) 1px, transparent 1px)";
+  const isHold = stage === "hold";
+  const isExit = stage === "exit";
 
   return (
     <div
       key={runId}
       role="status"
-      aria-label="Maki Cat 冰晶游戏卡带开机动画"
+      aria-label="Maki Cat 新番漫画分镜过场开场动画"
       className="fixed inset-0 z-[100] select-none overflow-hidden"
     >
-      {/* ==================== SPLIT-CURTAIN FROSTED BACKDROP ==================== */}
-      {/* Left Panel (Ice-Cyan Half) */}
+      {/* ==================== PANEL 1: FULL-BLEED ANIME KEY VISUAL CEL ==================== */}
       <div
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1/2 backdrop-blur-[20px] backdrop-saturate-[145%] transition-transform duration-[520ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
-          isOpening ? "-translate-x-full" : "translate-x-0"
+        className={`eyecatch-panel-one absolute inset-0 overflow-hidden transition-transform duration-[540ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          isExit
+            ? "-translate-x-[106%] -translate-y-[10%]"
+            : "eyecatch-left-in"
         }`}
-        style={{
-          backgroundImage: `${lcdPattern}, ${
-            isDark
-              ? "linear-gradient(145deg, rgba(6, 18, 42, 0.88) 0%, rgba(12, 34, 68, 0.82) 100%)"
-              : "linear-gradient(145deg, rgba(224, 245, 255, 0.86) 0%, rgba(240, 249, 255, 0.8) 100%)"
-          }`,
-          backgroundSize: "16px 16px, 100% 100%",
-        }}
       >
-        {/* Left Glowing Cyan Vertical Seam Rail */}
-        <span
-          className={`absolute inset-y-0 right-0 w-[3px] bg-gradient-to-b from-sky-300 via-cyan-400 to-sky-500 transition-opacity duration-300 ${
-            isLocked
-              ? "opacity-100 shadow-[0_0_20px_rgba(56,189,248,0.95)]"
-              : "opacity-45"
+        <img
+          src="/images/avatar-maki.jpg"
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          className={`h-full w-full object-cover object-[35%_22%] transition-transform duration-[1400ms] ease-out sm:w-[68%] ${
+            stage === "enter" ? "scale-110" : "scale-100"
           }`}
         />
-      </div>
 
-      {/* Right Panel (Sakura-Pink Half) */}
-      <div
-        aria-hidden="true"
-        className={`absolute inset-y-0 right-0 w-1/2 backdrop-blur-[20px] backdrop-saturate-[145%] transition-transform duration-[520ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
-          isOpening ? "translate-x-full" : "translate-x-0"
-        }`}
-        style={{
-          backgroundImage: `${lcdPattern}, ${
-            isDark
-              ? "linear-gradient(215deg, rgba(16, 14, 42, 0.88) 0%, rgba(36, 18, 54, 0.82) 100%)"
-              : "linear-gradient(215deg, rgba(252, 232, 244, 0.84) 0%, rgba(240, 249, 255, 0.8) 100%)"
-          }`,
-          backgroundSize: "16px 16px, 100% 100%",
-        }}
-      >
-        {/* Right Glowing Sakura Vertical Seam Rail */}
-        <span
-          className={`absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-pink-300 via-rose-400 to-pink-500 transition-opacity duration-300 ${
-            isLocked
-              ? "opacity-100 shadow-[0_0_20px_rgba(244,114,182,0.95)]"
-              : "opacity-45"
-          }`}
+        {/* Crisp Anime Duotone Tint + Subtle Manga Halftone Dots */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(${
+              isDark ? "rgba(186,230,253,0.16)" : "rgba(14,165,233,0.14)"
+            } 1.4px, transparent 1.4px), ${
+              isDark
+                ? "linear-gradient(135deg, rgba(14,165,233,0.34) 0%, rgba(15,23,42,0.28) 58%, rgba(244,114,182,0.28) 100%)"
+                : "linear-gradient(135deg, rgba(56,189,248,0.24) 0%, rgba(255,255,255,0.08) 52%, rgba(244,114,182,0.22) 100%)"
+            }`,
+            backgroundSize: "10px 10px, 100% 100%",
+          }}
         />
-      </div>
 
-      {/* ==================== TOP BAR (Minimal Console Tag + Skip) ==================== */}
-      <div
-        className={`relative z-30 flex items-center justify-between px-5 py-5 transition-opacity duration-300 sm:px-8 sm:py-6 ${
-          isOpening ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
-      >
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/75 bg-white/60 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 shadow-sm backdrop-blur-md dark:border-sky-300/25 dark:bg-slate-900/60 dark:text-sky-100">
-          <span
-            className={`h-2 w-2 rounded-full transition-colors duration-300 ${
-              isLocked
-                ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]"
-                : "bg-amber-400"
-            }`}
-          />
-          <span>NTC-MK26 · GAME CARD</span>
+        {/* Giant Outline Watermark Typography (Anime Key-Visual Poster Style) */}
+        <div className="pointer-events-none absolute left-5 top-5 hidden sm:left-8 sm:top-8 sm:block">
+          <p
+            className="text-5xl font-black italic leading-none tracking-[-0.04em] text-transparent md:text-7xl"
+            style={{
+              WebkitTextStroke: "2px rgba(255, 255, 255, 0.85)",
+              textShadow: "0 4px 20px rgba(14, 165, 233, 0.35)",
+            }}
+          >
+            MAKI
+            <br />
+            CAT
+          </p>
         </div>
 
+        {/* Bottom-left comic reel tag */}
+        <div className="absolute bottom-5 left-5 hidden items-center gap-2 sm:flex sm:bottom-8 sm:left-8">
+          <span className="-rotate-2 rounded-md border-2 border-slate-900 bg-sky-400 px-2.5 py-0.5 font-mono text-[10px] font-black tracking-[0.18em] text-slate-950 shadow-[3px_3px_0_#0f172a]">
+            EYECATCH // A
+          </span>
+          <span className="rounded-md bg-white/88 px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-slate-900 shadow-sm">
+            WINTER 2026
+          </span>
+        </div>
+
+        {/* Diagonal Cel Gloss Whip during hold beat */}
+        {(isHold || isExit) && (
+          <div
+            aria-hidden="true"
+            className="eyecatch-gloss-whip pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+          />
+        )}
+      </div>
+
+      {/* ==================== PANEL 2: MANGA HALFTONE TYPOGRAPHY & STICKER CEL ==================== */}
+      <div
+        className={`eyecatch-panel-two absolute inset-0 overflow-hidden transition-transform duration-[540ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+          isExit
+            ? "translate-x-[106%] translate-y-[10%]"
+            : "eyecatch-right-in"
+        }`}
+        style={{
+          backgroundImage: isDark
+            ? "radial-gradient(rgba(125,211,252,0.18) 1.5px, transparent 1.5px), repeating-linear-gradient(-18deg, rgba(244,114,182,0.06) 0px, rgba(244,114,182,0.06) 2px, transparent 2px, transparent 22px), linear-gradient(155deg, #0b1630 0%, #101f44 52%, #24123b 100%)"
+            : "radial-gradient(rgba(14,165,233,0.18) 1.6px, transparent 1.6px), repeating-linear-gradient(-18deg, rgba(56,189,248,0.07) 0px, rgba(56,189,248,0.07) 2px, transparent 2px, transparent 22px), linear-gradient(155deg, #f8fcff 0%, #e6f4ff 55%, #fcebf5 100%)",
+          backgroundSize: "14px 14px, 100% 100%, 100% 100%",
+        }}
+      >
+        {/* Top-Right Poster Content (Aligned cleanly inside Panel 2 polygon) */}
+        <div className="flex h-full w-full flex-col items-end justify-end px-6 pb-8 pt-[48vh] text-right sm:justify-center sm:px-10 sm:pb-12 sm:pl-[52%] sm:pt-16 lg:px-14">
+          {/* Tilted Hot-Pink Episode Sticker */}
+          <div className="eyecatch-sticker-pop mb-3 inline-flex items-center gap-1.5 rounded-lg border-2 border-slate-900 bg-gradient-to-r from-pink-400 to-rose-400 px-3 py-1 font-mono text-[11px] font-black tracking-[0.18em] text-white shadow-[4px_4px_0_#0f172a] sm:text-xs">
+            <span className="h-2 w-2 rounded-full bg-white" />
+            <span>EP.01 // ON AIR</span>
+          </div>
+
+          {/* Oversized Stacked Anime Title */}
+          <h2 className="text-5xl font-black italic leading-[0.88] tracking-[-0.04em] text-slate-950 sm:text-7xl lg:text-8xl dark:text-white">
+            <span
+              className="block"
+              style={{
+                textShadow: isDark
+                  ? "5px 5px 0 rgba(56, 189, 248, 0.8)"
+                  : "5px 5px 0 #38bdf8",
+              }}
+            >
+              MAKI
+            </span>
+            <span
+              className="block text-sky-500 dark:text-cyan-300"
+              style={{
+                textShadow: isDark
+                  ? "5px 5px 0 rgba(244, 114, 182, 0.85)"
+                  : "5px 5px 0 #0f172a",
+              }}
+            >
+              CAT
+            </span>
+          </h2>
+
+          {/* Inverted Tape Ribbon Subtitle */}
+          <div className="mt-4 -rotate-1 inline-flex items-center border-2 border-slate-900 bg-slate-950 px-3.5 py-1.5 text-sm font-extrabold tracking-[0.12em] text-white shadow-[4px_4px_0_#f472b6] sm:text-base dark:border-white dark:bg-white dark:text-slate-950">
+            の小破站 · 冬日雪境篇
+          </div>
+
+          {/* Die-Cut Chibi Maki Vinyl Sticker + Speech Tag */}
+          <div
+            className={`relative mt-5 flex items-end justify-end gap-2 sm:mt-7 ${
+              isHold || isExit ? "eyecatch-sticker-pop" : "opacity-0"
+            }`}
+          >
+            {/* Comic Speech Bubble */}
+            <span className="mb-8 -rotate-3 rounded-2xl rounded-br-sm border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-black tracking-wide text-slate-950 shadow-[3px_3px_0_#38bdf8] sm:mb-10 sm:text-sm">
+              ようこそ雪境へ！
+            </span>
+
+            {/* White Die-Cut Vinyl Sticker Chibi Maki */}
+            <div className="relative h-28 w-28 shrink-0 rotate-3 sm:h-36 sm:w-36 lg:h-40 lg:w-40">
+              <img
+                src="/images/maki-dragon-happy.png"
+                alt="Maki"
+                decoding="async"
+                fetchPriority="high"
+                className="h-full w-full object-contain"
+                style={{
+                  filter:
+                    "drop-shadow(2px 0 0 #ffffff) drop-shadow(-2px 0 0 #ffffff) drop-shadow(0 2px 0 #ffffff) drop-shadow(0 -2px 0 #ffffff) drop-shadow(5px 6px 0 #0f172a)",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Diagonal Cel Gloss Whip during hold beat */}
+        {(isHold || isExit) && (
+          <div
+            aria-hidden="true"
+            className="eyecatch-gloss-whip pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+          />
+        )}
+      </div>
+
+      {/* ==================== ELECTRIC DIAGONAL SEAM SLASH (Desktop sm+) ==================== */}
+      {!isExit && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="eyecatch-slash-shoot pointer-events-none absolute inset-0 z-20 hidden h-full w-full sm:block"
+        >
+          <line
+            x1="62"
+            y1="0"
+            x2="44"
+            y2="100"
+            stroke="#ffffff"
+            strokeWidth="1.2"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="62"
+            y1="0"
+            x2="44"
+            y2="100"
+            stroke="#38bdf8"
+            strokeWidth="5"
+            strokeLinecap="square"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="62.4"
+            y1="0"
+            x2="44.4"
+            y2="100"
+            stroke="#f472b6"
+            strokeWidth="2.5"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
+
+      {/* ==================== MOBILE DIAGONAL SEAM SLASH (<sm) ==================== */}
+      {!isExit && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="eyecatch-slash-shoot pointer-events-none absolute inset-0 z-20 h-full w-full sm:hidden"
+        >
+          <line
+            x1="0"
+            y1="42"
+            x2="100"
+            y2="50"
+            stroke="#38bdf8"
+            strokeWidth="5"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="0"
+            y1="42.6"
+            x2="100"
+            y2="50.6"
+            stroke="#f472b6"
+            strokeWidth="2.5"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
+
+      {/* ==================== TOP-RIGHT SKIP BUTTON ==================== */}
+      {!isExit && (
         <button
           type="button"
           onClick={handleSkip}
-          className="rounded-full border border-white/75 bg-white/65 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-sky-800 shadow-sm backdrop-blur-md transition hover:bg-white active:scale-95 dark:border-sky-200/25 dark:bg-slate-900/60 dark:text-sky-100 dark:hover:bg-slate-800"
+          className="absolute right-5 top-5 z-30 rounded-full border-2 border-slate-900 bg-white/92 px-3.5 py-1 text-[11px] font-black tracking-wider text-slate-950 shadow-[3px_3px_0_#38bdf8] transition hover:-translate-y-0.5 active:translate-y-0 sm:right-8 sm:top-7"
         >
           跳过 ›
         </button>
-      </div>
-
-      {/* ==================== CENTER CONSOLE SLOT & CARTRIDGE ASSEMBLY ==================== */}
-      <div
-        className={`pointer-events-none relative z-20 flex h-[calc(100%-96px)] flex-col items-center justify-center px-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpening ? "scale-90 opacity-0" : "scale-100 opacity-100"
-        }`}
-      >
-        <div className="relative flex items-center justify-center gap-3 sm:gap-5">
-          {/* Expanding Snap Shockwave Ring on Lock-in */}
-          {isLocked && (
-            <span
-              aria-hidden="true"
-              className="snap-shock-ring pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 rounded-full border-2 border-cyan-400/80 shadow-[0_0_24px_rgba(56,189,248,0.6),inset_0_0_24px_rgba(244,114,182,0.45)] sm:h-52 sm:w-52"
-            />
-          )}
-
-          {/* Left Joy-Con Style Lock Rail (Ice-Cyan) */}
-          <div
-            aria-hidden="true"
-            className={`relative h-[232px] w-4 rounded-full border border-white/80 bg-gradient-to-b from-sky-300 via-cyan-400 to-sky-500 shadow-[0_10px_28px_-6px_rgba(14,165,233,0.6)] transition-all duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[268px] sm:w-5 dark:border-sky-100/40 ${
-              isLocked
-                ? "translate-y-0 scale-y-100 shadow-[0_0_26px_rgba(56,189,248,0.85)]"
-                : "-translate-y-7 scale-y-95 opacity-80"
-            }`}
-          >
-            <span className="absolute left-1/2 top-3 h-8 w-1 -translate-x-1/2 rounded-full bg-white/75" />
-            <span className="absolute bottom-3 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-white/80" />
-          </div>
-
-          {/* Machined Recessed Console Slot Bay */}
-          <div
-            className={`relative flex flex-col items-center rounded-[2rem] border border-white/85 bg-gradient-to-b from-white/72 via-sky-50/65 to-white/58 p-4 shadow-[0_26px_64px_-20px_rgba(12,74,110,0.36),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl sm:p-5 dark:border-sky-200/28 dark:from-slate-900/82 dark:via-slate-950/78 dark:to-slate-900/72 dark:shadow-[0_28px_72px_-18px_rgba(2,8,23,0.8)] ${
-              isLocked ? "slot-recoil-anim" : ""
-            }`}
-          >
-            {/* 4 Corner Micro-Rivets */}
-            <span className="absolute left-3 top-3 h-1.5 w-1.5 rounded-full bg-sky-900/20 dark:bg-sky-200/25" />
-            <span className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-sky-900/20 dark:bg-sky-200/25" />
-            <span className="absolute bottom-3 left-3 h-1.5 w-1.5 rounded-full bg-sky-900/20 dark:bg-sky-200/25" />
-            <span className="absolute bottom-3 right-3 h-1.5 w-1.5 rounded-full bg-sky-900/20 dark:bg-sky-200/25" />
-
-            {/* Recessed Dark-Glass Cartridge Well */}
-            <div className="relative flex w-[178px] flex-col items-center rounded-[1.35rem] border border-sky-900/15 bg-gradient-to-b from-slate-900/16 via-sky-950/10 to-slate-900/24 px-2.5 pb-2 pt-2.5 shadow-[inset_0_6px_18px_rgba(12,35,64,0.22)] sm:w-[208px] dark:border-sky-300/20 dark:from-slate-950/75 dark:via-slate-900/65 dark:to-slate-950/85">
-              {/* Physical Translucent Ice-Crystal Game Cartridge */}
-              <div
-                className="cart-drop-anim relative w-full overflow-hidden border border-white/85 bg-gradient-to-b from-sky-100/88 via-white/75 to-sky-200/72 p-2 pb-3 shadow-[0_12px_28px_-10px_rgba(14,165,233,0.45),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-md dark:border-sky-200/45 dark:from-sky-900/65 dark:via-slate-900/62 dark:to-indigo-950/75"
-                style={{
-                  borderRadius: "14px 14px 10px 10px",
-                  clipPath:
-                    "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%)",
-                }}
-              >
-                {/* 4 Molded Top Grip Ridges */}
-                <div className="mb-1.5 flex items-center justify-center gap-1.5">
-                  {[0, 1, 2, 3].map((idx) => (
-                    <span
-                      key={idx}
-                      className="h-1 w-5 rounded-full bg-sky-900/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:bg-sky-200/25"
-                    />
-                  ))}
-                </div>
-
-                {/* Anime Game Cover Sticker Label */}
-                <div className="relative overflow-hidden rounded-xl border border-white/85 bg-white/80 shadow-inner dark:border-sky-200/30 dark:bg-slate-900/85">
-                  <div className="relative aspect-[4/3.6] w-full overflow-hidden">
-                    <img
-                      src="/images/avatar-maki.jpg"
-                      alt="Maki Cat"
-                      decoding="async"
-                      fetchPriority="high"
-                      className="h-full w-full object-cover object-top"
-                    />
-                    {/* Soft Anime Title Scrim at Bottom of Sticker */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/82 via-slate-950/42 to-transparent px-2.5 pb-2 pt-7 text-left text-white">
-                      <p className="font-mono text-[8px] font-bold tracking-[0.18em] text-cyan-200">
-                        WINTER ED. · VOL.01
-                      </p>
-                      <p className="text-sm font-black leading-tight tracking-tight">
-                        Maki Cat
-                        <span className="ml-1 text-[10px] font-semibold text-pink-200">
-                          の小破站
-                        </span>
-                      </p>
-                    </div>
-
-                    {/* Diagonal Holographic Gloss Sweep (fires right after lock-in!) */}
-                    {isBooting && (
-                      <div
-                        aria-hidden="true"
-                        className="cart-holo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Cartridge Footer Row: Molded Arrow + Code */}
-                <div className="mt-2 flex items-center justify-between px-1 font-mono text-[8px] font-bold tracking-[0.16em] text-sky-900/55 dark:text-sky-200/60">
-                  <span>NTC-MK26</span>
-                  <span>▼</span>
-                </div>
-              </div>
-
-              {/* Subtle Gold PCB Contact Pins Peeking Inside Slot Bottom */}
-              <div
-                aria-hidden="true"
-                className="mt-1.5 flex w-[82%] items-center justify-between gap-1 px-1"
-              >
-                {Array.from({ length: 10 }).map((_, idx) => (
-                  <span
-                    key={idx}
-                    className={`h-1.5 flex-1 rounded-[1px] transition-colors duration-200 ${
-                      isLocked
-                        ? "bg-gradient-to-b from-amber-200 to-amber-500 shadow-[0_0_5px_rgba(251,191,36,0.7)]"
-                        : "bg-amber-400/55"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Console Slot Status Bar: LED + 4 Boot Pips */}
-            <div className="mt-3.5 flex w-full items-center justify-between px-1">
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`h-2 w-2 rounded-full transition-all duration-200 ${
-                    isLocked
-                      ? "bg-cyan-400 shadow-[0_0_10px_rgba(56,189,248,0.95)]"
-                      : "bg-amber-400/80"
-                  }`}
-                />
-                <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-sky-900/75 dark:text-sky-100/80">
-                  {isLocked ? "LOCKED" : "SLOT 01"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {[1, 2, 3, 4].map((pip) => (
-                  <span
-                    key={pip}
-                    className={`h-1.5 w-3.5 rounded-[2px] transition-all duration-150 ${
-                      bootPip >= pip
-                        ? pip === 4
-                          ? "bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,0.9)]"
-                          : "bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]"
-                        : "bg-sky-900/15 dark:bg-sky-200/15"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Right Joy-Con Style Lock Rail (Sakura-Pink) */}
-          <div
-            aria-hidden="true"
-            className={`relative h-[232px] w-4 rounded-full border border-white/80 bg-gradient-to-b from-pink-300 via-rose-400 to-pink-500 shadow-[0_10px_28px_-6px_rgba(244,114,182,0.6)] transition-all duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[268px] sm:w-5 dark:border-pink-100/40 ${
-              isLocked
-                ? "translate-y-0 scale-y-100 shadow-[0_0_26px_rgba(244,114,182,0.85)]"
-                : "translate-y-7 scale-y-95 opacity-80"
-            }`}
-          >
-            <span className="absolute left-1/2 top-3 h-2 w-2 -translate-x-1/2 rounded-full bg-white/80" />
-            <span className="absolute bottom-3 left-1/2 h-8 w-1 -translate-x-1/2 rounded-full bg-white/75" />
-          </div>
-        </div>
-
-        {/* Crisp Console Boot Label Beneath Slot */}
-        <div className="mt-6 flex flex-col items-center gap-1.5 text-center">
-          <p className="font-mono text-[11px] font-bold tracking-[0.24em] text-sky-900/85 dark:text-sky-100/90">
-            {statusText}
-          </p>
-          <p className="text-[11px] font-medium text-sky-800/60 dark:text-sky-200/60">
-            二次元游戏猫猫 · 正在启动雪境存档
-          </p>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

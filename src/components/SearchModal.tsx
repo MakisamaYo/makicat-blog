@@ -122,8 +122,8 @@ export function SearchModal({
       {
         id: "cmd-entrance",
         group: "command",
-        title: "重播卡带开机动画",
-        subtitle: "随时再次体验 Maki Cat 冰晶游戏卡带插入开机动画",
+        title: "重播番剧过场开场动画",
+        subtitle: "随时再次欣赏 Maki Cat 新番漫画分镜过场眼切动画",
         badge: "动画",
         keywords: "加载 入场 动画 重播 雪花 splash entrance loading",
         icon: "entrance",
