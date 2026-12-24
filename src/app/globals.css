@@ -1568,6 +1568,30 @@ img[data-zoomable="true"]:hover {
   animation: uidFoilSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes paperPlaneWhisperFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-100% + 10px), 0) scale(0.92);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(-50%, -100%, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-100% - 14px), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-100% - 24px), 0) scale(0.96);
+  }
+}
+
+.paper-plane-whisper-float {
+  animation: paperPlaneWhisperFloat 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;
@@ -1580,7 +1604,8 @@ img[data-zoomable="true"]:hover {
   .uid-scanline-sweep,
   .uid-load-bar,
   .uid-tile-reveal,
-  .uid-foil-sweep {
+  .uid-foil-sweep,
+  .paper-plane-whisper-float {
     animation: none;
   }
   .hero-scene-caption-in,

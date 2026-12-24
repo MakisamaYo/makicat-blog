@@ -508,17 +508,27 @@ export function MakiMascot() {
       showBubbleBriefly("偷偷翻出 Maki Cat 的游戏 UID 啦？点一下卡片就能复制加好友一起开黑！", 4600);
     };
 
+    const onPaperPlaneCaught = () => {
+      if (collapsedRef.current) return;
+      triggerBounce();
+      setTemporaryMood("happy", 4400);
+      spawnStars(["✦", "❄", "♡", "✧"]);
+      showBubbleBriefly("哇！你接住雪境上空的纸飞机啦～里面折着今天的冬日幸运签哦 ✦", 4600);
+    };
+
     window.addEventListener("yukilog:backdrop-switched", onBackdrop);
     window.addEventListener("yukilog:visitor-mood-stamped", onVisitorMood);
     window.addEventListener("yukilog:theme-switched", onTheme);
     window.addEventListener("yukilog:snow-switched", onSnow);
     window.addEventListener("yukilog:uid-opened", onUidOpened);
+    window.addEventListener("yukilog:paper-plane-caught", onPaperPlaneCaught);
     return () => {
       window.removeEventListener("yukilog:backdrop-switched", onBackdrop);
       window.removeEventListener("yukilog:visitor-mood-stamped", onVisitorMood);
       window.removeEventListener("yukilog:theme-switched", onTheme);
       window.removeEventListener("yukilog:snow-switched", onSnow);
       window.removeEventListener("yukilog:uid-opened", onUidOpened);
+      window.removeEventListener("yukilog:paper-plane-caught", onPaperPlaneCaught);
     };
   }, [showBubbleBriefly, setTemporaryMood, spawnStars, triggerBounce]);
 

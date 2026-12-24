@@ -22,6 +22,7 @@ import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
 import { useBackground } from "./BackgroundProvider";
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
+import { HeroPaperPlane } from "./HeroPaperPlane";
 import { HomeBackdropPrism } from "./HomeBackdropPrism";
 import { InteractiveAvatar } from "./InteractiveAvatar";
 
@@ -356,8 +357,11 @@ export function HomeTheaterHero({
         id="scene-hero"
         className="relative flex min-h-[clamp(440px,calc(100svh-15rem),780px)] scroll-mt-28 flex-col justify-between pb-2 [@media(min-height:980px)]:min-h-[clamp(520px,calc(100svh-10.5rem),780px)]"
       >
+        {/* Origami Snow-Letter Paper Plane gliding left → right across the open Hero sky */}
+        <HeroPaperPlane />
+
         {/* 1) Top Row: Crisp Ice-Frosted Mood Pill + Scene-Linked Vertical Anime Poster Poetry */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="relative z-20 flex items-start justify-between gap-4">
           <div
             ref={topMetaRef}
             className="flex flex-wrap items-center gap-2.5 will-change-transform"
@@ -409,7 +413,7 @@ export function HomeTheaterHero({
         <div className="min-h-[28px] flex-1 sm:min-h-[40px] [@media(min-height:850px)]:min-h-[68px] [@media(min-height:980px)]:min-h-[160px]" />
 
         {/* 3) Unified Lower-Stage Borderless 2-Zone Editorial Composition (100% flush with Navbar) */}
-        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="relative z-20 grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Zone (7 cols): Borderless Title + Tagline + Primary CTAs + Inline Scroll Cue */}
           <div
             ref={leftWingRef}
