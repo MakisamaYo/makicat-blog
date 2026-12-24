@@ -3,111 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/lib/site-config";
 
-type Vec3 = [number, number, number];
-
-interface ShatterFacet {
-  verts: [Vec3, Vec3, Vec3];
-  center: Vec3;
-  vel: Vec3;
-  rotAxis: Vec3;
-  rotSpeed: number;
-  angle: number;
-  alpha: number;
-  shade: number;
-}
-
 const SESSION_KEY = "yukilog-entrance-seen";
-const PHI = (1 + Math.sqrt(5)) / 2;
 
-// True mathematical 12-vertex, 20-face regular 3D Icosahedron (normalized)
-const RAW_VERTS: Vec3[] = [
-  [-1, PHI, 0],
-  [1, PHI, 0],
-  [-1, -PHI, 0],
-  [1, -PHI, 0],
-  [0, -1, PHI],
-  [0, 1, PHI],
-  [0, -1, -PHI],
-  [0, 1, -PHI],
-  [PHI, 0, -1],
-  [PHI, 0, 1],
-  [-PHI, 0, -1],
-  [-PHI, 0, 1],
-].map(([x, y, z]) => {
-  const len = Math.hypot(x, y, z);
-  return [x / len, y / len, z / len] as Vec3;
-});
+// Hypergryph x P3R "Sur le lac / lune vivante" 6-Beat Timeline (ms)
+const T_BEAT1_END = 680; // Black void + vertical liquid metaball orbs + cyan serif
+const T_BEAT2_END = 1220; // Cobalt-blue liquid flood + glass refraction bubbles + white serif
+const T_BEAT3_END = 1840; // Cyan-azure gradient + giant cropped white sans + cyan splash + black serif
+const T_FLASH_END = 2020; // High-key white flash + jagged cyan diagonal wave
+const T_BEAT4_END = 2380; // Positive white ground + cyan giant letters + Maki silhouette cutout
+const T_STROBE_END = 2540; // Dark strobe inversion (black bg + royal blue letters + charcoal silhouette)
+const T_BEAT5_END = 2720; // Steep two-tone diagonal curtain wipe + central black seed dot
+const T_BEAT6_HOLD = 3220; // Exploding black moon disc + acid-lime crescent + volumetric light beam
+const T_TOTAL = 3850; // Steep diagonal reveal wipe unveils live homepage cleanly
+const SKIP_FADE_MS = 240;
 
-const ICO_FACES: [number, number, number][] = [
-  [0, 11, 5],
-  [0, 5, 1],
-  [0, 1, 7],
-  [0, 7, 10],
-  [0, 10, 11],
-  [1, 5, 9],
-  [5, 11, 4],
-  [11, 10, 2],
-  [10, 7, 6],
-  [7, 1, 8],
-  [3, 9, 4],
-  [3, 4, 2],
-  [3, 2, 6],
-  [3, 6, 8],
-  [3, 8, 9],
-  [4, 9, 5],
-  [2, 4, 11],
-  [6, 2, 10],
-  [8, 6, 7],
-  [9, 8, 1],
-];
+const SERIF_FONT =
+  '"Playfair Display", "Didot", "Bodoni MT", "Georgia", "Times New Roman", "Songti SC", serif';
+const SANS_DISPLAY_FONT =
+  '"Inter", "Montserrat", "Helvetica Neue", "Arial Black", system-ui, sans-serif';
 
-// Nested inner 3D Octahedron core (6 vertices, 8 faces)
-const OCT_VERTS: Vec3[] = [
-  [0, 1, 0],
-  [0, -1, 0],
-  [1, 0, 0],
-  [-1, 0, 0],
-  [0, 0, 1],
-  [0, 0, -1],
-];
-
-const OCT_EDGES: [number, number][] = [
-  [0, 2],
-  [0, 3],
-  [0, 4],
-  [0, 5],
-  [1, 2],
-  [1, 3],
-  [1, 4],
-  [1, 5],
-  [2, 4],
-  [4, 3],
-  [3, 5],
-  [5, 2],
-];
-
-function rotatePoint(p: Vec3, ax: number, ay: number, az: number): Vec3 {
-  let [x, y, z] = p;
-  // Rotate X
-  const cy = Math.cos(ax);
-  const sy = Math.sin(ax);
-  const y1 = y * cy - z * sy;
-  const z1 = y * sy + z * cy;
-  y = y1;
-  z = z1;
-  // Rotate Y
-  const cx = Math.cos(ay);
-  const sx = Math.sin(ay);
-  const x2 = x * cx + z * sx;
-  const z2 = -x * sx + z * cx;
-  x = x2;
-  z = z2;
-  // Rotate Z
-  const cz = Math.cos(az);
-  const sz = Math.sin(az);
-  const x3 = x * cz - y * sz;
-  const y3 = x * sz + y * cz;
-  return [x3, y3, z];
+interface SilhouettePack {
+  azure: HTMLCanvasElement;
+  slate: HTMLCanvasElement;
 }
 
 function markSessionSeen() {
@@ -118,44 +35,461 @@ function markSessionSeen() {
   }
 }
 
-function getEditorialCut(progress: number) {
-  if (progress < 42) {
-    return {
-      scene: "CUT 01",
-      tag: "INITIALIZING 3D CRYSTAL GEOMETRY",
-      jp: "雪の降る、青い時間。",
-    };
+function clamp01(v: number): number {
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+function easeOutExpo(x: number): number {
+  const t = clamp01(x);
+  return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+}
+
+function easeOutCubic(x: number): number {
+  const t = clamp01(x);
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeInOutQuart(x: number): number {
+  const t = clamp01(x);
+  return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/** Draw an organic metaball-like blob path using low-order Fourier harmonics. */
+function traceOrganicBlob(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  phase: number,
+  wobble: number,
+  seed: number
+) {
+  const pts = 36;
+  const coords: Array<[number, number]> = [];
+  for (let i = 0; i < pts; i++) {
+    const a = (i / pts) * Math.PI * 2;
+    const mod =
+      1 +
+      wobble *
+        (0.55 * Math.sin(a * 2 + phase + seed) +
+          0.32 * Math.cos(a * 3 - phase * 1.15 + seed * 1.7) +
+          0.18 * Math.sin(a * 5 + phase * 0.7 - seed * 0.9));
+    coords.push([cx + Math.cos(a) * rx * mod, cy + Math.sin(a) * ry * mod]);
   }
-  if (progress < 84) {
-    return {
-      scene: "CUT 02",
-      tag: "OPENING BLUE HOUR APERTURE",
-      jp: "氷晶の記憶を、ここに。",
-    };
+  ctx.beginPath();
+  const last = coords[pts - 1];
+  const first = coords[0];
+  ctx.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
+  for (let i = 0; i < pts; i++) {
+    const curr = coords[i];
+    const next = coords[(i + 1) % pts];
+    ctx.quadraticCurveTo(curr[0], curr[1], (curr[0] + next[0]) * 0.5, (curr[1] + next[1]) * 0.5);
   }
-  return {
-    scene: "CUT 03",
-    tag: "RESONANCE COMPLETE // ENTER",
-    jp: "さあ、小破站へ。",
+  ctx.closePath();
+}
+
+/** Extract solid anime cast silhouettes (two-tone azure & matte slate) from Maki lineart PNG. */
+function buildMakiSilhouettes(img: HTMLImageElement): SilhouettePack {
+  const size = 256;
+  const work = document.createElement("canvas");
+  work.width = size;
+  work.height = size;
+  const wCtx = work.getContext("2d", { willReadFrequently: true });
+
+  const makeOut = () => {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    return c;
   };
+  const azure = makeOut();
+  const slate = makeOut();
+  if (!wCtx) return { azure, slate };
+
+  wCtx.fillStyle = "#ffffff";
+  wCtx.fillRect(0, 0, size, size);
+  wCtx.drawImage(img, 0, 0, size, size);
+
+  const src = wCtx.getImageData(0, 0, size, size).data;
+  const isInk = new Uint8Array(size * size);
+  for (let i = 0; i < size * size; i++) {
+    const luma = src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114;
+    if (luma < 222) isInk[i] = 1;
+  }
+
+  // Flood-fill exterior white pixels from top/left/right borders to isolate character cutout
+  const exterior = new Uint8Array(size * size);
+  const queue = new Int32Array(size * size);
+  let head = 0;
+  let tail = 0;
+  const push = (idx: number) => {
+    if (!exterior[idx] && !isInk[idx]) {
+      exterior[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+  for (let x = 0; x < size; x++) {
+    push(x);
+  }
+  for (let y = 0; y < size; y++) {
+    push(y * size);
+    push(y * size + (size - 1));
+  }
+  while (head < tail) {
+    const idx = queue[head++];
+    const x = idx % size;
+    const y = (idx - x) / size;
+    if (x > 0) push(idx - 1);
+    if (x < size - 1) push(idx + 1);
+    if (y > 0) push(idx - size);
+    if (y < size - 1) push(idx + size);
+  }
+
+  const aCtx = azure.getContext("2d");
+  const sCtx = slate.getContext("2d");
+  if (!aCtx || !sCtx) return { azure, slate };
+
+  const aImg = aCtx.createImageData(size, size);
+  const sImg = sCtx.createImageData(size, size);
+  const ad = aImg.data;
+  const sd = sImg.data;
+
+  for (let i = 0; i < size * size; i++) {
+    if (exterior[i]) continue;
+    const o = i * 4;
+    const x = i % size;
+    const y = (i - x) / size;
+    // Two-tone anime silhouette gradient (#26B8FF upper-left -> #0E84FF lower-right)
+    const mix = clamp01((x + y) / (size * 1.8));
+    if (isInk[i]) {
+      // Crisp deeper ink accent so facial/hair contour subtly reads inside cutout
+      ad[o] = 10;
+      ad[o + 1] = 112;
+      ad[o + 2] = 242;
+      ad[o + 3] = 235;
+
+      sd[o] = 56;
+      sd[o + 1] = 59;
+      sd[o + 2] = 66;
+      sd[o + 3] = 250;
+    } else {
+      ad[o] = Math.round(lerp(38, 14, mix));
+      ad[o + 1] = Math.round(lerp(184, 132, mix));
+      ad[o + 2] = 255;
+      ad[o + 3] = 228;
+
+      sd[o] = 75;
+      sd[o + 1] = 78;
+      sd[o + 2] = 84;
+      sd[o + 3] = 246;
+    }
+  }
+
+  aCtx.putImageData(aImg, 0, 0);
+  sCtx.putImageData(sImg, 0, 0);
+  return { azure, slate };
+}
+
+/** Crisp jagged multi-lobe electric-cyan central splash burst (Beat 3). */
+function drawCyanSplash(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  progress: number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = "#14c8ff";
+
+  const spikes = 28;
+  ctx.beginPath();
+  for (let i = 0; i <= spikes; i++) {
+    const a = (i / spikes) * Math.PI * 2;
+    const jagged =
+      0.86 +
+      0.22 * Math.sin(a * 5 + 0.6) +
+      0.14 * Math.cos(a * 9 - progress * 2.1) +
+      (i % 4 === 0 ? 0.18 : 0);
+    const r = radius * jagged;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r * 0.94;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Sharp negative white crescent cutout accents inside splash for P3R graphic punch
+  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.beginPath();
+  ctx.ellipse(-radius * 0.18, -radius * 0.72, radius * 0.18, radius * 0.08, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(radius * 0.65, -radius * 0.42, radius * 0.12, radius * 0.06, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Scattered splash droplets orbiting burst edge
+  ctx.fillStyle = "#14c8ff";
+  const drops = [
+    [-1.12, -0.42, 0.09],
+    [-0.95, 0.58, 0.11],
+    [0.98, -0.62, 0.08],
+    [1.16, 0.28, 0.1],
+    [0.34, -1.16, 0.07],
+    [-0.22, 1.12, 0.08],
+  ];
+  for (const [dx, dy, dr] of drops) {
+    ctx.beginPath();
+    ctx.arc(dx * radius * (0.9 + progress * 0.15), dy * radius * (0.9 + progress * 0.15), radius * dr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Giant edge-cropped ultra-bold geometric sans background blocks. */
+function drawGiantLetters(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  color: string,
+  driftPx: number
+) {
+  const fontSize = Math.round(Math.max(h * 0.46, w * 0.23));
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.font = `900 ${fontSize}px ${SANS_DISPLAY_FONT}`;
+  ctx.textBaseline = "alphabetic";
+
+  // Top row cropped generously off left/right edges
+  ctx.textAlign = "left";
+  ctx.fillText("MAKI", -w * 0.06 + driftPx, h * 0.47);
+
+  // Bottom row drifting gently in opposite direction
+  ctx.textAlign = "right";
+  ctx.fillText("SNOW", w * 1.07 - driftPx * 1.15, h * 0.99);
+  ctx.restore();
+}
+
+/** Top-right italic serif credit + hairline extending off-screen (Beats 3 & 4). */
+function drawTopRightCredit(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  color: string,
+  alpha: number
+) {
+  if (alpha <= 0.01) return;
+  const isMobile = w < 640;
+  const padX = isMobile ? 22 : 56;
+  const y = Math.max(46, h * 0.115);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.font = `italic 600 ${isMobile ? 16 : 22}px ${SERIF_FONT}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("Maki Cat", w - padX - 8, y - 5);
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(w - padX - (isMobile ? 120 : 190), y);
+  ctx.lineTo(w, y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Persistent two-column Hypergryph x P3R editorial serif lockup. */
+function drawEditorialLockup(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  color: string,
+  blurOffsetPx: number,
+  alpha: number,
+  stretchX = 1
+) {
+  if (alpha <= 0.01) return;
+  const isMobile = w < 640;
+  const leftSize = Math.round(isMobile ? Math.max(15, w * 0.044) : Math.max(22, Math.min(34, w * 0.025)));
+  const rightSize = Math.round(isMobile ? Math.max(28, w * 0.088) : Math.max(44, Math.min(82, w * 0.058)));
+
+  const leftX = isMobile ? w * 0.08 : w * 0.17;
+  const rightX = isMobile ? w * 0.56 : w * 0.59;
+  const midY = h * 0.5;
+
+  const drawPass = (ox: number, a: number) => {
+    ctx.save();
+    ctx.globalAlpha = alpha * a;
+    ctx.fillStyle = color;
+
+    // Left: "Changing Track..."
+    ctx.font = `500 ${leftSize}px ${SERIF_FONT}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Changing Track...", leftX + ox, midY);
+
+    // Right: Two-line "Maki Cat" / "lune de neige"
+    ctx.save();
+    ctx.translate(rightX + ox, midY);
+    if (stretchX !== 1) ctx.scale(stretchX, 1);
+    ctx.font = `500 ${rightSize}px ${SERIF_FONT}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Maki Cat", 0, -rightSize * 0.54);
+    ctx.fillText("lune de neige", 0, rightSize * 0.52);
+    ctx.restore();
+
+    ctx.restore();
+  };
+
+  if (blurOffsetPx > 0.8) {
+    drawPass(-blurOffsetPx, 0.24);
+    drawPass(-blurOffsetPx * 0.45, 0.38);
+    drawPass(blurOffsetPx * 0.45, 0.38);
+    drawPass(blurOffsetPx, 0.24);
+  }
+  drawPass(0, 1);
+}
+
+/** Stacked 5 organic liquid orbs / glass refraction bubbles (Beats 1 & 2). */
+function drawVerticalOrbs(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  timeSec: number,
+  mode: "solid" | "bubble"
+) {
+  const cx = w * 0.5;
+  const base = Math.max(20, Math.min(44, Math.min(w, h) * 0.056));
+  const orbs = [
+    { y: 0.16, rx: 0.72, ry: 0.64, seed: 0.4, type: "cyan" as const },
+    { y: 0.34, rx: 0.38, ry: 0.28, seed: 1.9, type: "cyan" as const },
+    { y: 0.44, rx: 0.92, ry: 0.98, seed: 3.1, type: "split" as const },
+    { y: 0.71, rx: 1.24, ry: 1.18, seed: 4.7, type: "ring" as const },
+    { y: 0.92, rx: 0.88, ry: 0.84, seed: 5.9, type: "split" as const },
+  ];
+
+  for (const o of orbs) {
+    const ox = cx + Math.sin(timeSec * 2.1 + o.seed) * 4;
+    const oy = h * o.y + Math.cos(timeSec * 1.7 + o.seed) * 5;
+    const rx = base * o.rx;
+    const ry = base * o.ry;
+
+    if (mode === "solid") {
+      ctx.save();
+      traceOrganicBlob(ctx, ox, oy, rx, ry, timeSec * 2.2, 0.16, o.seed);
+      if (o.type === "cyan") {
+        ctx.fillStyle = "#00d8ff";
+        ctx.fill();
+      } else if (o.type === "split") {
+        ctx.clip();
+        ctx.fillStyle = "#00d8ff";
+        ctx.fillRect(ox - rx * 1.5, oy - ry * 1.5, rx * 3, ry * 3);
+        ctx.fillStyle = "#eef6ff";
+        ctx.beginPath();
+        ctx.ellipse(ox + rx * 0.36, oy + ry * 0.12, rx * 0.9, ry * 1.15, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Hollow pearlescent white ring orb
+        ctx.fillStyle = "#eaeef2";
+        ctx.fill();
+        ctx.fillStyle = "#0b0b0d";
+        traceOrganicBlob(ctx, ox - rx * 0.08, oy + ry * 0.04, rx * 0.42, ry * 0.46, timeSec * 2.6, 0.2, o.seed + 2.2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else {
+      // Translucent glass refraction bubble mode over cobalt flood
+      ctx.save();
+      traceOrganicBlob(ctx, ox, oy, rx, ry, timeSec * 2.2, 0.14, o.seed);
+      const bGrad = ctx.createRadialGradient(ox - rx * 0.3, oy - ry * 0.3, rx * 0.1, ox, oy, rx * 1.2);
+      bGrad.addColorStop(0, "rgba(180, 238, 255, 0.34)");
+      bGrad.addColorStop(0.65, "rgba(38, 168, 255, 0.14)");
+      bGrad.addColorStop(1, "rgba(255, 255, 255, 0.45)");
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 235, 255, 0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Specular crescent highlight
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(ox, oy, Math.min(rx, ry) * 0.62, -Math.PI * 0.82, -Math.PI * 0.38);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+/** Iconic matte charcoal-black moon disc with acid-lime green crescent cutout (Beat 6). */
+function drawEclipseDisc(
+  ctx: CanvasRenderingContext2D,
+  moonCanvas: HTMLCanvasElement,
+  moonCtx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number
+) {
+  if (radius <= 2) return;
+  const dim = Math.ceil(radius * 2.2);
+  if (moonCanvas.width !== dim || moonCanvas.height !== dim) {
+    moonCanvas.width = Math.max(4, dim);
+    moonCanvas.height = Math.max(4, dim);
+  }
+  const mx = moonCanvas.width * 0.5;
+  const my = moonCanvas.height * 0.5;
+  moonCtx.clearRect(0, 0, moonCanvas.width, moonCanvas.height);
+
+  // Outer vivid acid-lime crescent disc
+  moonCtx.fillStyle = "#84dc00";
+  moonCtx.beginPath();
+  moonCtx.arc(mx, my, radius * 0.72, 0, Math.PI * 2);
+  moonCtx.fill();
+
+  // Subtractive bite on upper-right carving the iconic P3R crescent
+  moonCtx.save();
+  moonCtx.globalCompositeOperation = "destination-out";
+  moonCtx.beginPath();
+  moonCtx.arc(mx + radius * 0.68, my - radius * 0.14, radius * 0.54, 0, Math.PI * 2);
+  moonCtx.fill();
+  moonCtx.restore();
+
+  // Draw matte charcoal-black backing disc onto main canvas, then stamp crescent
+  ctx.save();
+  ctx.fillStyle = "#161210";
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.drawImage(moonCanvas, cx - mx, cy - my);
+  ctx.restore();
 }
 
 export function EntranceSplash() {
   const [visible, setVisible] = useState(true);
-  const [stage, setStage] = useState<"loading" | "impact" | "shutter">("loading");
-  const [progress, setProgress] = useState(0);
+  const [unlocked, setUnlocked] = useState(false);
   const [runId, setRunId] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const progressRef = useRef(0);
-  const stageRef = useRef<"loading" | "impact" | "shutter">("loading");
-  const shatterRef = useRef<ShatterFacet[]>([]);
-  const rotRef = useRef({ ax: 0.4, ay: 0.2, az: 0 });
+  const skipStartRef = useRef<number | null>(null);
+  const silhouettesRef = useRef<SilhouettePack | null>(null);
 
-  // Auto-play once per browser session on first visit
+  // Auto-play once per browser session on first visit (respect reduced motion)
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      if (reduced || sessionStorage.getItem(SESSION_KEY) === "1") {
         setVisible(false);
       }
     } catch {
@@ -163,14 +497,26 @@ export function EntranceSplash() {
     }
   }, []);
 
-  // Replay anytime from Navbar sparkle icon or Ctrl+K Command Palette
+  // Preload & extract crisp Maki two-tone anime silhouettes for Beats 4 & 5
+  useEffect(() => {
+    if (!visible) return;
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      try {
+        silhouettesRef.current = buildMakiSilhouettes(img);
+      } catch {
+        silhouettesRef.current = null;
+      }
+    };
+    img.src = "/images/maki-avatar-lineart.png";
+  }, [visible]);
+
+  // Replay anytime from Navbar Explore menu or Ctrl+K Command Palette
   useEffect(() => {
     const onReplay = () => {
-      progressRef.current = 0;
-      stageRef.current = "loading";
-      shatterRef.current = [];
-      setProgress(0);
-      setStage("loading");
+      skipStartRef.current = null;
+      setUnlocked(false);
       setVisible(true);
       setRunId((n) => n + 1);
     };
@@ -178,123 +524,49 @@ export function EntranceSplash() {
     return () => window.removeEventListener("yukilog:replay-entrance", onReplay);
   }, []);
 
-  // Lock page scroll only while visible
-  useEffect(() => {
-    if (!visible) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [visible]);
-
-  const handleSkip = () => {
+  const triggerSkip = () => {
+    if (skipStartRef.current !== null) return;
     markSessionSeen();
-    stageRef.current = "shutter";
-    setStage("shutter");
-    window.setTimeout(() => setVisible(false), 620);
+    skipStartRef.current = performance.now();
+    setUnlocked(true);
   };
 
-  // Automatic 3-Stage Japanese Concept PV Timeline:
-  // 0->100% 3D Crystal Acceleration + Cinema Aperture -> 140ms Monochrome Impact Frame + 20-Facet 3D Shatter -> 5-Column Architectural Shutter Reveal
+  // Lock scroll during active beats; unlock immediately once final reveal wipe begins
+  useEffect(() => {
+    if (!visible || unlocked) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [visible, unlocked]);
+
+  // Escape key skips cleanly anytime while visible
   useEffect(() => {
     if (!visible) return;
-
-    progressRef.current = 0;
-    stageRef.current = "loading";
-    shatterRef.current = [];
-    setStage("loading");
-    setProgress(0);
-
-    const startTime = performance.now();
-    const loadDurationMs = 1900;
-    let rafId = 0;
-    let shutterTimer = 0;
-    let hideTimer = 0;
-    let completed = false;
-
-    const trigger3DFacetShatter = () => {
-      const { ax, ay, az } = rotRef.current;
-      const facets: ShatterFacet[] = ICO_FACES.map(([i0, i1, i2]) => {
-        const v0 = rotatePoint(RAW_VERTS[i0], ax, ay, az);
-        const v1 = rotatePoint(RAW_VERTS[i1], ax, ay, az);
-        const v2 = rotatePoint(RAW_VERTS[i2], ax, ay, az);
-        const cx = (v0[0] + v1[0] + v2[0]) / 3;
-        const cy = (v0[1] + v1[1] + v2[1]) / 3;
-        const cz = (v0[2] + v1[2] + v2[2]) / 3;
-        const len = Math.hypot(cx, cy, cz) || 1;
-        const burstSpeed = 0.065 + Math.random() * 0.085;
-        return {
-          verts: [
-            [v0[0] - cx, v0[1] - cy, v0[2] - cz],
-            [v1[0] - cx, v1[1] - cy, v1[2] - cz],
-            [v2[0] - cx, v2[1] - cy, v2[2] - cz],
-          ],
-          center: [cx, cy, cz],
-          vel: [
-            (cx / len) * burstSpeed,
-            (cy / len) * burstSpeed,
-            (cz / len) * burstSpeed - 0.035,
-          ],
-          rotAxis: [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5],
-          rotSpeed: 0.08 + Math.random() * 0.14,
-          angle: 0,
-          alpha: 1,
-          shade: 0.45 + Math.random() * 0.55,
-        };
-      });
-      shatterRef.current = facets;
-    };
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / loadDurationMs);
-      // Monumental ease-in-out acceleration into sharp 100% lock
-      const eased =
-        t < 0.5
-          ? 2 * t * t * 0.92
-          : 0.46 + (1 - Math.pow(1 - (t - 0.5) * 2, 2.4)) * 0.54;
-      const pct = Math.min(100, Math.round(eased * 100));
-      progressRef.current = pct;
-      setProgress(pct);
-
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else if (!completed) {
-        completed = true;
-        markSessionSeen();
-        stageRef.current = "impact";
-        setStage("impact");
-        trigger3DFacetShatter();
-
-        // Crisp 160ms Signature Anime PV Impact Freeze-Cut, then 5-column Architectural Shutter Lift!
-        shutterTimer = window.setTimeout(() => {
-          stageRef.current = "shutter";
-          setStage("shutter");
-        }, 160);
-
-        hideTimer = window.setTimeout(() => {
-          setVisible(false);
-        }, 980);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        triggerSkip();
       }
     };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [visible]);
 
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(shutterTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [visible, runId]);
-
-  // 60fps True 3D Vector-Math Shaded Glass Icosahedron + 20-Facet 3D Shatter Renderer
+  // Main 60fps Hypergryph x P3R "Sur le lac" Canvas Engine
   useEffect(() => {
     if (!visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    // Dedicated offscreen canvases for clean crescent masking & final diagonal reveal wipe
+    const moonCanvas = document.createElement("canvas");
+    const moonCtx = moonCanvas.getContext("2d");
+    const stageCanvas = document.createElement("canvas");
+    const stageCtx = stageCanvas.getContext("2d");
+    if (!moonCtx || !stageCtx) return;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -307,463 +579,458 @@ export function EntranceSplash() {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      stageCanvas.width = Math.max(1, width);
+      stageCanvas.height = Math.max(1, height);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const project = (v: Vec3, scalePx: number, camDist: number) => {
-      const z = v[2] + camDist;
-      const factor = scalePx / Math.max(0.35, z);
-      return {
-        x: width / 2 + v[0] * factor,
-        y: height / 2 + v[1] * factor,
-        z,
-      };
+    const startTime = performance.now();
+    let rafId = 0;
+    let hasUnlocked = false;
+
+    /** Render fallback bold silhouette if lineart image hasn't decoded yet. */
+    const drawFallbackSilhouette = (
+      target: CanvasRenderingContext2D,
+      w: number,
+      h: number,
+      fill: string
+    ) => {
+      target.save();
+      target.fillStyle = fill;
+      target.beginPath();
+      target.arc(w * 0.44, h * 0.34, Math.min(w, h) * 0.14, 0, Math.PI * 2);
+      target.fill();
+      target.beginPath();
+      target.moveTo(w * 0.24, h);
+      target.lineTo(w * 0.34, h * 0.48);
+      target.lineTo(w * 0.62, h * 0.46);
+      target.lineTo(w * 0.72, h);
+      target.closePath();
+      target.fill();
+      target.restore();
     };
 
-    let rafId = 0;
+    const drawBeat6Scene = (
+      target: CanvasRenderingContext2D,
+      localT: number,
+      exitP: number
+    ) => {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const minDim = Math.min(width, height);
 
-    const render = () => {
+      // Vibrant cobalt-azure gradient
+      const bg = target.createLinearGradient(0, 0, width * 0.3, height);
+      bg.addColorStop(0, "#0a72ec");
+      bg.addColorStop(0.55, "#1090ff");
+      bg.addColorStop(1, "#18adff");
+      target.fillStyle = bg;
+      target.fillRect(0, 0, width, height);
+
+      // Subtle architectural line accent sweeping across right background
+      const growP = easeOutExpo(localT / 440);
+      const discX = lerp(cx, width * 0.14, exitP);
+      const discY = lerp(cy, height * 0.14, exitP);
+      const discR = lerp(14, minDim * 0.35, growP) * lerp(1, 0.42, exitP);
+
+      // Pale cyan volumetric light beam (~25 deg) shooting behind disc toward upper-right
+      if (growP > 0.15) {
+        target.save();
+        target.translate(discX, discY);
+        target.rotate((-24 * Math.PI) / 180);
+        const beamAlpha = clamp01((growP - 0.15) / 0.5) * (1 - exitP * 0.8);
+        const beamGrad = target.createLinearGradient(0, 0, width * 0.9, 0);
+        beamGrad.addColorStop(0, `rgba(110, 224, 255, ${(0.88 * beamAlpha).toFixed(3)})`);
+        beamGrad.addColorStop(0.55, `rgba(182, 240, 255, ${(0.52 * beamAlpha).toFixed(3)})`);
+        beamGrad.addColorStop(1, "rgba(182, 240, 255, 0)");
+        target.fillStyle = beamGrad;
+        target.beginPath();
+        target.moveTo(0, -discR * 0.22);
+        target.lineTo(width * 0.92, -discR * 0.62);
+        target.lineTo(width * 0.92, discR * 0.5);
+        target.lineTo(0, discR * 0.22);
+        target.closePath();
+        target.fill();
+        target.restore();
+      }
+
+      // Exploding matte-black disc + vivid acid-lime green crescent moon
+      drawEclipseDisc(target, moonCanvas, moonCtx, discX, discY, discR);
+
+      // Editorial serif gleaming pure white across the moon disc
+      drawEditorialLockup(target, width, height, "#ffffff", (1 - growP) * 14, 1 - exitP * 1.3);
+    };
+
+    const render = (now: number) => {
+      const elapsed = now - startTime;
+      const timeSec = elapsed * 0.001;
+
+      // Fast clean Escape / SKIP fade-out
+      let skipAlpha = 1;
+      if (skipStartRef.current !== null) {
+        const skipElapsed = now - skipStartRef.current;
+        if (skipElapsed >= SKIP_FADE_MS) {
+          setVisible(false);
+          return;
+        }
+        skipAlpha = 1 - easeOutCubic(skipElapsed / SKIP_FADE_MS);
+      }
+
+      if (elapsed >= T_BEAT6_HOLD && !hasUnlocked) {
+        hasUnlocked = true;
+        markSessionSeen();
+        setUnlocked(true);
+      }
+
+      if (elapsed >= T_TOTAL) {
+        markSessionSeen();
+        setVisible(false);
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
-      const isDark = document.documentElement.classList.contains("dark");
-      const currentStage = stageRef.current;
-      const pNorm = progressRef.current / 100;
-      const isImpact = currentStage === "impact";
+      ctx.save();
+      ctx.globalAlpha = skipAlpha;
 
-      const baseScale = Math.min(width, height) * 0.62;
-      const camDist = 3.15 - pNorm * 0.42;
+      // ================================================================
+      // BEAT 1 (0 -> 680ms): Black Void + Vertical Liquid Orbs + Cyan Serif
+      // ================================================================
+      if (elapsed < T_BEAT1_END) {
+        ctx.fillStyle = "#0b0b0d";
+        ctx.fillRect(0, 0, width, height);
 
-      // Torque accelerates smoothly as progress charges toward 100%
-      const torque = 0.011 + Math.pow(pNorm, 2.2) * 0.055;
-      rotRef.current.ax += torque * 0.68;
-      rotRef.current.ay += torque * 1.12;
-      rotRef.current.az += torque * 0.35;
+        drawVerticalOrbs(ctx, width, height, timeSec, "solid");
 
-      const { ax, ay, az } = rotRef.current;
+        const focusP = easeOutExpo(elapsed / 360);
+        drawEditorialLockup(ctx, width, height, "#00c8ff", (1 - focusP) * 26, clamp01(focusP * 1.25));
+      }
 
-      // Subtle architectural geometric orbit compass ring (razor-thin 1px drafting line, NO neon blur!)
-      if (currentStage === "loading") {
-        const ringR = Math.min(width, height) * (0.28 + pNorm * 0.04);
+      // ================================================================
+      // BEAT 2 (680 -> 1220ms): Cobalt Liquid Flood + Refraction Bubbles
+      // ================================================================
+      else if (elapsed < T_BEAT2_END) {
+        const localT = elapsed - T_BEAT1_END;
+        const floodP = easeOutExpo(localT / 380);
+
+        // Underlying void sliver at top-left
+        ctx.fillStyle = "#0b0b0d";
+        ctx.fillRect(0, 0, width, height);
+
+        // Cobalt-blue (#1D48FF) curved wave surging upward/diagonally
         ctx.save();
-        ctx.strokeStyle = isDark
-          ? "rgba(226, 232, 240, 0.14)"
-          : "rgba(15, 23, 42, 0.1)";
-        ctx.lineWidth = 1;
+        ctx.fillStyle = "#1d48ff";
         ctx.beginPath();
-        ctx.arc(width / 2, height / 2, ringR, 0, Math.PI * 2);
-        ctx.stroke();
+        const topLeftY = lerp(height * 0.78, -height * 0.14, floodP);
+        const topRightY = lerp(height * 0.42, -height * 0.25, floodP);
+        ctx.moveTo(0, height);
+        ctx.lineTo(0, topLeftY);
+        ctx.quadraticCurveTo(width * 0.42, topLeftY - height * 0.08 * (1 - floodP * 0.5), width, topRightY);
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
 
-        // Crisp progress arc traced along the architectural compass
-        ctx.strokeStyle = isDark ? "#38bdf8" : "#0284c7";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(
-          width / 2,
-          height / 2,
-          ringR,
-          -Math.PI / 2,
-          -Math.PI / 2 + Math.PI * 2 * pNorm
+        drawVerticalOrbs(ctx, width, height, timeSec, "bubble");
+        drawEditorialLockup(ctx, width, height, "#ffffff", (1 - floodP) * 8, 1);
+      }
+
+      // ================================================================
+      // BEAT 3 (1220 -> 1840ms): Cyan-Azure + Giant White Sans + Splash
+      // ================================================================
+      else if (elapsed < T_BEAT3_END) {
+        const localT = elapsed - T_BEAT2_END;
+        const burstP = easeOutExpo(localT / 420);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, "#3ec6ff");
+        grad.addColorStop(0.55, "#1ea6ff");
+        grad.addColorStop(1, "#0a84ff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        drawGiantLetters(ctx, width, height, "#ffffff", lerp(-34, 24, localT / (T_BEAT3_END - T_BEAT2_END)));
+
+        // Central jagged electric-cyan liquid splash
+        drawCyanSplash(
+          ctx,
+          width * 0.48,
+          height * 0.47,
+          Math.min(width, height) * (0.24 + 0.14 * burstP),
+          burstP
         );
+
+        // Razor-thin 1px dark-navy ring outline near center-right
+        ctx.save();
+        ctx.strokeStyle = "rgba(8, 18, 38, 0.85)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(width * 0.64, height * 0.62, Math.min(width, height) * 0.082, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        drawTopRightCredit(ctx, width, height, "#081226", clamp01(burstP * 1.4));
+        drawEditorialLockup(ctx, width, height, "#05080d", (1 - burstP) * 10, 1);
+      }
+
+      // ================================================================
+      // BEAT 4A (1840 -> 2020ms): High-Key White Flash + Jagged Cyan Wave
+      // ================================================================
+      else if (elapsed < T_FLASH_END) {
+        const localT = elapsed - T_BEAT3_END;
+        const wp = easeOutExpo(localT / 180);
+
+        ctx.fillStyle = "#f6f8fa";
+        ctx.fillRect(0, 0, width, height);
+
+        // Stark dark graphic bars entering lower-left
+        ctx.fillStyle = "#0b0f17";
+        ctx.fillRect(width * 0.04, height * 0.72, 18, height * 0.28);
+        ctx.beginPath();
+        ctx.arc(width * 0.28, height * 0.94, Math.min(width, height) * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Steep jagged electric-cyan diagonal wave rising from lower-right
+        ctx.save();
+        ctx.fillStyle = "#14aeff";
+        ctx.beginPath();
+        ctx.moveTo(width * lerp(0.55, 0.3, wp), height);
+        ctx.lineTo(width * lerp(0.62, 0.38, wp), height * 0.56);
+        ctx.lineTo(width, height * lerp(0.52, 0.3, wp));
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        drawTopRightCredit(ctx, width, height, "#0b1220", 1);
+        drawEditorialLockup(ctx, width, height, "#05080d", 0, 1);
+      }
+
+      // ================================================================
+      // BEAT 4B (2020 -> 2380ms): Positive White Ground + Maki Silhouette
+      // ================================================================
+      else if (elapsed < T_BEAT4_END) {
+        const localT = elapsed - T_FLASH_END;
+        const slideP = easeOutExpo(localT / 320);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+
+        drawGiantLetters(ctx, width, height, "#00d0ff", lerp(10, 38, slideP));
+
+        // Layered Maki two-tone azure/cobalt graphic silhouette
+        const pack = silhouettesRef.current;
+        if (pack) {
+          const silH = height * 0.92;
+          ctx.drawImage(pack.azure, width * 0.22 - (1 - slideP) * 24, height * 0.08, silH, silH);
+        } else {
+          drawFallbackSilhouette(ctx, width, height, "#0e84ff");
+        }
+
+        // Dynamic diagonal accent slash sweeping across right
+        ctx.save();
+        ctx.strokeStyle = "#0e84ff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(width * 0.54, height * 0.78);
+        ctx.lineTo(width * 1.02, height * 0.32);
+        ctx.stroke();
+        ctx.restore();
+
+        // Thin floating circle outline left
+        ctx.strokeStyle = "rgba(8, 18, 38, 0.68)";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(width * 0.1, height * 0.32, Math.min(width, height) * 0.048, 0, Math.PI * 2);
         ctx.stroke();
 
-        // 4 drafting crosshair ticks
-        const tickLen = 10;
-        ctx.strokeStyle = isDark
-          ? "rgba(186, 230, 253, 0.35)"
-          : "rgba(15, 23, 42, 0.28)";
-        ctx.lineWidth = 1;
-        for (let k = 0; k < 4; k++) {
-          const ang = (k * Math.PI) / 2;
-          ctx.beginPath();
-          ctx.moveTo(
-            width / 2 + Math.cos(ang) * (ringR - tickLen),
-            height / 2 + Math.sin(ang) * (ringR - tickLen)
-          );
-          ctx.lineTo(
-            width / 2 + Math.cos(ang) * (ringR + tickLen),
-            height / 2 + Math.sin(ang) * (ringR + tickLen)
-          );
-          ctx.stroke();
-        }
+        drawEditorialLockup(ctx, width, height, "#05080d", 0, 1);
+
+        // Subtle italicized cyan roster bar along bottom edge
+        const isMobile = width < 640;
+        ctx.save();
+        ctx.fillStyle = "#0099ff";
+        ctx.font = `italic 600 ${isMobile ? 10 : 13}px ${SERIF_FONT}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        const items = ["Snowfield", "Articles", "Moments", "Gallery", "Music", "ACG"];
+        items.forEach((label, idx) => {
+          const x = width * ((idx + 0.5) / items.length);
+          ctx.fillText(label, x, height - (isMobile ? 14 : 22));
+        });
         ctx.restore();
       }
 
-      if (currentStage === "loading") {
-        // 1) Draw Nested Counter-Rotating Inner 3D Octahedron Wireframe Core
-        const innerVerts = OCT_VERTS.map((v) =>
-          rotatePoint([v[0] * 0.46, v[1] * 0.46, v[2] * 0.46], -ax * 1.4, -ay * 1.6, az)
-        );
-        const innerProj = innerVerts.map((v) => project(v, baseScale, camDist));
-        ctx.save();
-        ctx.strokeStyle = isDark
-          ? "rgba(56, 189, 248, 0.55)"
-          : "rgba(2, 132, 199, 0.55)";
-        ctx.lineWidth = 1.1;
-        for (const [a, b] of OCT_EDGES) {
-          ctx.beginPath();
-          ctx.moveTo(innerProj[a].x, innerProj[a].y);
-          ctx.lineTo(innerProj[b].x, innerProj[b].y);
-          ctx.stroke();
-        }
-        ctx.restore();
+      // ================================================================
+      // BEAT 5A (2380 -> 2540ms): Strobe Dark-Mode Inversion
+      // ================================================================
+      else if (elapsed < T_STROBE_END) {
+        ctx.fillStyle = "#050507";
+        ctx.fillRect(0, 0, width, height);
 
-        // 2) Compute & Painter-Sort all 20 Real 3D Triangular Crystal Facets
-        const transformed = RAW_VERTS.map((v) => rotatePoint(v, ax, ay, az));
-        const lightDir: Vec3 = [0.45, -0.62, -0.64];
+        drawGiantLetters(ctx, width, height, "#223eff", 44);
 
-        const faceList = ICO_FACES.map(([i0, i1, i2], idx) => {
-          const v0 = transformed[i0];
-          const v1 = transformed[i1];
-          const v2 = transformed[i2];
-          // Surface normal via cross product
-          const ux = v1[0] - v0[0];
-          const uy = v1[1] - v0[1];
-          const uz = v1[2] - v0[2];
-          const vx = v2[0] - v0[0];
-          const vy = v2[1] - v0[1];
-          const vz = v2[2] - v0[2];
-          const nx = uy * vz - uz * vy;
-          const ny = uz * vx - ux * vz;
-          const nz = ux * vy - uy * vx;
-          const nLen = Math.hypot(nx, ny, nz) || 1;
-          const dot =
-            (nx / nLen) * lightDir[0] +
-            (ny / nLen) * lightDir[1] +
-            (nz / nLen) * lightDir[2];
-          const avgZ = (v0[2] + v1[2] + v2[2]) / 3;
-          return { i0, i1, i2, avgZ, dot, front: nz < 0, idx };
-        }).sort((a, b) => b.avgZ - a.avgZ); // Back-to-front painter's algorithm
-
-        const projected = transformed.map((v) => project(v, baseScale, camDist));
-
-        for (const f of faceList) {
-          const p0 = projected[f.i0];
-          const p1 = projected[f.i1];
-          const p2 = projected[f.i2];
-          const lit = Math.max(0, Math.min(1, f.dot * 0.55 + 0.5));
-
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.closePath();
-
-          if (f.front) {
-            // Translucent faceted ice-crystal glass shading
-            if (isDark) {
-              const alpha = 0.08 + lit * 0.24;
-              ctx.fillStyle =
-                lit > 0.72
-                  ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
-                  : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
-              ctx.strokeStyle = `rgba(224, 242, 254, ${(0.35 + lit * 0.5).toFixed(3)})`;
-            } else {
-              const alpha = 0.08 + lit * 0.22;
-              ctx.fillStyle =
-                lit > 0.72
-                  ? `rgba(255, 255, 255, ${(alpha + 0.22).toFixed(3)})`
-                  : `rgba(14, 165, 233, ${alpha.toFixed(3)})`;
-              ctx.strokeStyle = `rgba(15, 23, 42, ${(0.22 + lit * 0.45).toFixed(3)})`;
-            }
-            ctx.lineWidth = 1.25;
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            // Crisp architectural rear wireframe depth
-            ctx.strokeStyle = isDark
-              ? "rgba(125, 211, 252, 0.14)"
-              : "rgba(15, 23, 42, 0.08)";
-            ctx.lineWidth = 0.75;
-            ctx.stroke();
-          }
+        const pack = silhouettesRef.current;
+        if (pack) {
+          const silH = height * 0.96;
+          ctx.drawImage(pack.slate, width * 0.2, height * 0.06, silH, silH);
+        } else {
+          drawFallbackSilhouette(ctx, width, height, "#4b4e54");
         }
 
-        // Crisp 3D Vertex Registration Dots + Technical Index Tags on frontmost vertices
-        ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, monospace";
-        for (let i = 0; i < projected.length; i++) {
-          const pt = projected[i];
-          if (transformed[i][2] < -0.15) {
-            ctx.fillStyle = isDark ? "#e0f2fe" : "#0f172a";
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-            if (i % 3 === 0) {
-              ctx.fillStyle = isDark
-                ? "rgba(186, 230, 253, 0.72)"
-                : "rgba(15, 23, 42, 0.55)";
-              ctx.fillText(`V.${String(i + 1).padStart(2, "0")}`, pt.x + 6, pt.y - 4);
-            }
-          }
-        }
-      } else {
-        // IMPACT & SHUTTER: Real 3D 20-Facet Crystal Shatter Explosion flying past the camera!
-        for (const f of shatterRef.current) {
-          f.center[0] += f.vel[0];
-          f.center[1] += f.vel[1];
-          f.center[2] += f.vel[2];
-          f.angle += f.rotSpeed;
-          f.alpha *= 0.935;
-          if (f.alpha < 0.02) continue;
+        // Sharp cyan diagonal wedge entering bottom-left
+        ctx.fillStyle = "#18a8ff";
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.55);
+        ctx.lineTo(width * 0.16, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
 
-          const worldVerts = f.verts.map((lv) => {
-            const rv = rotatePoint(
-              lv,
-              f.angle * f.rotAxis[0],
-              f.angle * f.rotAxis[1],
-              f.angle * f.rotAxis[2]
-            );
-            return [
-              rv[0] + f.center[0],
-              rv[1] + f.center[1],
-              rv[2] + f.center[2],
-            ] as Vec3;
-          });
-
-          const pts = worldVerts.map((wv) => project(wv, baseScale, camDist));
-          ctx.beginPath();
-          ctx.moveTo(pts[0].x, pts[0].y);
-          ctx.lineTo(pts[1].x, pts[1].y);
-          ctx.lineTo(pts[2].x, pts[2].y);
-          ctx.closePath();
-
-          if (isImpact) {
-            // High-contrast Monochrome Anime Impact Frame styling!
-            ctx.fillStyle = `rgba(255, 255, 255, ${(f.alpha * 0.85).toFixed(3)})`;
-            ctx.strokeStyle = `rgba(14, 165, 233, ${f.alpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(186, 230, 253, ${(f.alpha * 0.45 * f.shade).toFixed(3)})`;
-            ctx.strokeStyle = isDark
-              ? `rgba(224, 242, 254, ${(f.alpha * 0.85).toFixed(3)})`
-              : `rgba(15, 23, 42, ${(f.alpha * 0.65).toFixed(3)})`;
-          }
-          ctx.lineWidth = 1.4;
-          ctx.fill();
-          ctx.stroke();
-        }
+        drawEditorialLockup(ctx, width, height, "#2e5bff", 0, 1);
       }
 
+      // ================================================================
+      // BEAT 5B (2540 -> 2720ms): Steep Two-Tone Diagonal Wipe + Seed Dot
+      // ================================================================
+      else if (elapsed < T_BEAT5_END) {
+        const localT = elapsed - T_STROBE_END;
+        const wipeP = easeOutExpo(localT / 160);
+
+        // Underlying dark frame peeking briefly on right
+        ctx.fillStyle = "#050507";
+        ctx.fillRect(0, 0, width, height);
+        drawGiantLetters(ctx, width, height, "#223eff", 48);
+
+        // Two-tone steep (~78 deg) diagonal curtain sweeping across screen
+        const edgeX = lerp(width * 0.12, width * 1.15, wipeP);
+        const midX = edgeX * 0.62;
+
+        // Right cobalt panel
+        ctx.fillStyle = "#127be8";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(edgeX - width * 0.08, 0);
+        ctx.lineTo(edgeX + width * 0.08, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Left bright cyan panel
+        ctx.fillStyle = "#35b8ff";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(midX - width * 0.07, 0);
+        ctx.lineTo(midX + width * 0.07, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fill();
+
+        // Central pitch-black circular seed dot (precursor to Beat 6 moon explosion!)
+        ctx.fillStyle = "#0a0a0c";
+        ctx.beginPath();
+        ctx.arc(width * 0.5, height * 0.5, 14 + wipeP * 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp white left serif + motion-stretched dark right serif
+        const isMobile = width < 640;
+        const leftSize = Math.round(isMobile ? Math.max(15, wSafe(width) * 0.044) : Math.max(22, Math.min(34, width * 0.025)));
+        const rightSize = Math.round(isMobile ? Math.max(28, width * 0.088) : Math.max(44, Math.min(82, width * 0.058)));
+
+        ctx.font = `500 ${leftSize}px ${SERIF_FONT}`;
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Changing Track...", isMobile ? width * 0.08 : width * 0.17, height * 0.5);
+
+        ctx.save();
+        ctx.translate(isMobile ? width * 0.56 : width * 0.59, height * 0.5);
+        ctx.scale(1.06, 1);
+        ctx.font = `500 ${rightSize}px ${SERIF_FONT}`;
+        ctx.fillStyle = "#06101f";
+        ctx.globalAlpha = 0.82;
+        ctx.fillText("Maki Cat", 0, -rightSize * 0.54);
+        ctx.fillText("lune de neige", 0, rightSize * 0.52);
+        ctx.restore();
+      }
+
+      // ================================================================
+      // BEAT 6 (2720 -> 3850ms): Moon Disc Explosion -> Diagonal Reveal Wipe
+      // ================================================================
+      else {
+        const localT = elapsed - T_BEAT5_END;
+        const isExit = elapsed >= T_BEAT6_HOLD;
+        const exitP = isExit
+          ? easeInOutQuart((elapsed - T_BEAT6_HOLD) / (T_TOTAL - T_BEAT6_HOLD))
+          : 0;
+
+        stageCtx.clearRect(0, 0, width, height);
+        stageCtx.save();
+        drawBeat6Scene(stageCtx, localT, exitP);
+        stageCtx.restore();
+
+        // Steep diagonal slice reveal opening smoothly to unveil live homepage
+        if (exitP > 0.01) {
+          stageCtx.save();
+          stageCtx.globalCompositeOperation = "destination-out";
+          const cutX = lerp(-width * 0.35, width * 1.38, exitP);
+          stageCtx.beginPath();
+          stageCtx.moveTo(-width * 0.4, 0);
+          stageCtx.lineTo(cutX + width * 0.18, 0);
+          stageCtx.lineTo(cutX - width * 0.18, height);
+          stageCtx.lineTo(-width * 0.4, height);
+          stageCtx.closePath();
+          stageCtx.fillStyle = "rgba(0, 0, 0, 1)";
+          stageCtx.fill();
+          stageCtx.restore();
+        }
+
+        ctx.drawImage(stageCanvas, 0, 0, width, height);
+      }
+
+      ctx.restore();
       rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
+
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
     };
-  }, [visible]);
+  }, [visible, runId]);
 
   if (!visible) return null;
-
-  const cut = getEditorialCut(progress);
-  const isImpact = stage === "impact";
-  const isShutter = stage === "shutter";
-  const apertureOpen = progress >= 34;
-  const paddedPct = String(progress).padStart(3, "0");
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label={`正在进入 ${siteConfig.name}，当前进度 ${progress}%`}
-      className={`fixed inset-0 z-[100] overflow-hidden select-none ${
-        isShutter ? "pointer-events-none" : ""
+      aria-label={`正在进入 ${siteConfig.name}，月行水上风格开场动画`}
+      className={`fixed inset-0 z-[100] select-none overflow-hidden ${
+        unlocked ? "pointer-events-none" : ""
       }`}
     >
-      {/* ===== 5-COLUMN ARCHITECTURAL STUDIO SHUTTER BACKDROP (Porcelain Snow-White Day / Graphite Obsidian Dark) ===== */}
-      <div aria-hidden="true" className="absolute inset-0 grid grid-cols-5">
-        {[0, 1, 2, 3, 4].map((col) => (
-          <div
-            key={col}
-            style={{
-              transitionDelay: isShutter ? `${col * 58}ms` : "0ms",
-            }}
-            className={`relative h-full w-full border-r border-slate-900/[0.06] transition-transform duration-[680ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform last:border-r-0 dark:border-sky-100/[0.07] ${
-              isImpact
-                ? "bg-slate-950 dark:bg-white"
-                : "bg-[#f5f8fc] dark:bg-[#090d16]"
-            } ${isShutter ? "-translate-y-full" : "translate-y-0"}`}
-          />
-        ))}
-      </div>
-
-      {/* ===== EDITORIAL ARCHITECTURAL REGISTRATION GRID + FILM APERTURE SNEAK-PEEK ===== */}
-      <div
-        className={`relative z-10 flex h-full w-full flex-col justify-between p-6 transition-opacity duration-300 sm:p-10 ${
-          isShutter ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        {/* Top Architectural Drafting Header */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 font-mono text-[10px] font-bold tracking-[0.24em] text-slate-900/75 dark:text-sky-100/75">
-            <span
-              className={`inline-block h-2 w-2 rounded-full transition-colors ${
-                isImpact ? "bg-sky-400" : "bg-sky-500"
-              }`}
-            />
-            <span className={isImpact ? "text-white dark:text-slate-950" : ""}>
-              MAKI CAT // CONCEPT PV.02
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span
-              className={`hidden font-mono text-[10px] tracking-[0.2em] sm:inline ${
-                isImpact
-                  ? "text-sky-300 dark:text-slate-700"
-                  : "text-slate-500 dark:text-slate-400"
-              }`}
-            >
-              35°41&apos;N · SNOWFIELD ARCHIVE
-            </span>
-            <button
-              type="button"
-              onClick={handleSkip}
-              className={`pointer-events-auto rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.2em] transition ${
-                isImpact
-                  ? "border-white/30 text-white"
-                  : "border-slate-900/15 bg-white/70 text-slate-700 hover:border-slate-900/40 hover:bg-white dark:border-sky-200/20 dark:bg-slate-900/60 dark:text-sky-200"
-              }`}
-            >
-              SKIP ›
-            </button>
-          </div>
-        </div>
-
-        {/* Center Widescreen 2.4:1 Cinema Aperture Strip (Opens dynamically at 34% to preview artwork!) */}
-        <div className="pointer-events-none relative mx-auto flex w-full max-w-4xl flex-col items-center justify-center">
-          {/* Widescreen Film Slice revealing crisp anime artwork behind the 3D crystal */}
-          <div
-            className={`relative w-full overflow-hidden border-y transition-all duration-[720ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isImpact
-                ? "border-white/70 opacity-20"
-                : "border-slate-900/15 dark:border-sky-200/20"
-            } ${
-              apertureOpen
-                ? "h-[168px] opacity-100 sm:h-[228px]"
-                : "h-0 opacity-0"
-            }`}
-          >
-            <img
-              src="/images/ice-water-day.jpg"
-              alt=""
-              className={`h-full w-full object-cover object-[50%_26%] transition-transform duration-[1600ms] ease-out ${
-                apertureOpen ? "scale-100" : "scale-115"
-              }`}
-            />
-            {/* Crisp editorial film wash so foreground 3D crystal & black typography pop cleanly */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#f5f8fc]/72 via-sky-100/22 to-[#f5f8fc]/72 dark:from-[#090d16]/78 dark:via-slate-950/32 dark:to-[#090d16]/78" />
-          </div>
-
-          {/* Masked Kinetic Editorial Brand Lockup centered cleanly below/over aperture */}
-          <div className="mt-5 flex w-full items-end justify-between gap-4 px-1">
-            <div className="overflow-hidden">
-              <p
-                className={`font-mono text-[10px] font-bold tracking-[0.26em] ${
-                  isImpact
-                    ? "text-sky-300 dark:text-slate-700"
-                    : "text-sky-600 dark:text-sky-300"
-                }`}
-              >
-                {cut.scene} // {cut.tag}
-              </p>
-              <h2
-                className={`pv-mask-rise mt-1 text-2xl font-black tracking-[-0.03em] sm:text-4xl ${
-                  isImpact
-                    ? "text-white dark:text-slate-950"
-                    : "text-slate-900 dark:text-white"
-                }`}
-              >
-                Maki Cat{" "}
-                <span className="font-light text-sky-600 dark:text-sky-300">
-                  の小破站
-                </span>
-              </h2>
-            </div>
-
-            {/* Japanese Vertical/Editorial Poetic Subtitle */}
-            <p
-              className={`hidden text-xs font-medium tracking-[0.28em] sm:block ${
-                isImpact
-                  ? "text-white/80 dark:text-slate-800"
-                  : "text-slate-600 dark:text-sky-200/75"
-              }`}
-            >
-              {cut.jp}
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Architectural Index Bar + Monumental Sharp Counter */}
-        <div className="flex items-end justify-between gap-6">
-          <div className="w-full max-w-xs space-y-2">
-            <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              <span>POLYHEDRON // 20 FACETS</span>
-              <span>60 FPS</span>
-            </div>
-            {/* Ultra-thin 2px precision hairline rail */}
-            <div className="h-[2px] w-full overflow-hidden bg-slate-900/12 dark:bg-sky-200/15">
-              <div
-                style={{ width: `${progress}%` }}
-                className={`h-full transition-[width] duration-75 ${
-                  isImpact
-                    ? "bg-white dark:bg-slate-950"
-                    : "bg-slate-900 dark:bg-sky-300"
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* Monumental Editorial Numeral Counter (000 -> 100) */}
-          <div className="flex items-baseline font-mono leading-none">
-            <span
-              className={`text-5xl font-black tracking-[-0.06em] sm:text-7xl ${
-                isImpact
-                  ? "text-white dark:text-slate-950"
-                  : "text-slate-900 dark:text-white"
-              }`}
-            >
-              {paddedPct}
-            </span>
-            <span
-              className={`ml-1 text-sm font-bold sm:text-base ${
-                isImpact
-                  ? "text-sky-300 dark:text-slate-700"
-                  : "text-sky-600 dark:text-sky-300"
-              }`}
-            >
-              %
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ===== TRUE 3D MATH SHADED GLASS ICOSAHEDRON CANVAS LAYER (Sits cleanly above film aperture) ===== */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+        className="pointer-events-none block h-full w-full"
       />
 
-      {/* Crisp Corner Architectural Registration Marks (+) */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-300 ${
-          isShutter ? "opacity-0" : "opacity-100"
+      <button
+        type="button"
+        onClick={triggerSkip}
+        className={`fixed right-5 top-5 z-[101] rounded-full border border-white/35 bg-slate-950/55 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.16em] text-white backdrop-blur-md transition hover:border-cyan-300/80 hover:bg-slate-950/80 sm:right-7 sm:top-6 ${
+          unlocked ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
       >
-        <span className="absolute left-6 top-16 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
-          +
-        </span>
-        <span className="absolute right-6 top-16 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
-          +
-        </span>
-        <span className="absolute bottom-16 left-6 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
-          +
-        </span>
-        <span className="absolute bottom-16 right-6 font-mono text-xs text-slate-900/25 dark:text-sky-200/25">
-          +
-        </span>
-      </div>
+        SKIP [ESC]
+      </button>
     </div>
   );
+}
+
+function wSafe(w: number): number {
+  return w > 0 ? w : 390;
 }
