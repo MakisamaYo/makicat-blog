@@ -11,7 +11,7 @@ interface FrostBranch {
   x2: number;
   y2: number;
   depth: number;
-  order: number; // 0..1 progressive growth timing
+  order: number;
   width: number;
 }
 
@@ -30,6 +30,19 @@ interface SnowStreak {
   speed: number;
   alpha: number;
   thickness: number;
+}
+
+interface SakuraPetal {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  angle: number;
+  spin: number;
+  swayPhase: number;
+  alpha: number;
+  tint: "pink" | "blush" | "ice";
 }
 
 interface BokehOrb {
@@ -52,7 +65,7 @@ interface MeltShard {
   life: number;
   maxLife: number;
   tint: "ice" | "sakura" | "white";
-  kind: "diamond" | "star" | "drop";
+  kind: "diamond" | "star" | "petal";
 }
 
 interface TrailSpark {
@@ -83,7 +96,7 @@ function easeInOutCubic(t: number): number {
 }
 
 /**
- * Deterministic corner dendritic frost fern generator (zero jitter across frames).
+ * Deterministic corner dendritic frost fern generator.
  */
 function buildCornerFrost(width: number, height: number): FrostBranch[] {
   const branches: FrostBranch[] = [];
@@ -120,8 +133,7 @@ function buildCornerFrost(width: number, height: number): FrostBranch[] {
 
     if (depth >= maxDepth || len < 14) return;
 
-    const spread = 0.56 + (rand() - 0.5) * 0.14; // ~32-36 deg fern needles
-    // Mid-stem symmetric frost needles
+    const spread = 0.56 + (rand() - 0.5) * 0.14;
     for (const frac of [0.42, 0.72]) {
       const mx = x + (x2 - x) * frac;
       const my = y + (y2 - y) * frac;
@@ -130,7 +142,6 @@ function buildCornerFrost(width: number, height: number): FrostBranch[] {
       grow(mx, my, angle - spread, subLen, depth + 1, maxDepth, orderStart + frac * 0.2);
     }
 
-    // Continuing tip slightly bent
     grow(
       x2,
       y2,
@@ -142,7 +153,6 @@ function buildCornerFrost(width: number, height: number): FrostBranch[] {
     );
   };
 
-  // Sprout from all 4 viewport corners inward
   const corners: Array<{ x: number; y: number; angles: number[] }> = [
     { x: -6, y: -6, angles: [0.42, 0.92, 0.14] },
     { x: width + 6, y: -6, angles: [Math.PI - 0.42, Math.PI - 0.92, Math.PI - 0.14] },
@@ -161,24 +171,27 @@ function buildCornerFrost(width: number, height: number): FrostBranch[] {
 }
 
 /**
- * Evaluate the leaping snow-cat's silky parabolic arc across the winter window.
+ * Evaluate intertwined twin shooting-star comet S-arcs sweeping across the frosted window.
  */
-function sampleCatArc(t: number, w: number, h: number) {
-  // Smooth S-glide across x with a graceful mid-screen leap crest
-  const x = w * (0.06 + t * 0.82);
-  const archLift = Math.sin(t * Math.PI);
-  const gentleWave = Math.sin(t * Math.PI * 2) * h * 0.025;
-  const y = h * (0.58 - archLift * 0.18) + gentleWave;
+function sampleCometArc(t: number, w: number, h: number, lane: "ice" | "sakura") {
+  const x = w * (0.04 + t * 0.92);
+  const arch = Math.sin(t * Math.PI);
+  const braid =
+    lane === "ice"
+      ? Math.sin(t * Math.PI * 2.4) * h * 0.055
+      : -Math.sin(t * Math.PI * 2.4) * h * 0.055;
+  const y = h * (lane === "ice" ? 0.56 - arch * 0.16 : 0.36 + arch * 0.16) + braid;
 
-  // Compute tangent angle from small delta
   const t2 = Math.min(1, t + 0.015);
-  const x2 = w * (0.06 + t2 * 0.82);
-  const y2 =
-    h * (0.58 - Math.sin(t2 * Math.PI) * 0.18) +
-    Math.sin(t2 * Math.PI * 2) * h * 0.025;
-  const angle = Math.atan2(y2 - y, x2 - x);
+  const x2 = w * (0.04 + t2 * 0.92);
+  const arch2 = Math.sin(t2 * Math.PI);
+  const braid2 =
+    lane === "ice"
+      ? Math.sin(t2 * Math.PI * 2.4) * h * 0.055
+      : -Math.sin(t2 * Math.PI * 2.4) * h * 0.055;
+  const y2 = h * (lane === "ice" ? 0.56 - arch2 * 0.16 : 0.36 + arch2 * 0.16) + braid2;
 
-  return { x, y, angle };
+  return { x, y, angle: Math.atan2(y2 - y, x2 - x) };
 }
 
 function drawFourPointStar(
@@ -197,6 +210,34 @@ function drawFourPointStar(
   ctx.quadraticCurveTo(0, 0, 0, size * 1.65);
   ctx.quadraticCurveTo(0, 0, -size * 1.65, 0);
   ctx.quadraticCurveTo(0, 0, 0, -size * 1.65);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSakuraPetal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  angle: number,
+  alpha: number,
+  tint: "pink" | "blush" | "ice"
+) {
+  const fill =
+    tint === "pink"
+      ? `rgba(249, 168, 212, ${alpha.toFixed(3)})`
+      : tint === "blush"
+        ? `rgba(252, 231, 243, ${alpha.toFixed(3)})`
+        : `rgba(186, 230, 253, ${alpha.toFixed(3)})`;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.9);
+  ctx.bezierCurveTo(-size * 0.95, size * 0.25, -size * 0.85, -size * 0.8, 0, -size * 0.55);
+  ctx.bezierCurveTo(size * 0.85, -size * 0.8, size * 0.95, size * 0.25, 0, size * 0.9);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
 }
@@ -222,18 +263,16 @@ function drawKittyPaw(
   ctx.translate(x, y);
   ctx.rotate(angle + Math.PI * 0.5);
   ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-  ctx.shadowColor = `rgba(${rgb}, ${(alpha * 0.65).toFixed(3)})`;
-  ctx.shadowBlur = 10;
+  ctx.shadowColor = `rgba(${rgb}, ${(alpha * 0.55).toFixed(3)})`;
+  ctx.shadowBlur = 8;
 
-  // Main pad
   ctx.beginPath();
-  ctx.ellipse(0, 3, 5.2, 3.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2.5, 4.4, 3.2, 0, 0, Math.PI * 2);
   ctx.fill();
-  // 3 toe beans
   const toes: Array<[number, number, number]> = [
-    [-5.2, -2.5, 2.0],
-    [0, -4.6, 2.15],
-    [5.2, -2.5, 2.0],
+    [-4.4, -2.1, 1.7],
+    [0, -3.9, 1.85],
+    [4.4, -2.1, 1.7],
   ];
   for (const [tx, ty, tr] of toes) {
     ctx.beginPath();
@@ -244,148 +283,119 @@ function drawKittyPaw(
 }
 
 /**
- * Draw a graceful, luminous leaping anime snow-cat silhouette (Bezier-crafted).
+ * Rotating Japanese anime celestial snow-crystal magic halo centered behind chibi Maki.
  */
-function drawLeapingSnowCat(
+function drawCelestialMagicHalo(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  scale: number,
-  phase: number,
+  cx: number,
+  cy: number,
+  radius: number,
+  timeSec: number,
+  growth: number,
   alpha: number,
   isDark: boolean
 ) {
-  const tailWave = Math.sin(phase * 7.5) * 6;
-  const pawSwing = Math.sin(phase * 9.0) * 3.5;
+  if (alpha <= 0.02 || radius < 12) return;
+  const r = radius * (0.62 + 0.38 * easeOutCubic(growth));
 
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle * 0.65);
-  ctx.scale(scale, scale);
+  ctx.translate(cx, cy);
   ctx.globalAlpha = alpha;
 
-  // Soft outer luminous aura
-  ctx.shadowColor = isDark
-    ? "rgba(125, 211, 252, 0.9)"
-    : "rgba(56, 189, 248, 0.72)";
-  ctx.shadowBlur = 18;
+  const iceStroke = isDark
+    ? "rgba(186, 230, 253, 0.68)"
+    : "rgba(56, 189, 248, 0.55)";
+  const sakuraStroke = isDark
+    ? "rgba(249, 168, 212, 0.62)"
+    : "rgba(244, 114, 182, 0.5)";
+  const softFill = isDark
+    ? "rgba(56, 189, 248, 0.08)"
+    : "rgba(255, 255, 255, 0.34)";
 
-  // Flowing S-curved ribbon tail
+  // Soft radiant core halo behind chibi Maki
+  const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+  glow.addColorStop(0, isDark ? "rgba(125, 211, 252, 0.24)" : "rgba(255, 255, 255, 0.72)");
+  glow.addColorStop(0.55, isDark ? "rgba(244, 114, 182, 0.12)" : "rgba(249, 168, 212, 0.16)");
+  glow.addColorStop(1, "rgba(125, 211, 252, 0)");
+  ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.moveTo(-20, -2);
-  ctx.bezierCurveTo(-36, -10 + tailWave * 0.5, -46, -24 + tailWave, -56, -16 + tailWave * 1.2);
-  ctx.strokeStyle = isDark ? "rgba(224, 247, 255, 0.92)" : "rgba(255, 255, 255, 0.98)";
-  ctx.lineWidth = 4.6;
-  ctx.lineCap = "round";
-  ctx.stroke();
-
-  // Inner sakura highlight strand along tail
-  ctx.beginPath();
-  ctx.moveTo(-22, -2);
-  ctx.bezierCurveTo(-36, -10 + tailWave * 0.5, -46, -24 + tailWave, -56, -16 + tailWave * 1.2);
-  ctx.strokeStyle = "rgba(249, 168, 212, 0.6)";
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-
-  // Arched leaping body + outstretched limbs + round head + twin cat ears
-  const bodyGrad = ctx.createLinearGradient(-22, -16, 28, 12);
-  if (isDark) {
-    bodyGrad.addColorStop(0, "rgba(224, 247, 255, 0.95)");
-    bodyGrad.addColorStop(0.6, "rgba(255, 255, 255, 0.98)");
-    bodyGrad.addColorStop(1, "rgba(251, 207, 232, 0.94)");
-  } else {
-    bodyGrad.addColorStop(0, "rgba(255, 255, 255, 0.99)");
-    bodyGrad.addColorStop(0.65, "rgba(240, 249, 255, 0.98)");
-    bodyGrad.addColorStop(1, "rgba(224, 242, 254, 0.98)");
-  }
-  ctx.fillStyle = bodyGrad;
-  ctx.strokeStyle = isDark ? "rgba(125, 211, 252, 0.65)" : "rgba(56, 189, 248, 0.55)";
-  ctx.lineWidth = 1.3;
-
-  // Back leg
-  ctx.beginPath();
-  ctx.moveTo(-14, 3);
-  ctx.quadraticCurveTo(-24, 12 - pawSwing * 0.5, -34, 11 - pawSwing);
-  ctx.quadraticCurveTo(-35, 16 - pawSwing, -28, 16 - pawSwing * 0.7);
-  ctx.quadraticCurveTo(-16, 15, -8, 8);
-  ctx.closePath();
+  ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
 
-  // Front leaping paw
-  ctx.beginPath();
-  ctx.moveTo(11, 4);
-  ctx.quadraticCurveTo(22, 6 + pawSwing * 0.6, 31, 1 + pawSwing * 0.5);
-  ctx.quadraticCurveTo(33, 5 + pawSwing * 0.4, 26, 9 + pawSwing * 0.4);
-  ctx.quadraticCurveTo(15, 12, 6, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Graceful torso
-  ctx.beginPath();
-  ctx.moveTo(-20, -2);
-  ctx.bezierCurveTo(-14, -13, 6, -13, 15, -4);
-  ctx.bezierCurveTo(19, 3, 13, 11, -2, 10);
-  ctx.bezierCurveTo(-15, 10, -23, 5, -20, -2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Head + twin perked ears
+  // Outer dashed celestial orbit + 36 degree ticks (clockwise)
   ctx.save();
-  ctx.translate(18, -9);
+  ctx.rotate(timeSec * 0.28);
+  ctx.strokeStyle = iceStroke;
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([7, 9]);
   ctx.beginPath();
-  ctx.arc(0, 0, 9.8, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.setLineDash([]);
 
-  // Left ear
-  ctx.beginPath();
-  ctx.moveTo(-6, -6);
-  ctx.lineTo(-9, -18);
-  ctx.lineTo(-1, -9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Right ear
-  ctx.beginPath();
-  ctx.moveTo(1, -9);
-  ctx.lineTo(7, -19);
-  ctx.lineTo(8, -5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Tiny glowing sakura inner ear accent
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "rgba(244, 114, 182, 0.55)";
-  ctx.beginPath();
-  ctx.moveTo(-4.8, -7.8);
-  ctx.lineTo(-6.8, -14.2);
-  ctx.lineTo(-2.2, -9.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(2.4, -8.8);
-  ctx.lineTo(5.6, -14.6);
-  ctx.lineTo(6.2, -6.6);
-  ctx.closePath();
-  ctx.fill();
-
-  // Gentle sparkling eye
-  ctx.fillStyle = isDark ? "rgba(56, 189, 248, 0.9)" : "rgba(14, 116, 198, 0.85)";
-  ctx.beginPath();
-  ctx.ellipse(3.6, -0.8, 1.5, 2.0, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(4.1, -1.4, 0.65, 0, Math.PI * 2);
-  ctx.fill();
-
+  for (let i = 0; i < 36; i++) {
+    const ang = (i / 36) * Math.PI * 2;
+    const tick = i % 3 === 0 ? 10 : 4.5;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * (r - tick - 5), Math.sin(ang) * (r - tick - 5));
+    ctx.lineTo(Math.cos(ang) * (r - 5), Math.sin(ang) * (r - 5));
+    ctx.stroke();
+  }
   ctx.restore();
+
+  // Middle sakura orbit ring + 4 orbiting 4-point starlight nodes (counter-clockwise)
+  ctx.save();
+  ctx.rotate(-timeSec * 0.42);
+  ctx.strokeStyle = sakuraStroke;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Subtle inscribed 6-point snow-crystal hexagram
+  ctx.fillStyle = softFill;
+  ctx.strokeStyle = iceStroke;
+  ctx.lineWidth = 1.05;
+  for (let tri = 0; tri < 2; tri++) {
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * Math.PI * 2 + (tri * Math.PI) / 3;
+      const vx = Math.cos(ang) * (r * 0.78);
+      const vy = Math.sin(ang) * (r * 0.78);
+      if (k === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  for (let n = 0; n < 4; n++) {
+    const ang = (n / 4) * Math.PI * 2;
+    const nx = Math.cos(ang) * (r * 0.84);
+    const ny = Math.sin(ang) * (r * 0.84);
+    drawFourPointStar(
+      ctx,
+      nx,
+      ny,
+      n % 2 === 0 ? 5.2 : 3.8,
+      n % 2 === 0
+        ? isDark
+          ? "rgba(249, 168, 212, 0.95)"
+          : "rgba(244, 114, 182, 0.85)"
+        : isDark
+          ? "rgba(186, 230, 253, 0.95)"
+          : "rgba(56, 189, 248, 0.85)"
+    );
+  }
+  ctx.restore();
+
+  // Inner solid crystal ring
+  ctx.strokeStyle = isDark ? "rgba(224, 247, 255, 0.35)" : "rgba(255, 255, 255, 0.85)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+  ctx.stroke();
+
   ctx.restore();
 }
 
@@ -448,7 +458,7 @@ export function EntranceSplash() {
     setVisible(false);
   };
 
-  // Unified 60fps Frosted Window + Corner Frost Ferns + Leaping Starlight Snow-Cat + Liquid Melt Wave
+  // Unified 60fps Frosted Window + Frost Ferns + Magic Halo + Twin Comets + Sakura Petals + Melt Wave
   useEffect(() => {
     if (!visible) return;
     const canvas = canvasRef.current;
@@ -474,7 +484,6 @@ export function EntranceSplash() {
     resize();
     window.addEventListener("resize", resize);
 
-    // Reset frost layer mask on replay
     if (frostEl) {
       frostEl.style.maskImage = "none";
       frostEl.style.webkitMaskImage = "none";
@@ -484,20 +493,33 @@ export function EntranceSplash() {
       overlayUiRef.current.style.opacity = "1";
     }
 
-    const streaks: SnowStreak[] = Array.from({ length: 28 }, () => ({
+    const streaks: SnowStreak[] = Array.from({ length: 24 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      len: 28 + Math.random() * 52,
-      speed: 2.2 + Math.random() * 3.4,
-      alpha: 0.16 + Math.random() * 0.28,
-      thickness: 0.9 + Math.random() * 1.1,
+      len: 28 + Math.random() * 48,
+      speed: 2.0 + Math.random() * 3.0,
+      alpha: 0.14 + Math.random() * 0.24,
+      thickness: 0.9 + Math.random() * 1.0,
     }));
 
-    const orbs: BokehOrb[] = Array.from({ length: 18 }, (_, i) => ({
+    const petals: SakuraPetal[] = Array.from({ length: 20 }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 4 + Math.random() * 12,
-      vy: -(0.22 + Math.random() * 0.38),
+      vx: -0.6 - Math.random() * 1.1,
+      vy: 0.8 + Math.random() * 1.4,
+      size: 4.8 + Math.random() * 5.2,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.045,
+      swayPhase: Math.random() * Math.PI * 2,
+      alpha: 0.45 + Math.random() * 0.4,
+      tint: i % 5 === 0 ? "ice" : i % 2 === 0 ? "pink" : "blush",
+    }));
+
+    const orbs: BokehOrb[] = Array.from({ length: 16 }, (_, i) => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 5 + Math.random() * 13,
+      vy: -(0.2 + Math.random() * 0.35),
       phase: Math.random() * Math.PI * 2,
       tint: i % 3 === 0 ? "sakura" : i % 2 === 0 ? "ice" : "white",
     }));
@@ -505,10 +527,11 @@ export function EntranceSplash() {
     const pawStamps: PawStamp[] = [];
     const trailSparks: TrailSpark[] = [];
     const meltShards: MeltShard[] = [];
-    const catTrail: Array<{ x: number; y: number; bornAt: number }> = [];
+    const iceTrail: Array<{ x: number; y: number }> = [];
+    const sakuraTrail: Array<{ x: number; y: number }> = [];
     let lastPawX = -999;
 
-    const LOAD_DURATION = 1900;
+    const LOAD_DURATION = 1950;
     const MELT_DURATION = 860;
     const startTime = performance.now();
     let meltStartedAt: number | null = null;
@@ -517,7 +540,6 @@ export function EntranceSplash() {
     let lastPct = -1;
     let rafId = 0;
 
-    // Warm up fonts concurrently (capped at +350ms so splash never stalls)
     if (document.fonts && typeof document.fonts.ready?.then === "function") {
       document.fonts.ready.then(() => {
         fontsReady = true;
@@ -529,25 +551,25 @@ export function EntranceSplash() {
       maxWaitExpired = true;
     }, LOAD_DURATION + 350);
 
-    const burstCx = () => width * 0.52;
-    const burstCy = () => height * 0.46;
+    const haloCx = () => width * 0.5;
+    const haloCy = () => height * 0.43;
 
     const spawnMeltShards = (cx: number, cy: number) => {
       const tints: Array<"ice" | "sakura" | "white"> = ["ice", "sakura", "white"];
-      const kinds: Array<"diamond" | "star" | "drop"> = ["diamond", "star", "drop"];
+      const kinds: Array<"diamond" | "star" | "petal"> = ["diamond", "star", "petal"];
       for (let i = 0; i < 64; i++) {
         const ang = (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
         const speed = 4.2 + Math.random() * 9.5;
         meltShards.push({
-          x: cx + Math.cos(ang) * (10 + Math.random() * 24),
-          y: cy + Math.sin(ang) * (10 + Math.random() * 24),
+          x: cx + Math.cos(ang) * (12 + Math.random() * 28),
+          y: cy + Math.sin(ang) * (12 + Math.random() * 28),
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed - 1.2,
-          size: 3.2 + Math.random() * 6.5,
+          size: 3.6 + Math.random() * 6.8,
           angle: Math.random() * Math.PI * 2,
           spin: (Math.random() - 0.5) * 0.14,
           life: 0,
-          maxLife: 36 + Math.random() * 26,
+          maxLife: 38 + Math.random() * 26,
           tint: tints[i % tints.length],
           kind: kinds[i % kinds.length],
         });
@@ -557,10 +579,10 @@ export function EntranceSplash() {
     const drawFrame = (now: number) => {
       const dark = isDarkRef.current;
       const elapsed = now - startTime;
+      const timeSec = elapsed * 0.001;
       const rawLoadT = Math.min(1, elapsed / LOAD_DURATION);
       const easedLoad = easeInOutCubic(rawLoadT);
 
-      // Smoothly pause at 96% briefly if fonts are still loading (max 350ms)
       const displayPct =
         meltStartedAt !== null
           ? 100
@@ -575,18 +597,17 @@ export function EntranceSplash() {
         meltStartedAt = now;
         markSessionSeen();
         setStage("melt");
-        spawnMeltShards(burstCx(), burstCy());
+        spawnMeltShards(haloCx(), haloCy());
       }
 
       const meltRaw =
         meltStartedAt !== null ? Math.min(1, (now - meltStartedAt) / MELT_DURATION) : 0;
       const meltP = easeOutCubic(meltRaw);
-      const cx = burstCx();
-      const cy = burstCy();
+      const cx = haloCx();
+      const cy = haloCy();
       const maxR = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy)) + 90;
       const meltRadius = meltP * maxR;
 
-      // Update frosted glass radial melt mask directly via DOM (zero React rerenders!)
       if (frostEl && meltStartedAt !== null) {
         const inner = Math.max(0, meltRadius - 48);
         const outer = meltRadius + 56;
@@ -599,23 +620,23 @@ export function EntranceSplash() {
         }
       }
       if (overlayUiRef.current && meltStartedAt !== null) {
-        const fade = Math.max(0, 1 - meltRaw * 2.4);
+        const fade = Math.max(0, 1 - meltRaw * 2.5);
         overlayUiRef.current.style.opacity = fade.toFixed(3);
       }
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1) Soft floating ice/sakura bokeh orbs behind frost branches
-      const orbFade = meltStartedAt !== null ? Math.max(0, 1 - meltRaw * 1.4) : 1;
+      // 1) Soft floating bokeh orbs
+      const ambientFade = meltStartedAt !== null ? Math.max(0, 1 - meltRaw * 1.45) : 1;
       for (const orb of orbs) {
         orb.y += orb.vy;
         if (orb.y < -20) {
           orb.y = height + 20;
           orb.x = Math.random() * width;
         }
-        const ox = orb.x + Math.sin(now * 0.001 + orb.phase) * 14;
-        const pulse = 0.45 + 0.55 * Math.sin(now * 0.002 + orb.phase);
-        const a = pulse * (dark ? 0.28 : 0.4) * orbFade;
+        const ox = orb.x + Math.sin(timeSec + orb.phase) * 14;
+        const pulse = 0.45 + 0.55 * Math.sin(timeSec * 2 + orb.phase);
+        const a = pulse * (dark ? 0.28 : 0.42) * ambientFade;
         const rgb =
           orb.tint === "sakura"
             ? "249, 168, 212"
@@ -642,8 +663,8 @@ export function EntranceSplash() {
           st.y = -st.len - Math.random() * 60;
         }
         ctx.strokeStyle = dark
-          ? `rgba(224, 247, 255, ${(st.alpha * orbFade).toFixed(3)})`
-          : `rgba(255, 255, 255, ${(st.alpha * 1.4 * orbFade).toFixed(3)})`;
+          ? `rgba(224, 247, 255, ${(st.alpha * ambientFade).toFixed(3)})`
+          : `rgba(255, 255, 255, ${(st.alpha * 1.35 * ambientFade).toFixed(3)})`;
         ctx.lineWidth = st.thickness;
         ctx.beginPath();
         ctx.moveTo(st.x, st.y);
@@ -652,7 +673,7 @@ export function EntranceSplash() {
       }
       ctx.restore();
 
-      // 3) Corner Fractal Ice-Frost Ferns (grow during 0% -> 58%, gracefully recede during melt)
+      // 3) Corner Fractal Ice-Frost Ferns
       const frostGrowth = Math.min(1, elapsed / (LOAD_DURATION * 0.58));
       ctx.save();
       ctx.lineCap = "round";
@@ -681,14 +702,12 @@ export function EntranceSplash() {
         ctx.lineTo(ex, ey);
         ctx.stroke();
 
-        // Crisp subtle sky-ice shadow contour on light glass so ferns pop
         if (!dark && b.depth <= 1) {
           ctx.strokeStyle = `rgba(56, 189, 248, ${(alpha * 0.28).toFixed(3)})`;
           ctx.lineWidth = b.width + 0.6;
           ctx.stroke();
         }
 
-        // Tiny glowing sparkle on actively growing primary tips
         if (b.depth <= 1 && localT > 0.2 && localT < 0.98) {
           drawFourPointStar(
             ctx,
@@ -701,96 +720,121 @@ export function EntranceSplash() {
       }
       ctx.restore();
 
-      // 4) Leaping Starlight Snow-Cat & Twin Aurora Ribbon + Glowing Kitty Paw Trail
-      const catStart = 0.08;
-      const catEnd = 0.98;
-      const catProgress = Math.max(0, Math.min(1, (rawLoadT - catStart) / (catEnd - catStart)));
+      // 4) Rotating Celestial Snow-Crystal Magic Halo behind chibi Maki
+      const haloRadius = Math.min(width, height) * (width < 640 ? 0.24 : 0.175);
+      const haloAlpha = meltStartedAt !== null ? Math.max(0, 1 - meltRaw * 2.1) : Math.min(1, elapsed / 450);
+      drawCelestialMagicHalo(
+        ctx,
+        cx,
+        cy,
+        haloRadius,
+        timeSec,
+        Math.min(1, elapsed / 650),
+        haloAlpha,
+        dark
+      );
 
-      if (catProgress > 0 && meltRaw < 0.55) {
-        const pt = sampleCatArc(catProgress, width, height);
-        catTrail.push({ x: pt.x, y: pt.y, bornAt: now });
-        while (catTrail.length > 34) catTrail.shift();
+      // 5) Twin Shooting-Star Comets (ice-cyan & sakura-pink) + Delicate Kitty Paw Trail
+      const cometStart = 0.08;
+      const cometEnd = 0.96;
+      const cometT = Math.max(0, Math.min(1, (rawLoadT - cometStart) / (cometEnd - cometStart)));
 
-        // Stamp glowing kitty paw prints at intervals along the frosted glass
-        if (Math.abs(pt.x - lastPawX) > Math.max(58, width * 0.055) && catProgress < 0.94) {
-          lastPawX = pt.x;
+      if (cometT > 0 && meltRaw < 0.5) {
+        const pIce = sampleCometArc(cometT, width, height, "ice");
+        const pSakura = sampleCometArc(cometT, width, height, "sakura");
+        iceTrail.push({ x: pIce.x, y: pIce.y });
+        sakuraTrail.push({ x: pSakura.x, y: pSakura.y });
+        while (iceTrail.length > 34) iceTrail.shift();
+        while (sakuraTrail.length > 34) sakuraTrail.shift();
+
+        // Stamp subtle glowing kitty paw prints along the ice comet path
+        if (Math.abs(pIce.x - lastPawX) > Math.max(78, width * 0.085) && cometT < 0.92) {
+          lastPawX = pIce.x;
           pawStamps.push({
-            x: pt.x - 16,
-            y: pt.y + 18,
-            angle: pt.angle,
+            x: pIce.x,
+            y: pIce.y + 8,
+            angle: pIce.angle,
             bornAt: now,
             tint: pawStamps.length % 2 === 0 ? "ice" : "sakura",
           });
-          // Powder sparkles kicked up by leap
-          for (let k = 0; k < 4; k++) {
+          for (let k = 0; k < 3; k++) {
             trailSparks.push({
-              x: pt.x - 14 + (Math.random() - 0.5) * 18,
-              y: pt.y + 10 + (Math.random() - 0.5) * 12,
-              vx: -1.4 - Math.random() * 1.8,
-              vy: (Math.random() - 0.35) * 1.8,
-              size: 2.2 + Math.random() * 2.6,
+              x: pIce.x + (Math.random() - 0.5) * 14,
+              y: pIce.y + (Math.random() - 0.5) * 12,
+              vx: -1.1 - Math.random() * 1.4,
+              vy: (Math.random() - 0.5) * 1.4,
+              size: 2.2 + Math.random() * 2.4,
               life: 0,
-              maxLife: 28 + Math.random() * 16,
+              maxLife: 28 + Math.random() * 14,
               tint: k % 2 === 0 ? "ice" : "sakura",
             });
           }
         }
       }
 
-      // Draw twin-strand silky stardust ribbon behind cat
-      if (catTrail.length > 2) {
+      const drawCometRibbon = (
+        trail: Array<{ x: number; y: number }>,
+        rgb: string,
+        headColor: string
+      ) => {
+        if (trail.length < 2) return;
         const ribbonFade = meltStartedAt !== null ? Math.max(0, 1 - meltRaw * 2.2) : 1;
-        for (const strand of [
-          { dy: -5, color: dark ? "125, 211, 252" : "56, 189, 248", lw: 4.5 },
-          { dy: 6, color: "249, 168, 212", lw: 2.8 },
-        ]) {
-          ctx.save();
-          ctx.lineCap = "round";
-          for (let i = 1; i < catTrail.length; i++) {
-            const p0 = catTrail[i - 1];
-            const p1 = catTrail[i];
-            const u = i / catTrail.length;
-            const a = u * u * 0.62 * ribbonFade;
-            if (a <= 0.01) continue;
-            ctx.strokeStyle = `rgba(${strand.color}, ${a.toFixed(3)})`;
-            ctx.lineWidth = strand.lw * u;
-            ctx.beginPath();
-            ctx.moveTo(p0.x, p0.y + strand.dy);
-            ctx.lineTo(p1.x, p1.y + strand.dy);
-            ctx.stroke();
-          }
-          ctx.restore();
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let i = 1; i < trail.length; i++) {
+          const p0 = trail[i - 1];
+          const p1 = trail[i];
+          const u = i / trail.length;
+          const a = u * u * 0.68 * ribbonFade;
+          if (a <= 0.01) continue;
+          ctx.strokeStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+          ctx.lineWidth = u * 4.8;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
         }
-      }
+        // Bright 4-point star comet head
+        if (meltStartedAt === null && cometT < 1) {
+          const head = trail[trail.length - 1];
+          const headFade = cometT > 0.9 ? (1 - cometT) / 0.1 : 1;
+          ctx.shadowColor = `rgba(${rgb}, 0.95)`;
+          ctx.shadowBlur = 16;
+          drawFourPointStar(ctx, head.x, head.y, 7.5 * headFade, headColor);
+        }
+        ctx.restore();
+      };
+
+      drawCometRibbon(
+        iceTrail,
+        dark ? "125, 211, 252" : "56, 189, 248",
+        "rgba(255, 255, 255, 0.98)"
+      );
+      drawCometRibbon(
+        sakuraTrail,
+        "249, 168, 212",
+        "rgba(255, 245, 250, 0.98)"
+      );
 
       // Draw fading glowing kitty paw prints
       for (const paw of pawStamps) {
-        const age = (now - paw.bornAt) / 1400;
-        let a = Math.max(0, 0.85 * (1 - age * 0.55));
+        const age = (now - paw.bornAt) / 1450;
+        let a = Math.max(0, 0.72 * (1 - age * 0.55));
         if (meltStartedAt !== null) a *= Math.max(0, 1 - meltRaw * 1.9);
         if (a <= 0.02) continue;
         drawKittyPaw(ctx, paw.x, paw.y, paw.angle, a, paw.tint, dark);
       }
 
-      // Draw the leaping snow-cat itself
-      if (catProgress > 0 && catProgress < 1 && meltStartedAt === null) {
-        const pt = sampleCatArc(catProgress, width, height);
-        const catFade =
-          catProgress < 0.1
-            ? catProgress / 0.1
-            : catProgress > 0.9
-              ? (1 - catProgress) / 0.1
-              : 1;
-        drawLeapingSnowCat(
-          ctx,
-          pt.x,
-          pt.y,
-          pt.angle,
-          Math.min(1.22, Math.max(0.82, width / 1180)),
-          catProgress,
-          catFade,
-          dark
-        );
+      // 6) Fluttering Anime Sakura Petals
+      for (const pt of petals) {
+        pt.x += pt.vx + Math.sin(timeSec * 1.8 + pt.swayPhase) * 0.75;
+        pt.y += pt.vy;
+        pt.angle += pt.spin;
+        if (pt.y > height + 20 || pt.x < -20) {
+          pt.x = Math.random() * (width + 120);
+          pt.y = -18;
+        }
+        drawSakuraPetal(ctx, pt.x, pt.y, pt.size, pt.angle, pt.alpha * ambientFade, pt.tint);
       }
 
       // Trail sparkles
@@ -811,10 +855,16 @@ export function EntranceSplash() {
             : sp.tint === "ice"
               ? "125, 211, 252"
               : "255, 255, 255";
-        drawFourPointStar(ctx, sp.x, sp.y, sp.size * remain, `rgba(${rgb}, ${(remain * 0.9).toFixed(3)})`);
+        drawFourPointStar(
+          ctx,
+          sp.x,
+          sp.y,
+          sp.size * remain,
+          `rgba(${rgb}, ${(remain * 0.9).toFixed(3)})`
+        );
       }
 
-      // 5) Act 3: Dual-Layer Organic Liquid Snow-Melt Wave & Frost Shard Burst
+      // 7) Act 3: Dual-Layer Organic Liquid Snow-Melt Wave & Frost/Sakura Burst
       if (meltStartedAt !== null) {
         const env = Math.sin(meltRaw * Math.PI);
         const segs = 28;
@@ -877,7 +927,6 @@ export function EntranceSplash() {
           );
         }
 
-        // Sparkling ice crystal shards & sakura petals
         for (let i = meltShards.length - 1; i >= 0; i--) {
           const sh = meltShards[i];
           sh.life += 1;
@@ -900,11 +949,16 @@ export function EntranceSplash() {
           const fill = `rgba(${rgb}, ${(remain * 0.92).toFixed(3)})`;
           if (sh.kind === "star") {
             drawFourPointStar(ctx, sh.x, sh.y, sh.size * 0.75 * remain, fill);
-          } else if (sh.kind === "drop") {
-            ctx.fillStyle = fill;
-            ctx.beginPath();
-            ctx.arc(sh.x, sh.y, sh.size * 0.55 * remain, 0, Math.PI * 2);
-            ctx.fill();
+          } else if (sh.kind === "petal") {
+            drawSakuraPetal(
+              ctx,
+              sh.x,
+              sh.y,
+              sh.size * 0.85 * remain,
+              sh.angle,
+              remain * 0.9,
+              sh.tint === "ice" ? "ice" : sh.tint === "sakura" ? "pink" : "blush"
+            );
           } else {
             ctx.save();
             ctx.translate(sh.x, sh.y);
@@ -946,7 +1000,7 @@ export function EntranceSplash() {
   return (
     <div
       role="status"
-      aria-label="Maki Cat 霜窗雪猫开场加载动画"
+      aria-label="Maki Cat 霜窗二次元开场动画"
       className="fixed inset-0 z-[100] select-none overflow-hidden"
     >
       {/* Translucent Frosted Winter Window (reveals real shimmering homepage behind blur & melts radially!) */}
@@ -961,19 +1015,19 @@ export function EntranceSplash() {
         }}
       />
 
-      {/* Full-Screen 60fps Frost Ferns + Leaping Starlight Snow-Cat + Organic Melt Wave Canvas */}
+      {/* Full-Screen 60fps Frost Ferns + Magic Halo + Twin Comets + Sakura Petals + Melt Wave Canvas */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10 h-full w-full"
       />
 
-      {/* Minimal Poetic UI Overlay */}
+      {/* Anime Centerpiece Overlay */}
       <div
         ref={overlayUiRef}
         className="relative z-20 flex h-full w-full flex-col justify-between px-6 py-6 sm:px-10 sm:py-8"
       >
-        {/* Top Row: Subtle Brand Mark + Skip Button */}
+        {/* Top Row */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.24em] text-sky-800/80 dark:text-sky-200/80">
             <span className="inline-block h-2 w-2 rotate-45 bg-gradient-to-br from-sky-400 to-pink-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
@@ -989,27 +1043,53 @@ export function EntranceSplash() {
           </button>
         </div>
 
-        {/* Center Poetic Title Lockup (floats delicately over frosted window) */}
+        {/* Center Chibi Maki Artwork + Poetic Title Lockup */}
         <div className="pointer-events-none mx-auto flex max-w-md flex-col items-center text-center">
-          <h2
-            className="bg-gradient-to-r from-sky-900 via-sky-600 to-pink-500 bg-clip-text text-3xl font-black tracking-[-0.02em] text-transparent drop-shadow-[0_2px_16px_rgba(255,255,255,0.65)] transition-all duration-700 sm:text-5xl dark:from-white dark:via-sky-200 dark:to-pink-300"
+          {/* Real Transparent-Background Chibi Maki floating inside the celestial halo */}
+          <div
+            className="relative -mt-6 mb-3 flex h-32 w-32 items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-40 sm:w-40"
             style={{
-              opacity: isMelt ? 0 : Math.min(1, progress / 28),
-              transform: `translateY(${Math.max(0, (1 - Math.min(1, progress / 34)) * 12)}px)`,
+              opacity: isMelt ? 0 : Math.min(1, progress / 18),
+              transform: isMelt
+                ? "translateY(-10px) scale(1.12)"
+                : `translateY(${Math.sin((progress / 100) * Math.PI * 2) * -6}px) scale(${0.86 + Math.min(1, progress / 35) * 0.14})`,
+            }}
+          >
+            <img
+              src="/images/maki-dragon-happy.png"
+              alt="Maki"
+              decoding="async"
+              fetchPriority="high"
+              className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(56,189,248,0.45)] dark:drop-shadow-[0_12px_32px_rgba(125,211,252,0.52)]"
+            />
+          </div>
+
+          <p
+            className="font-mono text-[10px] font-bold tracking-[0.26em] text-sky-700/80 transition-opacity duration-500 dark:text-cyan-300/85"
+            style={{ opacity: isMelt ? 0 : Math.min(1, Math.max(0, (progress - 6) / 24)) }}
+          >
+            マキ・キャット // SNOWFIELD OPENING
+          </p>
+
+          <h2
+            className="mt-1.5 bg-gradient-to-r from-sky-900 via-sky-600 to-pink-500 bg-clip-text text-3xl font-black tracking-[-0.02em] text-transparent drop-shadow-[0_2px_16px_rgba(255,255,255,0.65)] transition-all duration-700 sm:text-5xl dark:from-white dark:via-sky-200 dark:to-pink-300"
+            style={{
+              opacity: isMelt ? 0 : Math.min(1, progress / 26),
+              transform: `translateY(${Math.max(0, (1 - Math.min(1, progress / 32)) * 10)}px)`,
             }}
           >
             Maki Cat の小破站
           </h2>
 
           <p
-            className="mt-2.5 text-xs font-medium tracking-[0.26em] text-sky-900/75 transition-opacity duration-500 sm:text-sm dark:text-sky-100/80"
-            style={{ opacity: isMelt ? 0 : Math.min(1, Math.max(0, (progress - 12) / 30)) }}
+            className="mt-2 text-xs font-medium tracking-[0.24em] text-sky-900/75 transition-opacity duration-500 sm:text-sm dark:text-sky-100/80"
+            style={{ opacity: isMelt ? 0 : Math.min(1, Math.max(0, (progress - 12) / 28)) }}
           >
-            初雪の窓辺、星屑の猫が駆ける。
+            初雪の窓辺、ようこそ雪境へ。
           </p>
 
-          {/* Ultra-thin 2px Ice-to-Sakura Glowing Progress Thread */}
-          <div className="mt-7 w-48 sm:w-60">
+          {/* Ultra-thin 2.5px Ice-to-Sakura Glowing Progress Thread */}
+          <div className="mt-6 w-48 sm:w-60">
             <div className="relative h-[2.5px] w-full overflow-visible rounded-full bg-sky-900/12 dark:bg-sky-200/18">
               <div
                 style={{ width: `${progress}%` }}
@@ -1021,7 +1101,7 @@ export function EntranceSplash() {
                 />
               </div>
             </div>
-            <p className="mt-2.5 font-mono text-[11px] font-bold tracking-[0.22em] text-sky-700/85 dark:text-cyan-200/85">
+            <p className="mt-2 font-mono text-[11px] font-bold tracking-[0.22em] text-sky-700/85 dark:text-cyan-200/85">
               {paddedPct}%
             </p>
           </div>
@@ -1030,7 +1110,7 @@ export function EntranceSplash() {
         {/* Bottom Subtle Poetic Whisper */}
         <div className="flex items-center justify-center">
           <p className="font-mono text-[10px] tracking-[0.2em] text-sky-800/55 dark:text-sky-200/50">
-            {isMelt ? "MELTING INTO SNOWFIELD" : "FROSTING · AWAKENING SNOW-CAT"}
+            {isMelt ? "MELTING INTO SNOWFIELD" : "SNOWFIELD · AWAKENING MAKI"}
           </p>
         </div>
       </div>
