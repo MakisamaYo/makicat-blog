@@ -303,7 +303,7 @@ export function HeroKittyTitle({
               style={{ writingMode: "vertical-rl" }}
               className="text-[11px] font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
             >
-              雪の降る、青い時間。
+              落雪时分，蓝调微光。
             </span>
           </div>
         )}

@@ -53,31 +53,31 @@ interface SceneAtmosphere {
 }
 
 const FALLBACK_POEMS = [
-  "硝子越しの、白銀の静寂。",
-  "星屑の夜、湖面に揺れる光。",
-  "初雪の午後、窓辺に灯る光。",
-  "雪の降る、青い時間。",
+  "隔窗听雪，白银静谧。",
+  "星尘落夜，湖光摇曳。",
+  "初雪午后，窗边灯暖。",
+  "落雪时分，蓝调微光。",
 ];
 
 const SCENE_ATMOSPHERE_MAP: Record<string, Omit<SceneAtmosphere, "epCode">> = {
   "bg-crystal-sanctuary": {
     epTag: "CRYSTAL CONSERVATORY",
-    jpPoem: "硝子越しの、白銀の静寂。",
+    jpPoem: "隔窗听雪，白银静谧。",
     coord: "35°41'N · CRYSTAL SANCTUARY",
   },
   "bg-aurora-lake": {
     epTag: "AURORA TWILIGHT LAKE",
-    jpPoem: "星屑の夜、湖面に揺れる光。",
+    jpPoem: "星尘落夜，湖光摇曳。",
     coord: "68°26'N · AURORA LAKE",
   },
   "bg-winter-tea": {
     epTag: "FIRST SNOWFALL WINDOW",
-    jpPoem: "初雪の午後、窓辺に灯る光。",
+    jpPoem: "初雪午后，窗边灯暖。",
     coord: "43°03'N · SNOWFALL WINDOW",
   },
   "bg-ice-water": {
     epTag: "BLUE HOUR // WATERLIGHT",
-    jpPoem: "雪の降る、青い時間。",
+    jpPoem: "落雪时分，蓝调微光。",
     coord: "35°41'N · BLUE HOUR",
   },
 };
