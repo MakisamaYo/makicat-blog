@@ -26,6 +26,7 @@ import {
 } from "@/lib/moment-comments";
 import { PostCommentsSection } from "@/components/PostCommentsSection";
 import { CoverCarousel } from "@/components/CoverCarousel";
+import { ArticleReadingShell } from "@/components/ArticleReadingShell";
 
 export const dynamic = "force-dynamic";
 
@@ -145,21 +146,23 @@ export default async function PostDetailPage({
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-9">
-            <article className="ice-glass rounded-[2rem] p-6 sm:p-10">
-              <div className="yuki-prose">{mdxBody}</div>
-
-              <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-sky-300/30 pt-7 sm:flex-row">
-                <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
-                  <Sparkles className="h-4 w-4 text-sky-500" />
-                  <span>如果这篇冬日记录带给你一点共鸣，欢迎留下一片冰晶</span>
+            <ArticleReadingShell
+              footer={
+                <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-sky-300/30 pt-7 sm:flex-row">
+                  <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
+                    <Sparkles className="h-4 w-4 text-sky-500" />
+                    <span>如果这篇冬日记录带给你一点共鸣，欢迎留下一片冰晶</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <PostBookmarkButton post={post} />
+                    <FishTreatButton slug={post.slug} />
+                    <CrystalLikeButton itemKey={`post:${post.slug}`} />
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <PostBookmarkButton post={post} />
-                  <FishTreatButton slug={post.slug} />
-                  <CrystalLikeButton itemKey={`post:${post.slug}`} />
-                </div>
-              </div>
-            </article>
+              }
+            >
+              {mdxBody}
+            </ArticleReadingShell>
 
             <nav className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {prevPost ? (

@@ -34,7 +34,7 @@ export default async function FriendsPage() {
         title="冰晶友链墙"
         accentSuffix="& 留言板"
         description="海内存知己，雪落共此时。先在雪境留言贴纸墙留下一句冬日问候，也可以复制本站名片互换友链，下方是同频共振的冰晶友链墙。"
-        jpVertical="雪の約束。"
+        jpVertical="雪境之约，以友为邻。"
         metrics={[
           { value: initialNotes.length, label: "NOTES" },
           { value: friends.length, label: "FRIENDS" },

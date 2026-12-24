@@ -326,7 +326,7 @@ export function ScrollTaglineReveal() {
     <section
       ref={sectionRef}
       aria-label="冬日小记"
-      className="relative mx-auto flex max-w-4xl flex-col items-center py-6 sm:py-9"
+      className="relative flex w-full flex-col items-center py-4 sm:py-6"
     >
       <div
         ref={cardRef}
@@ -334,7 +334,7 @@ export function ScrollTaglineReveal() {
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onClick={handleCardClick}
-        className="ice-glass-strong relative w-full cursor-pointer overflow-hidden rounded-3xl px-6 py-8 sm:px-11 sm:py-10"
+        className="ice-glass-whisper relative w-full cursor-pointer overflow-hidden rounded-3xl px-6 py-8 sm:px-11 sm:py-10"
       >
         {/* Top Starlight-Ice-Violet Spell Hairline */}
         <div

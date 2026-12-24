@@ -35,7 +35,7 @@ export default async function PostsPage({
         title="雪境档案馆"
         accentSuffix="· 文章"
         description="所有文章均由云端后端与 MDX 驱动，支持 Shiki 语法高亮、多封面雪霜轮播、目录导航与全文检索。"
-        jpVertical="言葉の結晶。"
+        jpVertical="文字凝晶，落雪成章。"
         metrics={[
           { value: posts.length, label: "POSTS" },
           { value: categories.length, label: "TOPICS" },

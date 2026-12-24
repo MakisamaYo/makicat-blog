@@ -78,6 +78,41 @@ html {
   scroll-behavior: smooth;
   background-color: var(--bg-base);
   color: var(--fg-primary);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.48), rgba(99, 102, 241, 0.36));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.78), rgba(99, 102, 241, 0.62));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.38), rgba(167, 139, 250, 0.32));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html[data-reading-focus="1"] canvas {
+  opacity: 0.14 !important;
+  transition: opacity 0.45s ease;
 }
 
 body {

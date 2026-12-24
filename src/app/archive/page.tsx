@@ -26,7 +26,7 @@ export default async function ArchivePage() {
         title="冰晶时光轴"
         accentSuffix="· 归档"
         description="按时间轴回溯 Maki Cat の小破站的每一篇记录与成长足迹，支持关键词、年份与分类快速检索。"
-        jpVertical="時の記録。"
+        jpVertical="时光拾遗，岁岁长留。"
         metrics={[
           { value: posts.length, label: "POSTS" },
           { value: activity.total, label: "RECORDS" },

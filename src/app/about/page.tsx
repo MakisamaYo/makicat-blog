@@ -63,7 +63,7 @@ const STACK_CARDS = [
     icon: Code2,
     iconBg: "bg-pink-500/15 text-pink-600 dark:text-pink-300",
     title: "剧场版交互与二次元生态",
-    desc: "真 3D 数学建模 PV 开场、四表情软萌雪龙娘看板娘、雪境自习室、纪念车票 PNG 生成与 Giscus 真实评论。",
+    desc: "3D 多面体 PV 开场、八表情全站情境联动雪龙娘、雪境自习室、3D 实体相册、雪境访客记录与留言审核系统。",
   },
 ];
 

@@ -21,8 +21,8 @@ export default async function GalleryPage() {
         ghostWord="GALLERY"
         title="雪境相册"
         accentSuffix="· 视觉收藏馆"
-        description="收藏喜欢的二次元插画、游戏名场面与初雪日常。点击任意画面可开启沉浸式策展灯箱、实时五色板吸色与暗房放大镜。"
-        jpVertical="光と影の標本。"
+        description="收藏喜欢的二次元插画、游戏名场面与初雪日常，支持 3D 实体相册翻阅、分类筛选与高清灯箱。"
+        jpVertical="光影标本，静候初雪。"
         metrics={[
           { value: photos.length, label: "FRAMES" },
           {

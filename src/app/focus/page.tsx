@@ -18,7 +18,7 @@ export default function FocusPage() {
         title="雪境自习室"
         accentSuffix="· 专注与工具台"
         description="配着冬日黑胶旋律安静学习与写代码：内置番茄钟、一键全屏雪境时钟屏保、每日待办、LRC 歌词时间轴校准器与二次元颜文字快捷箱。"
-        jpVertical="静かな集中。"
+        jpVertical="静心专注，听雪自习。"
         metrics={[
           { value: "25M", label: "POMODORO" },
           { value: "LRC", label: "SHIFTER" },

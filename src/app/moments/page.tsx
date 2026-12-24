@@ -29,7 +29,7 @@ export default async function MomentsPage() {
         title="生活碎碎念"
         accentSuffix="· 瞬间"
         description="比长文章更轻盈的瞬间墙，随时记录散步、热饮、代码与小确幸，欢迎点开评论区贴贴留言。"
-        jpVertical="日々の断片。"
+        jpVertical="日常碎片，星霜记录。"
         metrics={[
           { value: moments.length, label: "MOMENTS" },
           {

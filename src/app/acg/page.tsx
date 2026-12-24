@@ -19,10 +19,10 @@ export default async function AcgPage() {
         chapter="06"
         enTag="ACG SANCTUARY // CHRONICLE"
         ghostWord="SANCTUARY"
-        title="二次元角落"
-        accentSuffix="· 番剧与游戏"
-        description="收藏那些陪我度过冬夜的动画、游戏与原声旋律。按追番状态与评分整理，记录每一部心动作品。"
-        jpVertical="愛する物語。"
+        title="番剧和游戏"
+        accentSuffix="· 二次元角落"
+        description="收藏那些陪我度过冬夜的动画、游戏与原声旋律。支持按状态与评分筛选，并可直达对应看番或官网入口。"
+        jpVertical="番剧与游，热爱长明。"
         metrics={[
           { value: items.length, label: "WORKS" },
           {
