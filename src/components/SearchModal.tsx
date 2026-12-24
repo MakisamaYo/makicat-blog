@@ -123,7 +123,7 @@ export function SearchModal({
         id: "cmd-entrance",
         group: "command",
         title: "重播初雪加载动画",
-        subtitle: "随时再次欣赏 Maki Cat 水晶球自动加载动画",
+        subtitle: "随时再次欣赏霜窗融冰与星光雪猫开场动画",
         badge: "动画",
         keywords: "加载 入场 动画 重播 雪花 splash entrance loading",
         icon: "entrance",
