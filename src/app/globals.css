@@ -1592,6 +1592,23 @@ img[data-zoomable="true"]:hover {
   will-change: transform, opacity;
 }
 
+@keyframes bgmDeckEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bgm-deck-enter {
+  animation: bgmDeckEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom right;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;
@@ -1605,7 +1622,8 @@ img[data-zoomable="true"]:hover {
   .uid-load-bar,
   .uid-tile-reveal,
   .uid-foil-sweep,
-  .paper-plane-whisper-float {
+  .paper-plane-whisper-float,
+  .bgm-deck-enter {
     animation: none;
   }
   .hero-scene-caption-in,

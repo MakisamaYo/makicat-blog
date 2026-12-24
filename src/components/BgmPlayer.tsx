@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowUpRight,
   ChevronDown,
-  Disc3,
+  ChevronUp,
   ListMusic,
-  Music2,
   Pause,
   Play,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -630,8 +632,30 @@ export function BgmPlayer() {
 
   if (!currentTrack) return null;
 
+  const progressPct =
+    isRealAudio && duration > 0
+      ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
+      : 0;
+  const trackOrder = `${String((trackIndex % Math.max(tracks.length, 1)) + 1).padStart(2, "0")}/${String(tracks.length).padStart(2, "0")}`;
+  const eqLabel =
+    eqPreset === "crystal" ? "冰晶" : eqPreset === "hall" ? "雪厅" : "暖音";
+
+  const cycleEqPreset = () => {
+    setEqPreset((prev) =>
+      prev === "crystal" ? "hall" : prev === "hall" ? "lofi" : "crystal"
+    );
+  };
+
+  const handleQuickTogglePlay = () => {
+    ensureAudioGraph();
+    setPlaying((p) => !p);
+  };
+
   return (
-    <div className="fixed bottom-[86px] right-3 z-40 sm:right-6 lg:bottom-[76px]">
+    <div
+      data-testid="bgm-floating-dock"
+      className="fixed bottom-[86px] right-3 z-40 sm:right-6 lg:bottom-[76px]"
+    >
       {/* Hidden HTML5 Audio Engine for real cloud MP3/FLAC/OGG tracks */}
       <audio
         ref={audioRef}
@@ -644,57 +668,227 @@ export function BgmPlayer() {
       />
 
       {!expanded ? (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          aria-label="展开冰晶 BGM 播放器"
-          className="ice-glass-strong group flex items-center gap-2.5 rounded-full py-2 pl-2.5 pr-4 transition hover:scale-[1.03] hover:border-sky-400/60"
+        /* ===== COLLAPSED: Translucent Acrylic Mini-CD Capsule ===== */
+        <div
+          className={`ice-glass-strong group relative overflow-hidden rounded-2xl border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            playing
+              ? "border-sky-400/55 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.42)] dark:border-cyan-300/35 dark:shadow-[0_14px_36px_-12px_rgba(56,189,248,0.38)]"
+              : "border-white/70 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.22)] hover:border-sky-400/55 dark:border-sky-200/18"
+          }`}
         >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-pink-400 text-white shadow-md shadow-sky-400/40">
-            <Disc3
-              className={`h-5 w-5 ${playing ? "animate-spin-slow" : ""}`}
-            />
-            {playing && (
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-pink-300 ring-2 ring-white dark:ring-slate-900" />
-            )}
-          </span>
-          <div className="hidden text-left sm:block">
-            <p className="max-w-[130px] truncate text-xs font-semibold text-[var(--fg-primary)]">
-              {currentTrack.title}
-            </p>
-            <div className="flex items-center gap-1.5 text-[10px] text-sky-600 dark:text-sky-300">
+          {/* Specular crystal top edge */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/90 to-transparent dark:via-cyan-200/45"
+          />
+
+          <div className="flex items-center gap-2.5 p-1.5 sm:pr-2">
+            {/* Tactile Mini Vinyl / CD Disc (Direct Play/Pause Toggle) */}
+            <button
+              type="button"
+              onClick={handleQuickTogglePlay}
+              aria-label={playing ? "暂停冬日 BGM" : "播放冬日 BGM"}
+              title={playing ? "暂停播放（Alt+P）" : "点击播放冬日 BGM（Alt+P）"}
+              className="group/disc relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none"
+            >
+              {/* Soft playing halo */}
               {playing && (
-                <span className="inline-flex h-2.5 items-end gap-[2px]" aria-hidden="true">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1 rounded-full bg-gradient-to-tr from-sky-400/35 via-cyan-300/25 to-indigo-400/35 blur-[5px]"
+                />
+              )}
+
+              {/* Spinning Cover CD with etched groove ring + holographic glint */}
+              <span
+                className={`relative block h-10 w-10 overflow-hidden rounded-full border border-white/80 bg-slate-900 shadow-[0_4px_12px_-3px_rgba(14,165,233,0.45)] ring-1 ring-sky-400/35 dark:border-cyan-200/35 ${
+                  playing ? "animate-spin-slow" : ""
+                }`}
+              >
+                <img
+                  src={getOptimizedImageUrl(currentTrack.cover, 160, 80)}
+                  alt={currentTrack.title}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+                {/* Subtle iridescent CD sheen */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      "conic-gradient(from 35deg, rgba(255,255,255,0.34), transparent 22%, rgba(125,211,252,0.32) 48%, transparent 72%, rgba(244,114,182,0.22) 90%, rgba(255,255,255,0.34))",
+                  }}
+                  className="pointer-events-none absolute inset-0 mix-blend-screen"
+                />
+                {/* Etched vinyl groove ring */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[4px] rounded-full border border-white/30"
+                />
+              </span>
+
+              {/* Center acrylic spindle / hover play-pause overlay */}
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-white/85 bg-white/85 text-sky-600 shadow-sm backdrop-blur-sm transition-transform duration-200 group-hover/disc:scale-125 dark:border-cyan-200/50 dark:bg-slate-900/85 dark:text-cyan-300">
+                  {playing ? (
+                    <Pause className="h-2.5 w-2.5 fill-current" />
+                  ) : (
+                    <Play className="ml-[1px] h-2.5 w-2.5 fill-current" />
+                  )}
+                </span>
+              </span>
+            </button>
+
+            {/* Single-Line Track Info + Live Mini Spectrum (Opens Expanded CD Deck) */}
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label="展开冰晶随身听音乐舱"
+              className="hidden min-w-0 max-w-[148px] flex-col items-start text-left transition-opacity hover:opacity-90 focus:outline-none sm:flex"
+            >
+              <span className="w-full truncate text-[12px] font-bold leading-tight tracking-tight text-[var(--fg-primary)]">
+                {currentTrack.title}
+              </span>
+              <span className="mt-1 flex w-full items-center gap-1.5 text-[10px] font-medium leading-none text-sky-700/90 dark:text-cyan-200/85">
+                {/* 4-Bar Live Mini Spectrum */}
+                <span
+                  className="inline-flex h-2.5 shrink-0 items-end gap-[2px]"
+                  aria-hidden="true"
+                >
                   {[0, 1, 2, 3].map((i) => (
                     <span
                       key={i}
                       ref={(el) => {
                         miniBarsRef.current[i] = el;
                       }}
-                      style={{ transform: "scaleY(0.3)" }}
-                      className="h-full w-[2.5px] origin-bottom rounded-full bg-gradient-to-t from-sky-500 to-pink-400 will-change-transform"
+                      style={{
+                        transform: playing
+                          ? "scaleY(0.35)"
+                          : `scaleY(${[0.32, 0.62, 0.44, 0.28][i]})`,
+                      }}
+                      className={`h-full w-[2px] origin-bottom rounded-full will-change-transform ${
+                        playing
+                          ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-indigo-400"
+                          : "bg-sky-400/55 dark:bg-cyan-300/45"
+                      }`}
                     />
                   ))}
                 </span>
-              )}
-              <span>
-                {playing
-                  ? isRealAudio
-                    ? "🎵 正在播放中"
-                    : "❄ 八音盒播放中"
-                  : "点击开启冬日 BGM"}
+                <span className="truncate font-mono text-[10px]">
+                  {playing
+                    ? isRealAudio && duration > 0
+                      ? `${formatTime(currentTime)} · ${currentTrack.artist}`
+                      : currentTrack.artist
+                    : "冬日 BGM · 点击试听"}
+                </span>
               </span>
+            </button>
+
+            {/* Mobile-only compact expand trigger */}
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-label="展开播放器面板"
+              className="flex h-7 w-6 items-center justify-center rounded-lg text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 sm:hidden dark:hover:text-cyan-200"
+            >
+              <ChevronUp className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Hairline Divider + Micro Action Buttons */}
+            <div className="hidden items-center gap-1 border-l border-sky-900/10 pl-1.5 sm:flex dark:border-sky-200/14">
+              <button
+                type="button"
+                onClick={handleQuickTogglePlay}
+                aria-label={playing ? "暂停" : "播放"}
+                title={playing ? "暂停" : "播放"}
+                className={`flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-95 ${
+                  playing
+                    ? "bg-sky-500/18 text-sky-700 hover:bg-sky-500/28 dark:bg-cyan-400/20 dark:text-cyan-200"
+                    : "bg-white/55 text-slate-700 hover:bg-sky-500/15 hover:text-sky-700 dark:bg-slate-900/55 dark:text-sky-200 dark:hover:bg-cyan-400/18"
+                }`}
+              >
+                {playing ? (
+                  <Pause className="h-3.5 w-3.5 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                aria-label="展开播放器面板"
+                title="展开歌单与频谱面板"
+                className="flex h-7 w-7 items-center justify-center rounded-xl text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 active:scale-95 dark:hover:text-cyan-200"
+              >
+                <ChevronUp className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-        </button>
-      ) : (
-        <div className="ice-glass-strong w-[316px] rounded-3xl p-4 sm:w-[348px]">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-300">
-              <Music2 className="h-3.5 w-3.5 text-pink-400" />
-              <span>{isRealAudio ? "云端真歌单" : "雪境八音盒"}</span>
+
+          {/* Razor-thin bottom progress rail for real cloud audio */}
+          {playing && isRealAudio && duration > 0 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-sky-900/8 dark:bg-sky-200/10"
+            >
+              <span
+                style={{ width: `${progressPct.toFixed(2)}%` }}
+                className="block h-full bg-gradient-to-r from-sky-400 via-cyan-400 to-indigo-400 transition-[width] duration-300"
+              />
             </div>
-            <div className="flex items-center gap-1">
+          )}
+        </div>
+      ) : (
+        /* ===== EXPANDED: Translucent Acrylic Portable CD Deck ===== */
+        <div
+          data-testid="bgm-expanded-deck"
+          className="bgm-deck-enter ice-glass-strong relative w-[320px] overflow-hidden rounded-[1.75rem] border border-white/75 p-4 shadow-[0_24px_54px_-18px_rgba(14,165,233,0.42)] sm:w-[356px] dark:border-cyan-200/22 dark:shadow-[0_24px_60px_-16px_rgba(2,8,23,0.85)]"
+        >
+          {/* Specular top glass highlight */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/95 to-transparent dark:via-cyan-200/50"
+          />
+
+          {/* Top Console Ribbon (Strict Single-Line Precision Header) */}
+          <div className="mb-3.5 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="relative flex h-2 w-2 shrink-0">
+                {playing && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    playing
+                      ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-cyan-300"
+                      : "bg-slate-400/60 dark:bg-slate-500"
+                  }`}
+                />
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold tracking-[0.14em] text-sky-800/90 dark:text-cyan-200/90">
+                CD · {trackOrder}
+              </span>
+              <Link
+                href="/music"
+                onClick={() => setExpanded(false)}
+                className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-700 transition hover:bg-sky-500/20 dark:border-cyan-300/25 dark:text-cyan-200"
+              >
+                <span>音乐屋</span>
+                <ArrowUpRight className="h-2.5 w-2.5" />
+              </Link>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={cycleEqPreset}
+                title={`切换声场预设（当前：${eqLabel}）`}
+                aria-label="切换声场预设"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/55 bg-white/45 px-1.5 py-0.5 text-[10px] font-bold text-[var(--fg-secondary)] transition hover:border-sky-400/60 hover:text-sky-700 dark:border-sky-200/15 dark:bg-slate-900/45 dark:hover:text-cyan-200"
+              >
+                <SlidersHorizontal className="h-2.5 w-2.5 shrink-0 text-sky-500 dark:text-cyan-300" />
+                <span>{eqLabel}</span>
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -702,7 +896,7 @@ export function BgmPlayer() {
                 }
                 aria-label="开关全站桌面歌词条"
                 title="开关全站桌面歌词条（快捷键 Alt+P 播放/暂停）"
-                className="rounded-lg px-1.5 py-0.5 text-[11px] font-bold text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-600 dark:hover:text-sky-300"
+                className="shrink-0 rounded-lg px-1.5 py-0.5 text-[11px] font-bold text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-sky-700 dark:hover:text-cyan-200"
               >
                 词
               </button>
@@ -711,106 +905,156 @@ export function BgmPlayer() {
                 onClick={() => setShowList((v) => !v)}
                 aria-label="展开歌单列表"
                 title="歌单列表"
-                className={`rounded-lg p-1 transition ${
+                className={`shrink-0 rounded-lg p-1 transition ${
                   showList
-                    ? "bg-sky-500/20 text-sky-600 dark:text-sky-300"
+                    ? "bg-sky-500/20 text-sky-700 dark:text-cyan-200"
                     : "text-[var(--fg-muted)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
                 }`}
               >
-                <ListMusic className="h-4 w-4" />
+                <ListMusic className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
                 aria-label="收起播放器"
-                className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+                className="shrink-0 rounded-lg p-1 text-[var(--fg-muted)] transition hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
               >
                 <ChevronDown className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-sky-300/50 shadow-md">
-              <img
-                src={getOptimizedImageUrl(currentTrack.cover, 320, 80)}
-                alt={currentTrack.title}
-                decoding="async"
-                className={`h-full w-full object-cover ${
-                  playing ? "animate-spin-slow rounded-full scale-110" : ""
+          {/* Center Acrylic Turntable + Track Info + Live 16-Bar FFT Visualizer */}
+          <div className="flex items-center gap-3.5 rounded-2xl border border-white/55 bg-white/38 p-3 dark:border-sky-200/12 dark:bg-slate-900/42">
+            {/* Jewel-Case Mini CD Turntable with Animated Tonearm */}
+            <div className="relative h-16 w-16 shrink-0 rounded-2xl border border-white/75 bg-gradient-to-br from-sky-100/70 via-white/55 to-indigo-100/55 p-1 shadow-inner dark:border-cyan-200/20 dark:from-slate-800/80 dark:via-slate-900/80 dark:to-indigo-950/70">
+              <div
+                className={`relative h-full w-full overflow-hidden rounded-full border border-white/80 shadow-md dark:border-cyan-200/30 ${
+                  playing ? "animate-spin-slow" : ""
+                }`}
+              >
+                <img
+                  src={getOptimizedImageUrl(currentTrack.cover, 320, 80)}
+                  alt={currentTrack.title}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      "conic-gradient(from 40deg, rgba(255,255,255,0.34), transparent 24%, rgba(125,211,252,0.32) 50%, transparent 74%, rgba(244,114,182,0.22) 92%, rgba(255,255,255,0.34))",
+                  }}
+                  className="pointer-events-none absolute inset-0 mix-blend-screen"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[5px] rounded-full border border-white/35"
+                />
+                {/* Center Spindle */}
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="h-3.5 w-3.5 rounded-full border-2 border-white/95 bg-sky-400/90 shadow-sm dark:bg-cyan-300" />
+                </span>
+              </div>
+
+              {/* Tiny Acrylic Tonearm pivoting gently onto disc when playing */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -right-0.5 top-1 h-7 w-[2px] origin-top rounded-full bg-gradient-to-b from-slate-500/80 via-sky-500/80 to-cyan-300 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:from-sky-200/85 dark:to-cyan-300 ${
+                  playing ? "rotate-[24deg]" : "rotate-[-4deg]"
                 }`}
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/15">
-                <span className="h-3 w-3 rounded-full border-2 border-white bg-sky-400" />
-              </div>
             </div>
+
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-[var(--fg-primary)]">
+              <p className="truncate text-sm font-extrabold tracking-tight text-[var(--fg-primary)]">
                 {currentTrack.title}
               </p>
-              <p className="mt-0.5 truncate text-xs text-[var(--fg-secondary)]">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[var(--fg-secondary)]">
                 {currentTrack.artist}
               </p>
-              <p className="mt-1 text-[10px] font-medium text-sky-600/85 dark:text-sky-300/85">
-                {playing ? "❄ 旋律流淌中..." : "点击下方播放按钮开启旋律"}
-              </p>
+
+              {/* 16-Bar Real Web Audio FFT Crystal Spectrum */}
+              <div
+                aria-hidden="true"
+                className="mt-2.5 flex h-5 items-end gap-[3px]"
+              >
+                {Array.from({ length: FFT_BAR_COUNT }).map((_, i) => (
+                  <span
+                    key={i}
+                    ref={(el) => {
+                      expandedBarsRef.current[i] = el;
+                    }}
+                    style={{ transform: "scaleY(0.18)" }}
+                    className={`h-full flex-1 origin-bottom rounded-full will-change-transform ${
+                      playing
+                        ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-indigo-400"
+                        : "bg-sky-400/35 dark:bg-cyan-300/25"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Seek progress bar for real cloud audio tracks */}
           {isRealAudio && (
             <div className="mt-3 space-y-1">
-              <input
-                type="range"
-                min={0}
-                max={duration || 100}
-                step={0.5}
-                value={currentTime}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  setCurrentTime(next);
-                  if (audioRef.current) audioRef.current.currentTime = next;
-                }}
-                aria-label="播放进度"
-                className="h-1.5 w-full cursor-pointer accent-sky-500"
-              />
-              <div className="flex justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+              <div className="relative flex items-center">
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 100}
+                  step={0.5}
+                  value={currentTime}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setCurrentTime(next);
+                    if (audioRef.current) audioRef.current.currentTime = next;
+                  }}
+                  aria-label="播放进度"
+                  className="h-1.5 w-full cursor-pointer accent-sky-500"
+                />
+              </div>
+              <div className="flex justify-between font-mono text-[10px] tabular-nums text-[var(--fg-muted)]">
                 <span>{formatTime(currentTime)}</span>
-                <span>{duration ? formatTime(duration) : currentTrack.duration || "--:--"}</span>
+                <span>
+                  {duration ? formatTime(duration) : currentTrack.duration || "--:--"}
+                </span>
               </div>
             </div>
           )}
 
-          {/* Controls */}
-          <div className="mt-3.5 flex items-center justify-between">
+          {/* Controls & Precision Volume */}
+          <div className="mt-3.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={prevTrack}
                 aria-label="上一首"
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--fg-secondary)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/50 bg-white/40 text-[var(--fg-secondary)] transition hover:border-sky-400/60 hover:bg-white/75 hover:text-sky-700 active:scale-95 dark:border-sky-200/12 dark:bg-slate-900/45 dark:hover:text-cyan-200"
               >
-                <SkipBack className="h-4 w-4" />
+                <SkipBack className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                onClick={() => setPlaying((p) => !p)}
+                onClick={handleQuickTogglePlay}
                 aria-label={playing ? "暂停" : "播放"}
-                className="ice-btn-primary flex h-9 w-9 items-center justify-center rounded-full"
+                className="ice-btn-primary flex h-9 w-9 items-center justify-center rounded-full shadow-[0_8px_20px_-6px_rgba(14,165,233,0.65)] transition active:scale-95"
               >
                 {playing ? (
-                  <Pause className="h-4 w-4" />
+                  <Pause className="h-4 w-4 fill-current" />
                 ) : (
-                  <Play className="ml-0.5 h-4 w-4" />
+                  <Play className="ml-0.5 h-4 w-4 fill-current" />
                 )}
               </button>
               <button
                 type="button"
                 onClick={nextTrack}
                 aria-label="下一首"
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--fg-secondary)] hover:bg-sky-500/15 hover:text-[var(--fg-primary)]"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/50 bg-white/40 text-[var(--fg-secondary)] transition hover:border-sky-400/60 hover:bg-white/75 hover:text-sky-700 active:scale-95 dark:border-sky-200/12 dark:bg-slate-900/45 dark:hover:text-cyan-200"
               >
-                <SkipForward className="h-4 w-4" />
+                <SkipForward className="h-3.5 w-3.5" />
               </button>
             </div>
 
@@ -819,23 +1063,24 @@ export function BgmPlayer() {
                 e.preventDefault();
                 const delta = e.deltaY < 0 ? 0.01 : -0.01;
                 const base = muted ? 0 : volume;
-                const next = Math.round(Math.max(0, Math.min(1, base + delta)) * 100) / 100;
+                const next =
+                  Math.round(Math.max(0, Math.min(1, base + delta)) * 100) / 100;
                 setMuted(next === 0);
                 setVolume(next);
               }}
               title="滑动或滚轮精确调节音量（1% 步进）"
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-1.5 rounded-xl border border-white/45 bg-white/35 px-2 py-1 dark:border-sky-200/12 dark:bg-slate-900/40"
             >
               <button
                 type="button"
                 onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? "取消静音" : "静音"}
-                className="text-[var(--fg-secondary)] hover:text-sky-500"
+                className="text-[var(--fg-secondary)] transition hover:text-sky-600 dark:hover:text-cyan-300"
               >
                 {muted || volume === 0 ? (
-                  <VolumeX className="h-4 w-4" />
+                  <VolumeX className="h-3.5 w-3.5" />
                 ) : (
-                  <Volume2 className="h-4 w-4" />
+                  <Volume2 className="h-3.5 w-3.5" />
                 )}
               </button>
               <input
@@ -850,17 +1095,17 @@ export function BgmPlayer() {
                   setVolume(pct / 100);
                 }}
                 aria-label="音量"
-                className="h-1.5 w-20 cursor-pointer accent-sky-500"
+                className="h-1 w-16 cursor-pointer accent-sky-500"
               />
-              <span className="w-8 text-right font-mono text-[10px] font-bold tabular-nums text-[var(--fg-muted)]">
+              <span className="w-7 text-right font-mono text-[10px] font-bold tabular-nums text-[var(--fg-muted)]">
                 {muted ? 0 : Math.round(volume * 100)}%
               </span>
             </div>
           </div>
 
-          {/* Expandable Playlist Drawer */}
+          {/* Expandable Playlist Drawer (Clean Numbered Tracklist) */}
           {showList && (
-            <div className="mt-3 max-h-40 space-y-1 overflow-y-auto border-t border-sky-300/25 pt-2.5">
+            <div className="mt-3 max-h-40 space-y-1 overflow-y-auto border-t border-sky-900/10 pt-2.5 dark:border-sky-200/14">
               {tracks.map((t, idx) => {
                 const active = idx === trackIndex;
                 return (
@@ -868,19 +1113,22 @@ export function BgmPlayer() {
                     key={t.id}
                     type="button"
                     onClick={() => {
+                      ensureAudioGraph();
                       setTrackIndex(idx);
                       setCurrentTime(0);
                       setPlaying(true);
                     }}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
                       active
-                        ? "bg-sky-500/20 font-semibold text-sky-700 dark:text-sky-200"
-                        : "text-[var(--fg-secondary)] hover:bg-sky-500/10"
+                        ? "bg-sky-500/18 font-bold text-sky-800 dark:bg-cyan-400/18 dark:text-cyan-200"
+                        : "text-[var(--fg-secondary)] hover:bg-white/55 dark:hover:bg-slate-900/55"
                     }`}
                   >
-                    <span className="truncate">
-                      {t.audioUrl ? "🎵 " : "❄ "}
-                      {t.title}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono text-[10px] opacity-60">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="truncate">{t.title}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[10px] opacity-70">
                       {t.duration || "Synth"}
