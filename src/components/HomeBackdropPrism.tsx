@@ -22,7 +22,11 @@ import { CrystalImage } from "./CrystalImage";
  * - Single click on the live mini viewfinder fires an origin-anchored
  *   Crystal Prism Iris-Ripple transition across the entire screen
  */
-export function HomeBackdropPrism() {
+export function HomeBackdropPrism({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
   const {
     backgrounds,
     displayIndex,
@@ -109,7 +113,101 @@ export function HomeBackdropPrism() {
 
   return (
     <>
-      <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-3 sm:p-3.5">
+      {compact ? (
+        <div className="flex items-center gap-3">
+          {/* Mini Live Crystal Viewfinder Button */}
+          <button
+            type="button"
+            onClick={handlePrismCycle}
+            onMouseEnter={() => {
+              if (nextScene?.url) preloadScene(nextScene.url);
+            }}
+            aria-label={`点击切换下一张背景（当前：${displayScene.title}）`}
+            title={`点击切换背景 · 下一张：${nextScene.title}`}
+            className="group relative flex h-12 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-white/75 bg-sky-100/40 shadow-sm transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/85 hover:shadow-[0_6px_18px_-6px_rgba(56,189,248,0.6)] active:scale-[0.96] dark:border-sky-300/30 dark:bg-slate-900/50"
+          >
+            <img
+              src={shownThumbUrl}
+              alt={displayScene.title}
+              decoding="async"
+              fetchPriority="high"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
+            />
+            {pendingThumbUrl && pendingThumbUrl !== shownThumbUrl && (
+              <img
+                src={pendingThumbUrl}
+                alt=""
+                decoding="async"
+                onLoad={() => {
+                  setShownThumbUrl(pendingThumbUrl);
+                  setPendingThumbUrl(null);
+                }}
+                onError={() => setPendingThumbUrl(null)}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0"
+              />
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-900/10 to-sky-900/10"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1 top-1 h-2 w-2 rounded-tl-[3px] border-l-[1.5px] border-t-[1.5px] border-white/85"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1 right-1 h-2 w-2 rounded-br-[3px] border-b-[1.5px] border-r-[1.5px] border-white/85"
+            />
+            {shutterTick > 0 && (
+              <span
+                key={shutterTick}
+                aria-hidden="true"
+                className="prism-shutter-sweep pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+              />
+            )}
+            <span
+              className="pointer-events-none absolute flex h-6 w-6 items-center justify-center rounded-full border border-white/75 bg-white/25 text-white backdrop-blur-sm transition duration-500 group-hover:scale-110"
+              style={{ transform: `rotate(${spinDeg}deg)` }}
+            >
+              {isWaitingNetwork ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Sparkles className={`h-3 w-3 ${isSwitching ? "animate-spin" : ""}`} />
+              )}
+            </span>
+          </button>
+
+          {/* Compact Meta + Scene Deck Button */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-[var(--fg-primary)]">
+                棱镜换景
+              </span>
+              <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-sky-700 dark:text-sky-200">
+                {displayIdx}/{displayTotal}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="max-w-[92px] truncate text-[11px] font-medium text-[var(--fg-muted)]">
+                {isWaitingNetwork ? "折射载入中..." : displayScene.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDeckOpen(true)}
+                onMouseEnter={() => {
+                  backgrounds.forEach((bg) => preloadScene(bg.url));
+                }}
+                title={`当前切景风格：${TRANSITION_STYLE_META[transitionMode].label}（点击打开画布选择背景与特效）`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/45 bg-white/65 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition duration-300 hover:border-sky-400 hover:bg-sky-500/15 active:scale-95 dark:bg-slate-900/55 dark:text-sky-200"
+              >
+                <LayoutGrid className="h-2.5 w-2.5" />
+                <span>画布</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="ice-glass relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-3 sm:p-3.5">
         {/* Matching Pastel Cyan-to-Sakura Top Hairline */}
         <div
           aria-hidden="true"
@@ -264,6 +362,7 @@ export function HomeBackdropPrism() {
           </button>
         </div>
       </div>
+      )}
 
       {/* Frosted Crystal Scene Deck Modal (Portaled to body so HolographicCard never clips it) */}
       {mounted &&

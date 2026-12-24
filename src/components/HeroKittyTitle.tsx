@@ -27,7 +27,12 @@ const REEL_SLIDES = [
 
 const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·*";
 
-export function HeroKittyTitle() {
+export function HeroKittyTitle({
+  variant = "default",
+}: {
+  variant?: "default" | "theater";
+}) {
+  const isTheater = variant === "theater";
   const [reelIndex, setReelIndex] = useState(0);
   const [cipherText, setCipherText] = useState(REEL_SLIDES[0].cipher);
   const wordmarkRef = useRef<HTMLSpanElement | null>(null);
@@ -124,7 +129,7 @@ export function HeroKittyTitle() {
   const activeSlide = REEL_SLIDES[reelIndex];
 
   return (
-    <div className="relative mt-5 select-none">
+    <div className={`relative select-none ${isTheater ? "mt-2" : "mt-5"}`}>
       {/* Hidden SVG Optical Water-Refraction Shader Definition */}
       <svg
         aria-hidden="true"
@@ -159,31 +164,33 @@ export function HeroKittyTitle() {
       </svg>
 
       {/* Oversized Hollow Wireframe Background Ghost Typography (Anime Movie Poster Layer) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-10 -top-6 -z-10 overflow-hidden opacity-[0.14] dark:opacity-[0.11]"
-      >
-        <div className="hero-ghost-marquee flex whitespace-nowrap font-black uppercase tracking-[0.18em]">
-          <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
-            MAKI CAT // SNOWFIELD ARCHIVE // 2026
-          </span>
-          <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
-            MAKI CAT // SNOWFIELD ARCHIVE // 2026
-          </span>
+      {!isTheater && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-x-10 -top-6 -z-10 overflow-hidden opacity-[0.14] dark:opacity-[0.11]"
+        >
+          <div className="hero-ghost-marquee flex whitespace-nowrap font-black uppercase tracking-[0.18em]">
+            <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
+              MAKI CAT // SNOWFIELD ARCHIVE // 2026
+            </span>
+            <span className="hero-ghost-wireframe mr-12 text-[68px] leading-none sm:text-[96px]">
+              MAKI CAT // SNOWFIELD ARCHIVE // 2026
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Editorial Anime OP Top Micro-Metadata Hairline Bar */}
-      <div className="mb-4 flex items-center gap-3">
+      <div className={`${isTheater ? "mb-2.5 max-w-md" : "mb-4"} flex items-center gap-3`}>
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/90 dark:text-sky-300/90">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
           <span>SCENE.{activeSlide.code}</span>
         </span>
         <span
           aria-hidden="true"
-          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/45 via-slate-400/20 to-transparent dark:from-sky-300/35"
+          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/55 via-slate-400/25 to-transparent dark:from-sky-300/45"
         />
-        <span className="hidden font-mono text-[10px] font-medium tracking-[0.16em] text-[var(--fg-muted)] sm:inline">
+        <span className="hidden font-mono text-[10px] font-medium tracking-[0.16em] text-slate-600/85 sm:inline dark:text-sky-200/75">
           {cipherText}
         </span>
       </div>
@@ -204,11 +211,15 @@ export function HeroKittyTitle() {
           </span>
 
           {/* Row 2: Sculptural Editorial "Maki Cat" + 3D Spatial Cylinder Reel */}
-          <span className="mt-3 flex max-w-[680px] flex-wrap items-center gap-x-3 gap-y-2">
+          <span className={`mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-2.5 ${isTheater ? "max-w-[780px]" : "max-w-[680px]"}`}>
             {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
               ref={wordmarkRef}
-              className="font-sans text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white"
+              className={`font-sans tracking-tight text-slate-900 dark:text-white ${
+                isTheater
+                  ? "text-5xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-6xl lg:text-[68px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
+                  : "text-4xl font-bold sm:text-5xl"
+              }`}
             >
               Maki{" "}
               <span className="text-sky-600 dark:text-sky-300">Cat</span>
@@ -216,7 +227,11 @@ export function HeroKittyTitle() {
 
             {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
             <span
-              className="relative inline-flex h-11 min-w-[164px] items-center overflow-hidden rounded-xl border border-slate-900/12 bg-white/55 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md sm:h-12 sm:min-w-[216px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
+              className={`relative inline-flex items-center overflow-hidden rounded-2xl border backdrop-blur-md ${
+                isTheater
+                  ? "h-12 min-w-[180px] border-white/75 bg-white/62 px-4 shadow-[0_12px_32px_-12px_rgba(14,116,198,0.28),inset_0_1px_0_rgba(255,255,255,0.9)] sm:h-14 sm:min-w-[244px] sm:px-5 dark:border-sky-200/25 dark:bg-slate-900/62 dark:shadow-[0_12px_32px_-12px_rgba(2,8,23,0.6),inset_0_1px_0_rgba(186,230,253,0.2)]"
+                  : "h-11 min-w-[164px] rounded-xl border-slate-900/12 bg-white/55 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:h-12 sm:min-w-[216px] sm:px-4 dark:border-sky-200/20 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_rgba(186,230,253,0.18)]"
+              }`}
               style={{ perspective: "760px" }}
             >
               {REEL_SLIDES.map((slide, idx) => {
@@ -279,17 +294,19 @@ export function HeroKittyTitle() {
         </h1>
 
         {/* Right Architectural Vertical Japanese Poetry Strip (Kyoto-Animation Poster Soul) */}
-        <div
-          aria-hidden="true"
-          className="hidden shrink-0 items-center gap-2 border-l border-slate-900/12 pl-3 pt-0.5 sm:flex dark:border-sky-200/20"
-        >
-          <span
-            style={{ writingMode: "vertical-rl" }}
-            className="text-[11px] font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
+        {!isTheater && (
+          <div
+            aria-hidden="true"
+            className="hidden shrink-0 items-center gap-2 border-l border-slate-900/12 pl-3 pt-0.5 sm:flex dark:border-sky-200/20"
           >
-            雪の降る、青い時間。
-          </span>
-        </div>
+            <span
+              style={{ writingMode: "vertical-rl" }}
+              className="text-[11px] font-medium tracking-[0.28em] text-slate-600/80 dark:text-sky-200/70"
+            >
+              雪の降る、青い時間。
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

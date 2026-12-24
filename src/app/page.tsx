@@ -1,12 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Snowflake,
-  Sparkles,
-  Tag,
-  Tv,
-} from "lucide-react";
+import { ArrowRight, Sparkles, Tag, Tv } from "lucide-react";
 import {
   getAllAcgItemsAsync,
   getAllBgmTracksAsync,
@@ -18,15 +11,12 @@ import { getSiteSettingsAsync } from "@/lib/site-settings";
 import { siteConfig } from "@/lib/site-config";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { PostCard } from "@/components/PostCard";
-import { ProfileFlipCard } from "@/components/ProfileFlipCard";
+import { HomeTheaterHero } from "@/components/HomeTheaterHero";
 import { BookmarkDrawerButton } from "@/components/BookmarkProvider";
 import { HolographicCard } from "@/components/HolographicCard";
 import { FortuneCard } from "@/components/FortuneCard";
 import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { PolaroidStrip, type PolaroidPhoto } from "@/components/PolaroidStrip";
-import { HomeClockCard } from "@/components/HomeClockCard";
-import { HomeBackdropPrism } from "@/components/HomeBackdropPrism";
-import { HeroKittyTitle } from "@/components/HeroKittyTitle";
 import { HomeMediaBento } from "@/components/HomeMediaBento";
 import { HomeCinemaRail } from "@/components/HomeCinemaRail";
 import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
@@ -111,79 +101,19 @@ export default async function HomePage() {
       <HomeCinemaRail />
 
       <div className="space-y-16 sm:space-y-20">
-        {/* Anime Ice-Crystal Hero with Tier-1 Optical Quartz Plate */}
-      <section
-        id="scene-hero"
-        className="grid scroll-mt-28 grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
-      >
-        {/* Left Hero Column: 3D Flippable Acrylic Profile Pass + Clock & Prism */}
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <ProfileFlipCard
-            authorName={settings.authorName}
-            authorHandle={settings.authorHandle}
-            authorRole={settings.authorRole}
-            authorLocation={settings.authorLocation}
-            authorBio={settings.authorBio}
-            bilibiliUrl={siteConfig.author.bilibili}
-            stats={stats}
-            gameUids={settings.gameUids}
-          />
-
-          {/* Standalone Cute Live Clock Card + Creative Crystal Prism Backdrop Switcher side-by-side */}
-          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_148px]">
-            <HolographicCard maxTilt={4} className="h-full rounded-3xl">
-              <HomeClockCard />
-            </HolographicCard>
-            <HolographicCard maxTilt={6} className="h-full rounded-3xl">
-              <HomeBackdropPrism />
-            </HolographicCard>
-          </div>
-        </div>
-
-        {/* Right Hero Column: Anime Ice-Crystal Welcome Card */}
-        <HolographicCard maxTilt={3.2} className="h-full rounded-3xl lg:col-span-7">
-          <div className="ice-glass-editorial relative flex h-full flex-col justify-center overflow-hidden rounded-3xl p-6 sm:p-9">
-            <div className="ice-pill inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-200">
-              <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500" />
-              <span>{settings.authorMood}</span>
-            </div>
-
-            <HeroKittyTitle />
-
-            <p className="mt-4 max-w-[680px] text-pretty text-sm leading-relaxed text-[var(--fg-secondary)] sm:text-base">
-              {settings.tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
-            </p>
-
-            {/* Clear Primary CTA + Calm Secondary Links (A4 + B9 active press feedback) */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                href="/posts"
-                className="ice-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]"
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>探索文章馆</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-
-              <Link
-                href="/moments"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-900/12 bg-white/50 px-4 py-2.5 text-sm font-medium text-[var(--fg-primary)] transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/70 hover:bg-white/80 active:scale-[0.98] dark:border-sky-200/20 dark:bg-slate-900/40 dark:hover:bg-slate-900/70"
-              >
-                <Sparkles className="h-4 w-4 text-sky-500" />
-                <span>生活碎碎念</span>
-              </Link>
-
-              <Link
-                href="/acg"
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-700 transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-sky-500/12 active:scale-[0.98] dark:text-sky-200"
-              >
-                <Tv className="h-4 w-4" />
-                <span>二次元角落</span>
-              </Link>
-            </div>
-          </div>
-        </HolographicCard>
-      </section>
+        {/* Fullscreen Anime Official-Site Theater Hero + Floating Glass Control Dock */}
+        <HomeTheaterHero
+          authorName={settings.authorName}
+          authorHandle={settings.authorHandle}
+          authorRole={settings.authorRole}
+          authorLocation={settings.authorLocation}
+          authorBio={settings.authorBio}
+          authorMood={settings.authorMood}
+          tagline={settings.tagline}
+          bilibiliUrl={siteConfig.author.bilibili}
+          stats={stats}
+          gameUids={settings.gameUids}
+        />
 
       {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}
       <SnowPawTrailZone />
