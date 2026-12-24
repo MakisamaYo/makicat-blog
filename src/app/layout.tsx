@@ -21,6 +21,7 @@ import { ImageZoomProvider } from "@/components/ImageZoomProvider";
 import { PageTransition } from "@/components/PageTransition";
 import { ClickSparkleLayer } from "@/components/ClickSparkleLayer";
 import { MakiMascot } from "@/components/MakiMascot";
+import { VisitorTracker } from "@/components/VisitorTracker";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -95,6 +96,7 @@ export default async function RootLayout({
             <BookmarkProvider>
               <ImageZoomProvider>
                 <EntranceSplash />
+                <VisitorTracker />
                 <AmbientBackdrop />
                 <SnowfallCanvas />
                 <ClickSparkleLayer />

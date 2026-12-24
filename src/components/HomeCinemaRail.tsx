@@ -8,6 +8,7 @@ const SCENES = [
   { id: "scene-polaroid", code: "03", label: "拍立得" },
   { id: "scene-exhibition", code: "04", label: "声画" },
   { id: "scene-journal", code: "05", label: "文章" },
+  { id: "scene-visitors", code: "06", label: "访客" },
 ] as const;
 
 export function HomeCinemaRail() {

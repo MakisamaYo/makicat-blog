@@ -8,6 +8,7 @@ import {
   getAllPostsAsync,
 } from "@/lib/content";
 import { getSiteSettingsAsync } from "@/lib/site-settings";
+import { readVisitorSummaryAsync } from "@/lib/visitors";
 import { siteConfig } from "@/lib/site-config";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { PostCard } from "@/components/PostCard";
@@ -23,19 +24,28 @@ import { CinemaSceneDivider } from "@/components/CinemaSceneDivider";
 import { SnowPawTrailZone } from "@/components/SnowPawTrailZone";
 import { CinemaReveal } from "@/components/CinemaReveal";
 import { ScrollTaglineReveal } from "@/components/ScrollTaglineReveal";
+import { HomeVisitorLog } from "@/components/HomeVisitorLog";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [posts, allMoments, allAcg, allBgm, allGallery, settings] =
-    await Promise.all([
-      getAllPostsAsync(),
-      getAllMomentsAsync(),
-      getAllAcgItemsAsync(),
-      getAllBgmTracksAsync(),
-      getAllGalleryPhotosAsync(),
-      getSiteSettingsAsync(),
-    ]);
+  const [
+    posts,
+    allMoments,
+    allAcg,
+    allBgm,
+    allGallery,
+    settings,
+    initialVisitorSummary,
+  ] = await Promise.all([
+    getAllPostsAsync(),
+    getAllMomentsAsync(),
+    getAllAcgItemsAsync(),
+    getAllBgmTracksAsync(),
+    getAllGalleryPhotosAsync(),
+    getSiteSettingsAsync(),
+    readVisitorSummaryAsync(),
+  ]);
 
   const moments = allMoments.slice(0, 3);
   const acg = allAcg.slice(0, 3);
@@ -233,7 +243,7 @@ export default async function HomePage() {
           />
           <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Latest Articles + Calm Footprint Heatmap */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="flex flex-col justify-between gap-6 lg:col-span-8">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {otherPosts.map((post) => (
               <PostCard key={post.slug} post={post} />
@@ -246,8 +256,8 @@ export default async function HomePage() {
           />
         </div>
 
-        {/* Right Sidebar: Tier-3 Quiet Mist Monograph Modules (zero nested box clutter) */}
-        <aside className="space-y-5 lg:col-span-4">
+        {/* Right Sidebar: Tier-3 Quiet Mist Monograph Modules (balanced flush bottom edge) */}
+        <aside className="flex flex-col gap-5 lg:col-span-4">
           <FortuneCard />
 
           {/* Moments Preview — Hairline Divided Editorial Feed */}
@@ -339,30 +349,65 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Quiet Typographic Tag Index */}
-          <div className="ice-glass-whisper rounded-3xl p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
-              <Tag className="h-3.5 w-3.5 text-sky-500" />
-              <span>主题索引 · INDEX</span>
-            </h3>
-            <div className="flex flex-wrap gap-x-3 gap-y-2">
-              {tags.map((t) => (
-                <Link
-                  key={t.name}
-                  href={`/posts?tag=${encodeURIComponent(t.name)}`}
-                  className="inline-flex items-baseline gap-1 text-xs font-medium text-[var(--fg-secondary)] transition hover:text-sky-600 dark:hover:text-sky-300"
-                >
-                  <span>#{t.name}</span>
-                  <span className="font-mono text-[10px] text-[var(--fg-muted)] opacity-75">
-                    {t.count}
-                  </span>
-                </Link>
-              ))}
+          {/* Quiet Typographic Tag Index (stretches cleanly to align flush with Footprint bottom) */}
+          <div className="ice-glass-whisper flex flex-col justify-between rounded-3xl p-5 lg:flex-1">
+            <div>
+              <h3 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-[var(--fg-primary)]">
+                <Tag className="h-3.5 w-3.5 text-sky-500" />
+                <span>主题索引 · INDEX</span>
+              </h3>
+              <div className="flex flex-wrap gap-x-3 gap-y-2">
+                {tags.map((t) => (
+                  <Link
+                    key={t.name}
+                    href={`/posts?tag=${encodeURIComponent(t.name)}`}
+                    className="inline-flex items-baseline gap-1 text-xs font-medium text-[var(--fg-secondary)] transition hover:text-sky-600 dark:hover:text-sky-300"
+                  >
+                    <span>#{t.name}</span>
+                    <span className="font-mono text-[10px] text-[var(--fg-muted)] opacity-75">
+                      {t.count}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-sky-900/8 pt-3 text-[11px] text-[var(--fg-muted)] dark:border-sky-200/10">
+              <span>共收录 {tags.length} 个热门标签</span>
+              <Link
+                href="/archive"
+                className="font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300"
+              >
+                全部归档 →
+              </Link>
             </div>
           </div>
         </aside>
       </section>
         </div>
+      </CinemaReveal>
+
+      {/* Site Visitor Telemetry & Live Arrival Log (Homepage Closing Chapter) */}
+      <CinemaReveal>
+        <section id="scene-visitors" className="scroll-mt-28 space-y-5">
+          <CinemaSceneDivider
+            cut="CUT 06"
+            title="VISITOR TELEMETRY"
+            meta="LIVE LOG · SNOWFIELD GATE"
+            heading="雪境访客记录"
+            subtitle="每一串踏雪而来的足迹"
+            action={
+              <Link
+                href="/friends"
+                className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
+              >
+                <span>留言贴纸墙</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            }
+          />
+          <HomeVisitorLog initialSummary={initialVisitorSummary} />
+        </section>
       </CinemaReveal>
       </div>
     </>

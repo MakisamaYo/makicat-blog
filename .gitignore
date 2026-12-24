@@ -8,6 +8,7 @@ out/
 GEMINI.md
 content/.likes.json
 content/.views.json
+content/.visitors.json
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
