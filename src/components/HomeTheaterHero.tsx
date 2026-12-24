@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
@@ -18,7 +18,8 @@ import {
   Tv,
   X,
 } from "lucide-react";
-import type { GameUidEntry } from "@/lib/site-settings";
+import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
+import { useBackground } from "./BackgroundProvider";
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
 import { HomeBackdropPrism } from "./HomeBackdropPrism";
@@ -43,6 +44,60 @@ interface HomeTheaterHeroProps {
 }
 
 const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+interface SceneAtmosphere {
+  epCode: string;
+  epTag: string;
+  jpPoem: string;
+  coord: string;
+}
+
+const FALLBACK_POEMS = [
+  "硝子越しの、白銀の静寂。",
+  "星屑の夜、湖面に揺れる光。",
+  "初雪の午後、窓辺に灯る光。",
+  "雪の降る、青い時間。",
+];
+
+const SCENE_ATMOSPHERE_MAP: Record<string, Omit<SceneAtmosphere, "epCode">> = {
+  "bg-crystal-sanctuary": {
+    epTag: "CRYSTAL CONSERVATORY",
+    jpPoem: "硝子越しの、白銀の静寂。",
+    coord: "35°41'N · CRYSTAL SANCTUARY",
+  },
+  "bg-aurora-lake": {
+    epTag: "AURORA TWILIGHT LAKE",
+    jpPoem: "星屑の夜、湖面に揺れる光。",
+    coord: "68°26'N · AURORA LAKE",
+  },
+  "bg-winter-tea": {
+    epTag: "FIRST SNOWFALL WINDOW",
+    jpPoem: "初雪の午後、窓辺に灯る光。",
+    coord: "43°03'N · SNOWFALL WINDOW",
+  },
+  "bg-ice-water": {
+    epTag: "BLUE HOUR // WATERLIGHT",
+    jpPoem: "雪の降る、青い時間。",
+    coord: "35°41'N · BLUE HOUR",
+  },
+};
+
+function resolveSceneAtmosphere(
+  scene: BackgroundScene,
+  index: number
+): SceneAtmosphere {
+  const epCode = `EP.${String(index + 1).padStart(2, "0")}`;
+  const preset = SCENE_ATMOSPHERE_MAP[scene.id];
+  if (preset) {
+    return { epCode, ...preset };
+  }
+  return {
+    epCode,
+    epTag: (scene.subtitle || "SNOWFIELD ARCHIVE").toUpperCase(),
+    jpPoem: FALLBACK_POEMS[index % FALLBACK_POEMS.length],
+    coord: `35°41'N · ${scene.title || "SNOWFIELD"}`,
+  };
+}
 
 function pad2(n: number) {
   return n < 10 ? `0${n}` : `${n}`;
@@ -77,13 +132,127 @@ export function HomeTheaterHero({
   stats,
   gameUids,
 }: HomeTheaterHeroProps) {
+  const { displayIndex, displayScene } = useBackground();
+  const sceneMeta = resolveSceneAtmosphere(displayScene, displayIndex);
+
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
   const [uidModalOpen, setUidModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const topMetaRef = useRef<HTMLDivElement | null>(null);
+  const poetryRef = useRef<HTMLDivElement | null>(null);
+  const leftWingRef = useRef<HTMLDivElement | null>(null);
+  const rightWingRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+    if (prefersReduced || !isFinePointer) return;
+
+    let targetX = 0;
+    let targetY = 0;
+    let currX = 0;
+    let currY = 0;
+    let currScroll = window.scrollY;
+    let targetScroll = window.scrollY;
+    let rafId = 0;
+
+    const applyTransforms = (cx: number, cy: number, sy: number) => {
+      const topMeta = topMetaRef.current;
+      const poetry = poetryRef.current;
+      const leftWing = leftWingRef.current;
+      const rightWing = rightWingRef.current;
+
+      if (topMeta) {
+        topMeta.style.transform = `translate3d(${(cx * 3.5).toFixed(2)}px, ${(cy * 2.2).toFixed(2)}px, 0)`;
+      }
+      if (poetry) {
+        const scrollLift = -Math.min(sy, 420) * 0.16;
+        const opacity = Math.max(0.15, 1 - sy / 560);
+        poetry.style.transform = `translate3d(${(cx * -7.5).toFixed(2)}px, ${(cy * -5 + scrollLift).toFixed(2)}px, 0)`;
+        poetry.style.opacity = opacity.toFixed(3);
+      }
+      if (leftWing) {
+        leftWing.style.transform = `translate3d(${(cx * 5.0).toFixed(2)}px, ${(cy * 3.0).toFixed(2)}px, 0)`;
+      }
+      if (rightWing) {
+        rightWing.style.transform = `translate3d(${(cx * 7.2).toFixed(2)}px, ${(cy * 4.2).toFixed(2)}px, 0)`;
+      }
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (document.hidden || window.scrollY > window.innerHeight * 1.15) return;
+
+      currX += (targetX - currX) * 0.085;
+      currY += (targetY - currY) * 0.085;
+      currScroll += (targetScroll - currScroll) * 0.14;
+
+      applyTransforms(currX, currY, currScroll);
+
+      const moving =
+        Math.abs(targetX - currX) > 0.0006 ||
+        Math.abs(targetY - currY) > 0.0006 ||
+        Math.abs(targetScroll - currScroll) > 0.4;
+
+      if (moving) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      targetX = Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2));
+      targetY = Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2));
+      schedule();
+    };
+
+    const onPointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      schedule();
+    };
+
+    const onScroll = () => {
+      targetScroll = window.scrollY;
+      schedule();
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("blur", onPointerLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    applyTransforms(0, 0, currScroll);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("blur", onPointerLeave);
+      window.removeEventListener("scroll", onScroll);
+      [topMetaRef.current, poetryRef.current, leftWingRef.current, rightWingRef.current].forEach(
+        (el) => {
+          if (el) el.style.transform = "";
+        }
+      );
+      if (poetryRef.current) poetryRef.current.style.opacity = "";
+    };
   }, []);
 
   useEffect(() => {
@@ -139,34 +308,52 @@ export function HomeTheaterHero({
         id="scene-hero"
         className="relative flex min-h-[clamp(440px,calc(100svh-15rem),780px)] scroll-mt-28 flex-col justify-between pb-2 [@media(min-height:980px)]:min-h-[clamp(520px,calc(100svh-10.5rem),780px)]"
       >
-        {/* 1) Top Row: Crisp Ice-Frosted Mood Pill + Vertical Anime Poster Poetry (Strictly flush with Navbar) */}
+        {/* 1) Top Row: Crisp Ice-Frosted Mood Pill + Scene-Linked Vertical Anime Poster Poetry */}
         <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            ref={topMetaRef}
+            className="flex flex-wrap items-center gap-2.5 will-change-transform"
+          >
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/65 bg-white/62 px-3.5 py-1.5 text-xs font-semibold text-slate-900 shadow-sm backdrop-blur-md dark:border-sky-200/22 dark:bg-slate-900/58 dark:text-sky-100">
               <Snowflake className="h-3.5 w-3.5 animate-spin-slow text-sky-500 dark:text-cyan-300" />
               <span>{authorMood}</span>
             </div>
-            <span className="hidden font-mono text-[10px] font-bold tracking-[0.22em] text-slate-800/80 drop-shadow-[0_1px_10px_rgba(255,255,255,0.92)] sm:inline dark:text-sky-200/85 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.92)]">
-              EP.01 // SNOWFIELD ARCHIVE
+            <span
+              key={displayScene.id}
+              data-testid="hero-ep-caption"
+              className="hero-scene-caption-in hidden font-mono text-[10px] font-bold tracking-[0.22em] text-slate-800/80 drop-shadow-[0_1px_10px_rgba(255,255,255,0.92)] sm:inline dark:text-sky-200/85 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.92)]"
+            >
+              {sceneMeta.epCode} // {sceneMeta.epTag}
             </span>
           </div>
 
           <div
+            ref={poetryRef}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 hidden shrink-0 flex-col items-end gap-3 sm:flex"
+            data-testid="hero-poetry-plane"
+            className="pointer-events-none absolute right-0 top-0 hidden shrink-0 flex-col items-end gap-3 will-change-transform sm:flex"
           >
-            <div className="flex items-start gap-2.5">
+            <div
+              key={displayScene.id}
+              className="hero-scene-caption-in flex flex-col items-end gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <span
+                  data-testid="hero-jp-poem"
+                  style={{ writingMode: "vertical-rl" }}
+                  className="text-[12px] font-semibold tracking-[0.34em] text-slate-800/85 drop-shadow-[0_2px_12px_rgba(255,255,255,0.95)] dark:text-sky-100/85 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.92)]"
+                >
+                  {sceneMeta.jpPoem}
+                </span>
+                <span className="mt-1 h-24 w-[1px] bg-gradient-to-b from-sky-400/85 via-cyan-300/65 to-transparent" />
+              </div>
               <span
-                style={{ writingMode: "vertical-rl" }}
-                className="text-[12px] font-semibold tracking-[0.34em] text-slate-800/85 drop-shadow-[0_2px_12px_rgba(255,255,255,0.95)] dark:text-sky-100/85 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.92)]"
+                data-testid="hero-scene-coord"
+                className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-700/75 drop-shadow-[0_1px_6px_rgba(255,255,255,0.9)] dark:text-sky-200/75 dark:drop-shadow-[0_1px_6px_rgba(2,8,23,0.92)]"
               >
-                雪の降る、青い時間。
+                {sceneMeta.coord}
               </span>
-              <span className="mt-1 h-24 w-[1px] bg-gradient-to-b from-sky-400/85 via-cyan-300/65 to-transparent" />
             </div>
-            <span className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-700/75 drop-shadow-[0_1px_6px_rgba(255,255,255,0.9)] dark:text-sky-200/75 dark:drop-shadow-[0_1px_6px_rgba(2,8,23,0.92)]">
-              35°41&apos;N · BLUE HOUR
-            </span>
           </div>
         </div>
 
@@ -176,7 +363,11 @@ export function HomeTheaterHero({
         {/* 3) Unified Lower-Stage Borderless 2-Zone Editorial Composition (100% flush with Navbar) */}
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Zone (7 cols): Borderless Title + Tagline + Primary CTAs + Inline Scroll Cue */}
-          <div className="relative lg:col-span-7">
+          <div
+            ref={leftWingRef}
+            data-testid="hero-left-plane"
+            className="relative will-change-transform lg:col-span-7"
+          >
             {/* Whisper-soft borderless readability veil (zero box, zero border) */}
             <div
               aria-hidden="true"
@@ -228,7 +419,11 @@ export function HomeTheaterHero({
           </div>
 
           {/* Right Zone (5 cols): Borderless Japanese Official-Site Editorial Profile Dossier */}
-          <div className="relative lg:col-span-5">
+          <div
+            ref={rightWingRef}
+            data-testid="hero-right-plane"
+            className="relative will-change-transform lg:col-span-5"
+          >
             {/* Whisper-soft borderless optical readability veil (zero rectangular box or edge) */}
             <div
               aria-hidden="true"
@@ -334,7 +529,7 @@ export function HomeTheaterHero({
                 <div className="bg-gradient-to-r from-slate-900 via-sky-900 to-indigo-900 bg-clip-text font-mono text-xl font-extrabold leading-none tracking-wider text-transparent drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:from-sky-200 dark:via-cyan-200 dark:to-pink-200 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
                   {clock ? clock.timeStr : "--:--:--"}
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-[10px] font-semibold text-slate-800/90 drop-shadow-[0_1px_8px_rgba(255,255,255,0.85)] dark:text-sky-100/82">
+                <div className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-slate-900/95 drop-shadow-[0_1px_10px_rgba(255,255,255,0.95)] dark:text-sky-100/88 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.9)]">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     <Clock3 className="h-2.5 w-2.5 text-sky-500 dark:text-cyan-300" />
                     <span>{clock ? clock.dateStr : "同步中"}</span>
