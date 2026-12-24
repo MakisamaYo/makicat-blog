@@ -652,7 +652,7 @@ export function Navbar() {
                         className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-white/50 px-3 py-2 text-[11px] font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-500/12 dark:bg-slate-900/45 dark:text-sky-200"
                       >
                         <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-                        <span>重播番剧过场开场动画</span>
+                        <span>重播 3D 冰晶开场动画</span>
                       </button>
                     </div>
                   </div>
@@ -877,7 +877,7 @@ export function Navbar() {
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/45 bg-white/75 py-2.5 text-sm font-semibold text-sky-700 transition active:scale-[0.98] dark:bg-slate-900/75 dark:text-sky-200"
               >
                 <Sparkles className="h-4 w-4 text-cyan-500" />
-                <span>重播番剧过场开场动画</span>
+                <span>重播 3D 冰晶开场动画</span>
               </button>
             </div>
           </div>,
