@@ -1358,10 +1358,6 @@ img[data-zoomable="true"]:hover {
   margin-right: auto;
 }
 
-.theater-hero-stats {
-  display: inline;
-}
-
 .theater-hero-scroll {
   display: none;
 }
@@ -1370,26 +1366,20 @@ img[data-zoomable="true"]:hover {
   .theater-hero-title-wrap {
     margin-left: 96px;
   }
-  .theater-hero-dock {
-    max-width: 820px;
+  .theater-hero-profile {
+    margin-bottom: 36px;
   }
-  .theater-hero-stats {
-    display: none;
-  }
-}
-
-@media (min-width: 1480px) and (max-width: 1659px) {
   .theater-hero-dock {
-    max-width: 1000px;
+    max-width: 720px;
   }
   .theater-hero-scroll {
     display: flex;
   }
 }
 
-@media (min-width: 1660px) {
+@media (min-width: 1480px) {
   .theater-hero-dock {
-    max-width: none;
+    max-width: 820px;
   }
   .theater-hero-scroll {
     display: flex;

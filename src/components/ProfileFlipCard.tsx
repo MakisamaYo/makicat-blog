@@ -28,6 +28,7 @@ interface ProfileFlipCardProps {
     totalWords: number;
   };
   gameUids: GameUidEntry[];
+  variant?: "default" | "theater";
 }
 
 /**
@@ -45,7 +46,9 @@ export function ProfileFlipCard({
   bilibiliUrl,
   stats,
   gameUids,
+  variant = "default",
 }: ProfileFlipCardProps) {
+  const isTheater = variant === "theater";
   const [flipped, setFlipped] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [animAngle, setAnimAngle] = useState<0 | 180>(0);
@@ -125,17 +128,24 @@ export function ProfileFlipCard({
   const spinningSurfaceClass =
     "border border-white/85 bg-white/88 shadow-[var(--glass-shadow-editorial)] dark:border-sky-200/20 dark:bg-[#0a1730]/88";
 
+  const restingSurfaceClass = isTheater
+    ? "border border-white/75 bg-white/56 shadow-[0_24px_60px_-18px_rgba(14,116,198,0.28),inset_0_1px_0_rgba(255,255,255,0.92)] backdrop-blur-xl dark:border-sky-200/24 dark:bg-slate-950/54 dark:shadow-[0_24px_60px_-18px_rgba(2,8,23,0.7)]"
+    : "ice-glass-editorial";
+
+  const frontPad = isTheater ? "p-5" : "p-6";
+  const backPad = isTheater ? "p-5" : "p-5 sm:p-6";
+
   const frontFaceClass = isFlipping
-    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6 [backface-visibility:hidden]`
+    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${frontPad} [backface-visibility:hidden]`
     : !flipped
-      ? "ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6"
-      : "pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-6";
+      ? `${restingSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${frontPad}`
+      : `pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${frontPad}`;
 
   const backFaceClass = isFlipping
-    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]`
+    ? `${spinningSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${backPad} [backface-visibility:hidden] [transform:rotateY(180deg)]`
     : flipped
-      ? "ice-glass-editorial relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6"
-      : "pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6";
+      ? `${restingSurfaceClass} relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${backPad}`
+      : `pointer-events-none invisible opacity-0 relative col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-3xl ${backPad}`;
 
   return (
     <div className={isFlipping ? "[perspective:1200px]" : ""}>
@@ -160,6 +170,12 @@ export function ProfileFlipCard({
           aria-hidden={!isFlipping && flipped}
           className={frontFaceClass}
         >
+          {isTheater && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-sky-400/75 via-cyan-300/70 to-pink-300/75"
+            />
+          )}
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
             <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-sky-400/22 blur-2xl" />
           </div>
@@ -250,6 +266,12 @@ export function ProfileFlipCard({
           aria-hidden={!isFlipping && !flipped}
           className={backFaceClass}
         >
+          {isTheater && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[1.5px] bg-gradient-to-r from-sky-400/75 via-cyan-300/70 to-pink-300/75"
+            />
+          )}
           {/* Subtle Pearlescent Acrylic Foil Sheen */}
           <div
             aria-hidden="true"

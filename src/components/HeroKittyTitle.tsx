@@ -217,7 +217,7 @@ export function HeroKittyTitle({
               ref={wordmarkRef}
               className={`font-sans tracking-tight text-slate-900 dark:text-white ${
                 isTheater
-                  ? "text-5xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-6xl lg:text-[68px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
+                  ? "text-4xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-5xl 2xl:text-[68px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
                   : "text-4xl font-bold sm:text-5xl"
               }`}
             >
