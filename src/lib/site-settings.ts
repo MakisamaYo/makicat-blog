@@ -1,9 +1,11 @@
 import { siteConfig } from "@/lib/site-config";
 import { readJsonCollection, writeJsonCollection } from "@/lib/store";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
   DEFAULT_PAPER_PLANE_SETTINGS,
+  normalizeBackdropSettings,
   normalizeGreetingSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
@@ -11,6 +13,7 @@ import {
   type GreetingSettings,
   type MascotSettings,
   type PaperPlaneSettings,
+  type SiteBackdropSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
 
@@ -45,6 +48,7 @@ export interface SiteSettings {
   authorEmail: string;
   authorGithub: string;
   themePalette: ThemePaletteId;
+  backdrop: SiteBackdropSettings;
   mascot: MascotSettings;
   paperPlane: PaperPlaneSettings;
   greetings: GreetingSettings;
@@ -181,6 +185,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     authorEmail: siteConfig.author.email,
     authorGithub: siteConfig.author.github,
     themePalette: "glacier",
+    backdrop: { ...DEFAULT_BACKDROP_SETTINGS },
     mascot: { ...DEFAULT_MASCOT_SETTINGS, customLines: [] },
     paperPlane: { ...DEFAULT_PAPER_PLANE_SETTINGS, messages: [] },
     greetings: { ...DEFAULT_GREETING_SETTINGS },
@@ -208,6 +213,7 @@ export async function getSiteSettingsAsync(): Promise<SiteSettings> {
     authorEmail: stored.authorEmail?.trim() || defaults.authorEmail,
     authorGithub: stored.authorGithub?.trim() || defaults.authorGithub,
     themePalette: normalizeThemePalette(stored.themePalette),
+    backdrop: normalizeBackdropSettings(stored.backdrop),
     mascot: normalizeMascotSettings(stored.mascot),
     paperPlane: normalizePaperPlaneSettings(stored.paperPlane),
     greetings: normalizeGreetingSettings(stored.greetings),

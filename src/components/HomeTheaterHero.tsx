@@ -12,6 +12,7 @@ import {
   Clock3,
   Copy,
   Gamepad2,
+  Github,
   MapPin,
   Maximize2,
   Snowflake,
@@ -21,21 +22,20 @@ import {
 } from "lucide-react";
 import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
   normalizeGreetingSettings,
   resolveTimeGreeting,
   type GreetingSettings,
   type PaperPlaneSettings,
+  type SiteBackdropSettings,
 } from "@/lib/site-customization";
 import { useBackground } from "./BackgroundProvider";
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
 import { HeroPaperPlane } from "./HeroPaperPlane";
 import { HomeBackdropPrism } from "./HomeBackdropPrism";
-import {
-  HomeWallpaperMode,
-  type WallpaperSurfaceMode,
-} from "./HomeWallpaperMode";
+import { HomeWallpaperMode } from "./HomeWallpaperMode";
 import { InteractiveAvatar } from "./InteractiveAvatar";
 
 interface HomeTheaterHeroProps {
@@ -47,6 +47,7 @@ interface HomeTheaterHeroProps {
   authorMood: string;
   tagline: string;
   bilibiliUrl: string;
+  githubUrl: string;
   stats: {
     postCount: number;
     momentCount: number;
@@ -56,6 +57,7 @@ interface HomeTheaterHeroProps {
   gameUids: GameUidEntry[];
   paperPlane?: PaperPlaneSettings;
   greetings?: GreetingSettings;
+  backdrop?: SiteBackdropSettings;
 }
 
 const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -191,10 +193,12 @@ export function HomeTheaterHero({
   authorMood,
   tagline,
   bilibiliUrl,
+  githubUrl,
   stats,
   gameUids,
   paperPlane,
   greetings = DEFAULT_GREETING_SETTINGS,
+  backdrop = DEFAULT_BACKDROP_SETTINGS,
 }: HomeTheaterHeroProps) {
   const { displayIndex, displayScene } = useBackground();
   const sceneMeta = resolveSceneAtmosphere(displayScene, displayIndex);
@@ -205,9 +209,6 @@ export function HomeTheaterHero({
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
   const [wallpaperModeOpen, setWallpaperModeOpen] = useState(false);
-  const [wallpaperInitialSurface, setWallpaperInitialSurface] = useState<
-    WallpaperSurfaceMode | undefined
-  >(undefined);
   const [uidPhase, setUidPhase] = useState<"closed" | "loading" | "open" | "exiting">("closed");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -294,11 +295,7 @@ export function HomeTheaterHero({
   }, []);
 
   useEffect(() => {
-    const onOpenWallpaper = (e: Event) => {
-      const detail = (
-        e as CustomEvent<{ surface?: WallpaperSurfaceMode }>
-      ).detail;
-      setWallpaperInitialSurface(detail?.surface);
+    const onOpenWallpaper = () => {
       setWallpaperModeOpen(true);
     };
     window.addEventListener("yukilog:open-wallpaper-mode", onOpenWallpaper);
@@ -492,11 +489,8 @@ export function HomeTheaterHero({
             <button
               type="button"
               data-testid="hero-wallpaper-mode-btn"
-              onClick={() => {
-                setWallpaperInitialSurface(undefined);
-                setWallpaperModeOpen(true);
-              }}
-              title="进入主页壁纸观赏模式（支持居中 Maki Cat、纯色背景与一键纯享）"
+              onClick={() => setWallpaperModeOpen(true)}
+              title="进入主页壁纸观赏模式（支持居中 Maki Cat 与一键纯享）"
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/65 bg-white/58 px-3 py-1.5 text-[11px] font-bold tracking-wider text-slate-900 shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white/85 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/58 dark:text-sky-100 dark:hover:bg-slate-900/82"
             >
               <Maximize2 className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
@@ -637,17 +631,29 @@ export function HomeTheaterHero({
                   </span>
                 </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-1.5 flex items-center gap-2">
                   <a
                     href={bilibiliUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-testid="hero-profile-bilibili"
                     aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
-                    title="哔哩哔哩 · 真纪Makiovo 的个人空间"
-                    className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/40 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-[#c92a5d] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/75 hover:bg-white/92 active:scale-[0.97] dark:border-pink-400/35 dark:bg-slate-900/62 dark:text-pink-200 dark:hover:bg-slate-900/85"
+                    title="哔哩哔哩 · 真纪Makiovo"
+                    className="group/bili inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#fb7299]/45 bg-white/80 text-[#d83164] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/80 hover:bg-white active:scale-95 dark:border-pink-400/35 dark:bg-slate-900/65 dark:text-pink-300 dark:hover:bg-slate-900/90"
                   >
                     <BilibiliTvIcon className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/bili:scale-110" />
-                    <span>Bilibili · 真纪Makiovo</span>
+                  </a>
+
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="hero-profile-github"
+                    aria-label="访问 Maki Cat 的 GitHub 主页"
+                    title="GitHub · MakisamaYo"
+                    className="group/gh inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-400/45 bg-white/80 text-slate-800 shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white hover:text-sky-600 active:scale-95 dark:border-sky-300/30 dark:bg-slate-900/65 dark:text-sky-100 dark:hover:bg-slate-900/90 dark:hover:text-sky-300"
+                  >
+                    <Github className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/gh:scale-110" />
                   </a>
                 </div>
 
@@ -753,10 +759,12 @@ export function HomeTheaterHero({
         </div>
       </section>
 
-      {/* Fullscreen Homepage Wallpaper & Solid-Color Showcase Mode */}
+      {/* Fullscreen Homepage Wallpaper Showcase Mode */}
       <HomeWallpaperMode
         open={wallpaperModeOpen}
-        initialSurface={wallpaperInitialSurface}
+        backdropConfig={backdrop}
+        bilibiliUrl={bilibiliUrl}
+        githubUrl={githubUrl}
         onClose={() => setWallpaperModeOpen(false)}
       />
 

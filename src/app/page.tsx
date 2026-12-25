@@ -117,10 +117,12 @@ export default async function HomePage() {
           authorMood={settings.authorMood}
           tagline={settings.tagline}
           bilibiliUrl={siteConfig.author.bilibili}
+          githubUrl={settings.authorGithub || siteConfig.author.github}
           stats={stats}
           gameUids={settings.gameUids}
           paperPlane={settings.paperPlane}
           greetings={settings.greetings}
+          backdrop={settings.backdrop}
         />
 
       {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}

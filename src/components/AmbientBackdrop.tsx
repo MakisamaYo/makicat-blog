@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useYukiTheme } from "./ThemeProvider";
 import { useBackground } from "./BackgroundProvider";
+import {
+  DEFAULT_BACKDROP_SETTINGS,
+  normalizeBackdropSettings,
+  type SiteBackdropSettings,
+} from "@/lib/site-customization";
 
 type DayPhase = "dawn" | "day" | "dusk" | "evening";
 
@@ -109,11 +114,39 @@ const DAY_PHASE_VEIL: Record<DayPhase, string> = {
 
 const NOTE_GLYPHS = ["♪", "♫", "♬", "✦", "♩"];
 
-export function AmbientBackdrop() {
+export function AmbientBackdrop({
+  initialBackdrop = DEFAULT_BACKDROP_SETTINGS,
+}: {
+  initialBackdrop?: SiteBackdropSettings;
+}) {
   const { theme } = useYukiTheme();
   const { activeScene, activeRenderUrl, userPinned, transition } =
     useBackground();
   const isDark = theme === "dark";
+  const [backdropCfg, setBackdropCfg] = useState<SiteBackdropSettings>(() =>
+    normalizeBackdropSettings(initialBackdrop)
+  );
+
+  useEffect(() => {
+    setBackdropCfg(normalizeBackdropSettings(initialBackdrop));
+  }, [initialBackdrop]);
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ backdrop?: SiteBackdropSettings }>)
+        .detail;
+      if (detail?.backdrop) {
+        setBackdropCfg(normalizeBackdropSettings(detail.backdrop));
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener(
+        "yukilog:site-settings-updated",
+        onSettingsUpdated
+      );
+    };
+  }, []);
 
   const [dayPhase, setDayPhase] = useState<DayPhase>("day");
   const isDarkRef = useRef(isDark);
@@ -1518,8 +1551,11 @@ export function AmbientBackdrop() {
       {/* True 2K 2.5D Living Artwork Stage (Smooth Breathing + Mouse Parallax) */}
       <div
         ref={stageRef}
-        className="absolute inset-0 will-change-transform"
-        style={{ transform: "scale(1.04)" }}
+        className="absolute inset-0 will-change-transform transition-opacity duration-500"
+        style={{
+          transform: "scale(1.04)",
+          opacity: backdropCfg.mode === "solid" ? 0 : 1,
+        }}
       >
         {/* Active Scene Artwork — 2K 4x-AnimeSharp Native Crisp Rendering */}
         <img
@@ -1614,6 +1650,17 @@ export function AmbientBackdrop() {
             "inset 0 0 90px rgba(56, 189, 248, 0.34), inset 0 0 150px rgba(244, 114, 182, 0.24)",
         }}
         className="absolute inset-0 transition-opacity duration-300"
+      />
+
+      {/* Solid-Color Site Backdrop Layer (Active when Admin selects Solid Mode) */}
+      <div
+        aria-hidden="true"
+        data-testid="site-solid-backdrop"
+        className="pointer-events-none absolute inset-0 transition-[opacity,background-color] duration-500"
+        style={{
+          backgroundColor: backdropCfg.solidColor,
+          opacity: backdropCfg.mode === "solid" ? 1 : 0,
+        }}
       />
 
       {/* Galgame Time-of-Day Glaze (Day) / Tranquil Starlit Depth Veil (Night) */}

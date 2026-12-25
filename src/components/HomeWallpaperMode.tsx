@@ -7,96 +7,43 @@ import {
   ChevronLeft,
   ChevronRight,
   EyeOff,
-  Image as ImageIcon,
+  Github,
   LayoutGrid,
   Maximize2,
   Minimize2,
-  Palette,
   Type,
   X,
 } from "lucide-react";
 import { getOptimizedImageUrl } from "@/lib/media";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
+  getWallpaperFontClass,
+  isLightHexColor,
+  normalizeBackdropSettings,
+  SITE_SOLID_COLORS,
+  type SiteBackdropSettings,
+} from "@/lib/site-customization";
+import {
   BACKDROP_THUMB_QUALITY,
   BACKDROP_THUMB_WIDTH,
   useBackground,
 } from "./BackgroundProvider";
+import { BilibiliTvIcon } from "./BilibiliTvIcon";
 
-export type WallpaperSurfaceMode = "wallpaper" | "solid";
-
-interface WallpaperPrefs {
-  surface: WallpaperSurfaceMode;
-  showCenterTitle: boolean;
-  solidColor: string;
-}
-
-const PREFS_STORAGE_KEY = "yukilog-wallpaper-mode-prefs-v1";
-
-const DEFAULT_PREFS: WallpaperPrefs = {
-  surface: "wallpaper",
-  showCenterTitle: true,
-  solidColor: "#0b1120",
-};
-
-const SOLID_COLOR_PRESETS: Array<{ name: string; hex: string }> = [
-  { name: "极夜墨蓝", hex: "#0b1120" },
-  { name: "曜石纯黑", hex: "#09090b" },
-  { name: "冰川深海", hex: "#0c2d48" },
-  { name: "星穹暮紫", hex: "#1e1b4b" },
-  { name: "森语松青", hex: "#0f2926" },
-  { name: "初雪纯白", hex: "#f8fafc" },
-  { name: "冰晶浅蓝", hex: "#e0f2fe" },
-  { name: "樱雾柔粉", hex: "#fdf2f8" },
-];
-
-function isLightHex(hex: string): boolean {
-  const clean = hex.replace("#", "").trim();
-  const full =
-    clean.length === 3
-      ? clean
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luma > 0.62;
-}
-
-function readStoredPrefs(): WallpaperPrefs {
-  if (typeof window === "undefined") return DEFAULT_PREFS;
-  try {
-    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
-    if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<WallpaperPrefs>;
-    return {
-      surface: parsed.surface === "solid" ? "solid" : "wallpaper",
-      showCenterTitle:
-        typeof parsed.showCenterTitle === "boolean"
-          ? parsed.showCenterTitle
-          : true,
-      solidColor:
-        typeof parsed.solidColor === "string" &&
-        /^#[0-9a-fA-F]{6}$/.test(parsed.solidColor)
-          ? parsed.solidColor
-          : DEFAULT_PREFS.solidColor,
-    };
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
+const TITLE_PREF_STORAGE_KEY = "yukilog-wallpaper-center-title-v1";
 
 export function HomeWallpaperMode({
   open,
   onClose,
-  initialSurface,
+  backdropConfig = DEFAULT_BACKDROP_SETTINGS,
+  bilibiliUrl,
+  githubUrl,
 }: {
   open: boolean;
   onClose: () => void;
-  initialSurface?: WallpaperSurfaceMode;
+  backdropConfig?: SiteBackdropSettings;
+  bilibiliUrl: string;
+  githubUrl: string;
 }) {
   const {
     backgrounds,
@@ -108,9 +55,10 @@ export function HomeWallpaperMode({
   } = useBackground();
 
   const [mounted, setMounted] = useState(false);
-  const [surface, setSurface] = useState<WallpaperSurfaceMode>("wallpaper");
+  const [backdropCfg, setBackdropCfg] = useState<SiteBackdropSettings>(() =>
+    normalizeBackdropSettings(backdropConfig)
+  );
   const [showCenterTitle, setShowCenterTitle] = useState(true);
-  const [solidColor, setSolidColor] = useState(DEFAULT_PREFS.solidColor);
   const [pureHidden, setPureHidden] = useState(false);
   const [pureHintVisible, setPureHintVisible] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -121,28 +69,48 @@ export function HomeWallpaperMode({
 
   useEffect(() => {
     setMounted(true);
-    const saved = readStoredPrefs();
-    setSurface(saved.surface);
-    setShowCenterTitle(saved.showCenterTitle);
-    setSolidColor(saved.solidColor);
+    try {
+      const saved = window.localStorage.getItem(TITLE_PREF_STORAGE_KEY);
+      if (saved === "0") setShowCenterTitle(false);
+      else if (saved === "1") setShowCenterTitle(true);
+    } catch {
+      // ignore
+    }
   }, []);
 
   useEffect(() => {
-    if (open && initialSurface) {
-      setSurface(initialSurface);
-    }
-  }, [open, initialSurface]);
+    setBackdropCfg(normalizeBackdropSettings(backdropConfig));
+  }, [backdropConfig]);
 
-  // Persist preferences
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ backdrop?: SiteBackdropSettings }>)
+        .detail;
+      if (detail?.backdrop) {
+        setBackdropCfg(normalizeBackdropSettings(detail.backdrop));
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener(
+        "yukilog:site-settings-updated",
+        onSettingsUpdated
+      );
+    };
+  }, []);
+
+  // Persist centered Maki Cat preference
   useEffect(() => {
     if (!mounted) return;
     try {
-      const next: WallpaperPrefs = { surface, showCenterTitle, solidColor };
-      window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(
+        TITLE_PREF_STORAGE_KEY,
+        showCenterTitle ? "1" : "0"
+      );
     } catch {
-      // ignore storage errors
+      // ignore
     }
-  }, [mounted, surface, showCenterTitle, solidColor]);
+  }, [mounted, showCenterTitle]);
 
   // Sync html data attributes + body scroll lock cleanly
   useEffect(() => {
@@ -154,7 +122,6 @@ export function HomeWallpaperMode({
 
     return () => {
       delete html.dataset.wallpaperMode;
-      delete html.dataset.wallpaperSurface;
       delete html.dataset.wallpaperPure;
       document.body.style.overflow = prevOverflowRef.current;
       if (hintTimerRef.current !== null) {
@@ -169,10 +136,10 @@ export function HomeWallpaperMode({
 
   useEffect(() => {
     if (!open) return;
-    const html = document.documentElement;
-    html.dataset.wallpaperSurface = surface;
-    html.dataset.wallpaperPure = pureHidden ? "true" : "false";
-  }, [open, surface, pureHidden]);
+    document.documentElement.dataset.wallpaperPure = pureHidden
+      ? "true"
+      : "false";
+  }, [open, pureHidden]);
 
   // Track browser fullscreen state
   useEffect(() => {
@@ -251,6 +218,8 @@ export function HomeWallpaperMode({
     onClose();
   }, [onClose]);
 
+  const isSiteSolid = backdropCfg.mode === "solid";
+
   // Keyboard shortcuts while Wallpaper Mode is open
   useEffect(() => {
     if (!open) return;
@@ -277,13 +246,13 @@ export function HomeWallpaperMode({
         return;
       }
 
-      if (e.key === "ArrowRight" && surface === "wallpaper") {
+      if (e.key === "ArrowRight" && !isSiteSolid) {
         e.preventDefault();
         handleCycleNext({
           x: window.innerWidth * 0.72,
           y: window.innerHeight * 0.5,
         });
-      } else if (e.key === "ArrowLeft" && surface === "wallpaper") {
+      } else if (e.key === "ArrowLeft" && !isSiteSolid) {
         e.preventDefault();
         handleCyclePrev({
           x: window.innerWidth * 0.28,
@@ -292,10 +261,6 @@ export function HomeWallpaperMode({
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setShowCenterTitle((v) => !v);
-      } else if (e.key === "c" || e.key === "C") {
-        e.preventDefault();
-        setPickerOpen(false);
-        setSurface((s) => (s === "wallpaper" ? "solid" : "wallpaper"));
       } else if (e.key === "h" || e.key === "H") {
         e.preventDefault();
         if (pureHidden) exitPureHidden();
@@ -312,7 +277,7 @@ export function HomeWallpaperMode({
     open,
     pickerOpen,
     pureHidden,
-    surface,
+    isSiteSolid,
     exitPureHidden,
     enterPureHidden,
     handleExitMode,
@@ -323,12 +288,17 @@ export function HomeWallpaperMode({
 
   if (!mounted || !open) return null;
 
-  const isSolid = surface === "solid";
-  const isLightSolid = isSolid && isLightHex(solidColor);
+  const isLightSolid = isSiteSolid && isLightHexColor(backdropCfg.solidColor);
   const displayIdx = String(displayIndex + 1).padStart(2, "0");
   const displayTotal = String(backgrounds.length).padStart(2, "0");
+  const titleFontClass = getWallpaperFontClass(backdropCfg.wallpaperTitleFont);
 
-  // Adaptive frosted dock classes (light solid vs dark/wallpaper)
+  const captionLabel = isSiteSolid
+    ? SITE_SOLID_COLORS.find(
+        (c) => c.hex.toLowerCase() === backdropCfg.solidColor.toLowerCase()
+      )?.name ?? backdropCfg.solidColor.toUpperCase()
+    : displayScene.title;
+
   const dockShellClass = isLightSolid
     ? "border-slate-900/12 bg-white/84 text-slate-800 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18)]"
     : "border-white/20 bg-slate-950/64 text-white shadow-[0_22px_56px_-14px_rgba(2,6,23,0.75)]";
@@ -343,13 +313,17 @@ export function HomeWallpaperMode({
     ? "bg-slate-900 text-white shadow-sm"
     : "bg-white text-slate-950 shadow-sm";
 
+  const socialIconClass = isLightSolid
+    ? "border-slate-900/14 bg-white/82 text-slate-700 shadow-sm hover:border-sky-500/50 hover:bg-white hover:text-slate-950"
+    : "border-white/28 bg-slate-950/38 text-white/92 shadow-[0_8px_22px_-8px_rgba(2,6,23,0.65)] hover:border-white/60 hover:bg-slate-950/58 hover:text-white";
+
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="主页壁纸观赏模式"
       data-testid="wallpaper-mode-overlay"
-      data-surface={surface}
+      data-font={backdropCfg.wallpaperTitleFont}
       data-pure={pureHidden ? "true" : "false"}
       onClick={() => {
         if (pureHidden) {
@@ -360,18 +334,7 @@ export function HomeWallpaperMode({
       }}
       className="wallpaper-mode-enter fixed inset-0 z-[95] select-none overflow-hidden"
     >
-      {/* Solid-Color Fullscreen Canvas (smoothly fades in/out over 2K AmbientBackdrop) */}
-      <div
-        aria-hidden="true"
-        data-testid="wallpaper-solid-layer"
-        style={{
-          backgroundColor: solidColor,
-          opacity: isSolid ? 1 : 0,
-        }}
-        className="pointer-events-none absolute inset-0 transition-[opacity,background-color] duration-500 ease-out"
-      />
-
-      {/* Centered Sculptural "Maki Cat" Wordmark (Toggleable ON/OFF) */}
+      {/* Centered Sculptural "Maki Cat" Wordmark + Bilibili & GitHub Small Icon Links */}
       <div
         aria-hidden={!showCenterTitle}
         data-testid="wallpaper-center-title"
@@ -382,34 +345,26 @@ export function HomeWallpaperMode({
         }`}
       >
         <div
-          className={`font-sans text-[clamp(3.25rem,9vw,6.75rem)] font-black leading-none tracking-[-0.03em] transition-colors duration-300 ${
+          className={`text-[clamp(3.25rem,9vw,6.75rem)] leading-none transition-colors duration-300 ${titleFontClass} ${
             isLightSolid ? "text-slate-900" : "text-white"
           }`}
           style={{
             textShadow: isLightSolid
               ? "0 8px 30px rgba(15, 23, 42, 0.08)"
-              : isSolid
+              : isSiteSolid
                 ? "0 10px 42px rgba(56, 189, 248, 0.24), 0 2px 10px rgba(2, 6, 23, 0.45)"
                 : "0 8px 36px rgba(2, 8, 23, 0.52), 0 2px 10px rgba(2, 8, 23, 0.62)",
           }}
         >
           <span>Maki </span>
-          <span
-            className={
-              isLightSolid
-                ? "text-sky-600"
-                : isSolid
-                  ? "text-sky-300"
-                  : "text-sky-300"
-            }
-          >
+          <span className={isLightSolid ? "text-sky-600" : "text-sky-300"}>
             Cat
           </span>
         </div>
 
         <div
           className={`mt-4 flex items-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.34em] transition-colors duration-300 ${
-            isLightSolid ? "text-slate-500/90" : "text-white/78"
+            isLightSolid ? "text-slate-500/90" : "text-white/80"
           }`}
           style={{
             textShadow: isLightSolid
@@ -422,16 +377,44 @@ export function HomeWallpaperMode({
               isLightSolid ? "bg-slate-400/50" : "bg-white/45"
             }`}
           />
-          <span>
-            {isSolid
-              ? `${SOLID_COLOR_PRESETS.find((c) => c.hex.toLowerCase() === solidColor.toLowerCase())?.name ?? solidColor.toUpperCase()}`
-              : displayScene.title}
-          </span>
+          <span>{captionLabel}</span>
           <span
             className={`h-[1px] w-7 ${
               isLightSolid ? "bg-slate-400/50" : "bg-white/45"
             }`}
           />
+        </div>
+
+        {/* Social Small Icon Row: Bilibili + GitHub */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`mt-5 flex items-center gap-3 ${
+            showCenterTitle ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+        >
+          <a
+            href={bilibiliUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="wallpaper-bilibili-link"
+            aria-label="访问哔哩哔哩主页"
+            title="哔哩哔哩 · 真纪Makiovo"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#fb7299]/80 hover:text-[#fb7299] active:scale-95 ${socialIconClass}`}
+          >
+            <BilibiliTvIcon className="h-[18px] w-[18px]" />
+          </a>
+
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="wallpaper-github-link"
+            aria-label="访问 GitHub 主页"
+            title="GitHub · MakisamaYo"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-300/85 active:scale-95 ${socialIconClass}`}
+          >
+            <Github className="h-[18px] w-[18px]" />
+          </a>
         </div>
       </div>
 
@@ -455,8 +438,8 @@ export function HomeWallpaperMode({
         </div>
       </div>
 
-      {/* Floating Compact Wallpaper Thumbnail Picker (Only in Wallpaper Surface Mode) */}
-      {!pureHidden && !isSolid && pickerOpen && (
+      {/* Floating Compact Wallpaper Thumbnail Picker (When Site Is In Wallpaper Mode) */}
+      {!pureHidden && !isSiteSolid && pickerOpen && (
         <div
           data-testid="wallpaper-inline-picker"
           onClick={(e) => e.stopPropagation()}
@@ -536,48 +519,13 @@ export function HomeWallpaperMode({
         <div
           className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-colors duration-300 ${dockShellClass}`}
         >
-          {/* 1) Surface Switcher: 2K Wallpaper vs Solid Color */}
-          <div
-            className={`inline-flex items-center rounded-full p-0.5 ${
-              isLightSolid ? "bg-slate-900/6" : "bg-white/10"
-            }`}
-          >
-            <button
-              type="button"
-              data-testid="wallpaper-surface-photo"
-              onClick={() => setSurface("wallpaper")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                !isSolid ? activePillClass : idleBtnClass
-              }`}
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              <span>壁纸</span>
-            </button>
-            <button
-              type="button"
-              data-testid="wallpaper-surface-solid"
-              onClick={() => {
-                setPickerOpen(false);
-                setSurface("solid");
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                isSolid ? activePillClass : idleBtnClass
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              <span>纯色</span>
-            </button>
-          </div>
-
-          <span aria-hidden="true" className={`h-4 w-[1px] ${dividerClass}`} />
-
-          {/* 2) Centered "Maki Cat" Toggle (ON / OFF) */}
+          {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
           <button
             type="button"
             data-testid="wallpaper-toggle-title"
             aria-pressed={showCenterTitle}
             onClick={() => setShowCenterTitle((v) => !v)}
-            title="开启或关闭屏幕中央 Maki Cat 字标（快捷键 M）"
+            title="开启或关闭屏幕中央 Maki Cat 字标与社交图标（快捷键 M）"
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
               showCenterTitle
                 ? isLightSolid
@@ -603,116 +551,71 @@ export function HomeWallpaperMode({
             </span>
           </button>
 
-          <span aria-hidden="true" className={`h-4 w-[1px] ${dividerClass}`} />
-
-          {/* 3) Context Controls: Wallpaper Switcher OR Solid Color Swatches */}
-          {!isSolid ? (
-            <div className="inline-flex items-center gap-0.5">
-              <button
-                type="button"
-                aria-label="上一张壁纸"
-                title="上一张壁纸（←）"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  handleCyclePrev({
-                    x: rect.left + rect.width / 2,
-                    y: rect.top + rect.height / 2,
-                  });
-                }}
-                className={`rounded-full p-1.5 transition ${idleBtnClass}`}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                data-testid="wallpaper-open-picker"
-                onClick={() => {
-                  setPickerOpen((v) => !v);
-                  backgrounds.forEach((b) => preloadScene(b.url));
-                }}
-                title="展开全部壁纸列表"
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
-                  pickerOpen ? activePillClass : idleBtnClass
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="max-w-[96px] truncate sm:max-w-[120px]">
-                  {displayScene.title}
-                </span>
-                <span className="font-mono text-[10px] opacity-70">
-                  {displayIdx}/{displayTotal}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-label="下一张壁纸"
-                title="下一张壁纸（→）"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  handleCycleNext({
-                    x: rect.left + rect.width / 2,
-                    y: rect.top + rect.height / 2,
-                  });
-                }}
-                className={`rounded-full p-1.5 transition ${idleBtnClass}`}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <div
-              data-testid="wallpaper-solid-swatches"
-              className="inline-flex items-center gap-1.5 px-1"
-            >
-              {SOLID_COLOR_PRESETS.map((preset) => {
-                const selected =
-                  solidColor.toLowerCase() === preset.hex.toLowerCase();
-                return (
-                  <button
-                    key={preset.hex}
-                    type="button"
-                    title={`${preset.name} (${preset.hex})`}
-                    aria-label={`选择纯色：${preset.name}`}
-                    onClick={() => setSolidColor(preset.hex)}
-                    style={{ backgroundColor: preset.hex }}
-                    className={`h-5 w-5 rounded-full border transition-transform duration-200 hover:scale-110 ${
-                      selected
-                        ? isLightSolid
-                          ? "scale-110 border-slate-900 ring-2 ring-sky-500/60"
-                          : "scale-110 border-white ring-2 ring-sky-300/75"
-                        : isLightSolid
-                          ? "border-slate-900/20"
-                          : "border-white/35"
-                    }`}
-                  />
-                );
-              })}
-
-              {/* Custom Hex Color Picker */}
-              <label
-                title={`自定义纯色（当前 ${solidColor.toUpperCase()}）`}
-                className={`relative ml-0.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center overflow-hidden rounded-full border transition-transform hover:scale-110 ${
-                  isLightSolid ? "border-slate-900/25" : "border-white/45"
-                }`}
-                style={{
-                  background:
-                    "conic-gradient(from 0deg, #38bdf8, #818cf8, #f472b6, #fb923c, #4ade80, #38bdf8)",
-                }}
-              >
-                <input
-                  type="color"
-                  aria-label="自定义纯色背景"
-                  value={solidColor}
-                  onChange={(e) => setSolidColor(e.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-              </label>
-            </div>
+          {/* 2) Wallpaper Switcher (Shown when Site Backdrop is in Wallpaper Mode) */}
+          {!isSiteSolid && (
+            <>
+              <span
+                aria-hidden="true"
+                className={`h-4 w-[1px] ${dividerClass}`}
+              />
+              <div className="inline-flex items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-label="上一张壁纸"
+                  title="上一张壁纸（←）"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    handleCyclePrev({
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    });
+                  }}
+                  className={`rounded-full p-1.5 transition ${idleBtnClass}`}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="wallpaper-open-picker"
+                  onClick={() => {
+                    setPickerOpen((v) => !v);
+                    backgrounds.forEach((b) => preloadScene(b.url));
+                  }}
+                  title="展开全部壁纸列表"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
+                    pickerOpen ? activePillClass : idleBtnClass
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span className="max-w-[96px] truncate sm:max-w-[120px]">
+                    {displayScene.title}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-70">
+                    {displayIdx}/{displayTotal}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="下一张壁纸"
+                  title="下一张壁纸（→）"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    handleCycleNext({
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    });
+                  }}
+                  className={`rounded-full p-1.5 transition ${idleBtnClass}`}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </>
           )}
 
           <span aria-hidden="true" className={`h-4 w-[1px] ${dividerClass}`} />
 
-          {/* 4) Pure-Hide / Fullscreen / Exit */}
+          {/* 3) Pure-Hide / Fullscreen / Exit */}
           <div className="inline-flex items-center gap-0.5">
             <button
               type="button"

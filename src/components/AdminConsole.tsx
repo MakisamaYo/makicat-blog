@@ -21,7 +21,9 @@ import {
   Film,
   Footprints,
   Gamepad2,
+  Github,
   HeartHandshake,
+  Image as ImageIcon,
   ImagePlus,
   LayoutDashboard,
   Link2,
@@ -40,6 +42,7 @@ import {
   Sparkles,
   Trash2,
   Tv,
+  Type,
   Upload,
   X,
 } from "lucide-react";
@@ -61,21 +64,29 @@ import type {
   SiteSettings,
 } from "@/lib/site-settings";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
   DEFAULT_PAPER_PLANE_SETTINGS,
   GALLERY_ALBUMS,
+  getWallpaperFontClass,
+  isLightHexColor,
+  normalizeBackdropSettings,
   normalizeGalleryAlbum,
   normalizeGreetingSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
+  SITE_SOLID_COLORS,
   SITE_THEME_PALETTES,
+  WALLPAPER_FONT_PRESETS,
   type GalleryAlbum,
   type GreetingSettings,
   type MascotSettings,
   type PaperPlaneSettings,
+  type SiteBackdropSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
+import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
 import { PaperPlaneSvg } from "@/components/HeroPaperPlane";
 import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
@@ -1209,13 +1220,25 @@ export function AdminConsole() {
       }
       const savedSettings = data.siteSettings || settings;
       if (data.siteSettings) setSettings(data.siteSettings);
+      const savedBackdrop = normalizeBackdropSettings(savedSettings.backdrop);
       document.documentElement.dataset.palette =
         savedSettings.themePalette || "glacier";
+      document.documentElement.dataset.backdropMode = savedBackdrop.mode;
+      document.documentElement.dataset.solidTone = isLightHexColor(
+        savedBackdrop.solidColor
+      )
+        ? "light"
+        : "dark";
+      document.documentElement.style.setProperty(
+        "--site-solid-bg",
+        savedBackdrop.solidColor
+      );
       window.dispatchEvent(new Event("yukilog:backgrounds-updated"));
       window.dispatchEvent(
         new CustomEvent("yukilog:site-settings-updated", {
           detail: {
             themePalette: savedSettings.themePalette,
+            backdrop: savedBackdrop,
             mascot: savedSettings.mascot,
             paperPlane: savedSettings.paperPlane,
             greetings: savedSettings.greetings,
@@ -1230,6 +1253,36 @@ export function AdminConsole() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const patchBackdrop = (patch: Partial<SiteBackdropSettings>) => {
+    const cur = settings?.backdrop ?? normalizeBackdropSettings(undefined);
+    const normalized = normalizeBackdropSettings({
+      ...cur,
+      ...patch,
+    });
+    setSettings((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        backdrop: normalized,
+      };
+    });
+    document.documentElement.dataset.backdropMode = normalized.mode;
+    document.documentElement.dataset.solidTone = isLightHexColor(
+      normalized.solidColor
+    )
+      ? "light"
+      : "dark";
+    document.documentElement.style.setProperty(
+      "--site-solid-bg",
+      normalized.solidColor
+    );
+    window.dispatchEvent(
+      new CustomEvent("yukilog:site-settings-updated", {
+        detail: { backdrop: normalized },
+      })
+    );
   };
 
   const updateGreetingField = <K extends keyof GreetingSettings>(
@@ -3900,6 +3953,283 @@ export function AdminConsole() {
               })}
             </div>
           </div>
+
+          {/* 1.5) Site-Wide Solid-Color Mode & Wallpaper Mode Font Manager */}
+          {(() => {
+            const backdrop = settings.backdrop || DEFAULT_BACKDROP_SETTINGS;
+            const isSolid = backdrop.mode === "solid";
+            const isLightSolid = isLightHexColor(backdrop.solidColor);
+            const previewFontClass = getWallpaperFontClass(
+              backdrop.wallpaperTitleFont
+            );
+            return (
+              <div
+                id="admin-backdrop-section"
+                className="ice-glass space-y-5 rounded-[2rem] p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                      <Type className="h-4 w-4 text-sky-500" />
+                      <span>全站纯色模式 & 壁纸模式字体配置</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      可一键将全站壁纸与卡片主体切换为极简纯色风格（点击即时预览），并自定义主页壁纸模式下居中「Maki Cat」字标的显示字体，点底部保存按钮后全站永久生效。
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-200">
+                    {isSolid ? `纯色 · ${backdrop.solidColor.toUpperCase()}` : "2K 雪境壁纸"}
+                  </span>
+                </div>
+
+                {/* Part A: Site-Wide Backdrop Mode (Wallpaper vs Solid) */}
+                <div className="space-y-3 rounded-2xl border border-sky-300/30 bg-white/45 p-4 dark:bg-slate-900/40">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      data-testid="admin-backdrop-wallpaper-btn"
+                      onClick={() => patchBackdrop({ mode: "wallpaper" })}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
+                        !isSolid
+                          ? "border-sky-400 bg-sky-500/12 ring-2 ring-sky-400/35"
+                          : "border-sky-300/30 bg-white/55 hover:border-sky-400/60 dark:bg-slate-900/50"
+                      }`}
+                    >
+                      <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
+                        <ImageIcon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-extrabold text-[var(--fg-primary)]">
+                            2K 雪境壁纸模式
+                          </span>
+                          {!isSolid && (
+                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                              当前
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
+                          全站展示 2K 动态雪境壁纸与通透冰晶毛玻璃主体卡片。
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="admin-backdrop-solid-btn"
+                      onClick={() => patchBackdrop({ mode: "solid" })}
+                      className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
+                        isSolid
+                          ? "border-sky-400 bg-sky-500/12 ring-2 ring-sky-400/35"
+                          : "border-sky-300/30 bg-white/55 hover:border-sky-400/60 dark:bg-slate-900/50"
+                      }`}
+                    >
+                      <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                        <Palette className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-extrabold text-[var(--fg-primary)]">
+                            极简纯色模式
+                          </span>
+                          {isSolid && (
+                            <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                              当前
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
+                          隐藏图片壁纸，将全站背景与卡片主体切换为纯净极简纯色，并自动适配明暗字色对比度。
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Solid Color Swatches + Custom Color Picker */}
+                  <div className="space-y-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--fg-secondary)]">
+                        纯色背景与主体基色（选择颜色会自动开启纯色预览）
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                        {isLightSolid ? "浅色基调 · 深墨文字" : "深色基调 · 雪白文字"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {SITE_SOLID_COLORS.map((preset) => {
+                        const selected =
+                          backdrop.solidColor.toLowerCase() ===
+                          preset.hex.toLowerCase();
+                        return (
+                          <button
+                            key={preset.hex}
+                            type="button"
+                            onClick={() =>
+                              patchBackdrop({
+                                mode: "solid",
+                                solidColor: preset.hex,
+                              })
+                            }
+                            className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                              selected && isSolid
+                                ? "border-sky-400 bg-sky-500/15 text-sky-700 ring-1 ring-sky-400/40 dark:text-sky-200"
+                                : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] hover:border-sky-400/60 dark:bg-slate-900/50"
+                            }`}
+                          >
+                            <span
+                              className="h-4 w-4 rounded-full border border-slate-400/40 shadow-inner"
+                              style={{ backgroundColor: preset.hex }}
+                            />
+                            <span>{preset.name}</span>
+                          </button>
+                        );
+                      })}
+
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-sky-300/35 bg-white/65 px-2.5 py-1.5 text-xs font-bold text-[var(--fg-secondary)] transition hover:border-sky-400 dark:bg-slate-900/50">
+                        <span
+                          className="relative h-4 w-4 overflow-hidden rounded-full border border-slate-400/40"
+                          style={{
+                            background:
+                              "conic-gradient(from 0deg, #38bdf8, #818cf8, #f472b6, #fb923c, #4ade80, #38bdf8)",
+                          }}
+                        >
+                          <input
+                            type="color"
+                            aria-label="自定义全站纯色"
+                            value={backdrop.solidColor}
+                            onChange={(e) =>
+                              patchBackdrop({
+                                mode: "solid",
+                                solidColor: e.target.value,
+                              })
+                            }
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
+                        </span>
+                        <span className="font-mono text-[11px]">
+                          自定义 {backdrop.solidColor.toUpperCase()}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Part B: Wallpaper Mode Centered "Maki Cat" Font Selector + Live Preview */}
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  {/* Live Wallpaper Center Preview */}
+                  <div
+                    className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/35 px-4 py-7 text-center lg:col-span-5"
+                    style={{
+                      background: isSolid
+                        ? backdrop.solidColor
+                        : "linear-gradient(135deg, #0f294d 0%, #1c4678 52%, #2c659c 100%)",
+                    }}
+                  >
+                    <span
+                      className={`absolute left-3 top-2.5 rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-wider ${
+                        isSolid && isLightSolid
+                          ? "bg-slate-900/8 text-slate-600"
+                          : "bg-white/14 text-sky-100"
+                      }`}
+                    >
+                      WALLPAPER TITLE PREVIEW
+                    </span>
+
+                    <div
+                      data-testid="admin-wallpaper-font-preview"
+                      className={`mt-3 text-4xl leading-none transition-all duration-300 ${previewFontClass} ${
+                        isSolid && isLightSolid ? "text-slate-900" : "text-white"
+                      }`}
+                    >
+                      <span>Maki </span>
+                      <span
+                        className={
+                          isSolid && isLightSolid
+                            ? "text-sky-600"
+                            : "text-sky-300"
+                        }
+                      >
+                        Cat
+                      </span>
+                    </div>
+
+                    <div
+                      className={`mt-2.5 flex items-center gap-2 font-mono text-[9.5px] tracking-[0.28em] ${
+                        isSolid && isLightSolid
+                          ? "text-slate-500"
+                          : "text-white/75"
+                      }`}
+                    >
+                      <span className="h-[1px] w-4 bg-current opacity-50" />
+                      <span>冰晶水昼</span>
+                      <span className="h-[1px] w-4 bg-current opacity-50" />
+                    </div>
+
+                    <div className="mt-3.5 flex items-center gap-2.5">
+                      <span
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${
+                          isSolid && isLightSolid
+                            ? "border-slate-900/15 bg-white text-slate-700"
+                            : "border-white/28 bg-slate-950/35 text-white/90"
+                        }`}
+                      >
+                        <BilibiliTvIcon className="h-3.5 w-3.5" />
+                      </span>
+                      <span
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${
+                          isSolid && isLightSolid
+                            ? "border-slate-900/15 bg-white text-slate-700"
+                            : "border-white/28 bg-slate-950/35 text-white/90"
+                        }`}
+                      >
+                        <Github className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 6 Font Cards */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
+                    {WALLPAPER_FONT_PRESETS.map((font) => {
+                      const active = backdrop.wallpaperTitleFont === font.id;
+                      return (
+                        <button
+                          key={font.id}
+                          type="button"
+                          data-testid={`admin-wallpaper-font-${font.id}`}
+                          onClick={() =>
+                            patchBackdrop({ wallpaperTitleFont: font.id })
+                          }
+                          className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                            active
+                              ? "border-sky-400 bg-sky-500/12 ring-2 ring-sky-400/35"
+                              : "border-sky-300/30 bg-white/55 hover:border-sky-400/60 dark:bg-slate-900/45"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                              {font.name}
+                            </span>
+                            {active && (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                            )}
+                          </div>
+                          <div
+                            className={`my-2 truncate text-lg text-[var(--fg-primary)] ${font.className}`}
+                          >
+                            Maki Cat
+                          </div>
+                          <p className="text-[10px] leading-snug text-[var(--fg-muted)]">
+                            {font.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 2) Site Mascot Manager */}
           {(() => {

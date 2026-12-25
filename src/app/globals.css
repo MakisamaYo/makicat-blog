@@ -1963,6 +1963,74 @@ img[data-zoomable="true"]:hover {
 }
 
 /* =========================================================
+   Site-Wide Minimalist Solid-Color Mode (Admin Configurable)
+   ========================================================= */
+html[data-backdrop-mode="solid"] body {
+  background: var(--site-solid-bg, #0b1120) !important;
+  background-image: none !important;
+}
+
+html[data-backdrop-mode="solid"] [data-backdrop-fx="true"],
+html[data-backdrop-mode="solid"] .cinema-optical-vignette {
+  opacity: 0 !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] {
+  --fg-primary: #0f172a;
+  --fg-secondary: #334155;
+  --fg-muted: #64748b;
+  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-bg-strong: #ffffff;
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.12);
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] .ice-glass,
+html[data-backdrop-mode="solid"][data-solid-tone="light"] .ice-glass-strong,
+html[data-backdrop-mode="solid"][data-solid-tone="light"] .ice-glass-whisper {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+  box-shadow: 0 8px 26px -14px rgba(15, 23, 42, 0.12) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] .hero-borderless-copy {
+  color: #1e293b !important;
+  text-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] .hero-clock-luminous {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .border-white\/25,
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .divide-white\/25 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] {
+  --fg-primary: #f8fafc;
+  --fg-secondary: #cbd5e1;
+  --fg-muted: #94a3b8;
+  --glass-bg: color-mix(in srgb, var(--site-solid-bg, #0b1120) 86%, white 14%);
+  --glass-bg-strong: color-mix(in srgb, var(--site-solid-bg, #0b1120) 82%, white 18%);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-shadow: 0 14px 36px -16px rgba(2, 6, 23, 0.72);
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-strong,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-whisper {
+  background: color-mix(in srgb, var(--site-solid-bg, #0b1120) 88%, white 12%) !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 14px 36px -18px rgba(2, 6, 23, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* =========================================================
    Homepage Fullscreen Wallpaper & Solid-Color Showcase Mode
    ========================================================= */
 .site-chrome-shell {
@@ -1976,9 +2044,7 @@ html[data-wallpaper-mode="true"] .site-chrome-shell {
 }
 
 html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-backdrop-fx="true"],
-html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-layer="true"],
-html[data-wallpaper-mode="true"][data-wallpaper-surface="solid"] [data-backdrop-fx="true"],
-html[data-wallpaper-mode="true"][data-wallpaper-surface="solid"] [data-snowfall-layer="true"] {
+html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-layer="true"] {
   opacity: 0 !important;
 }
 

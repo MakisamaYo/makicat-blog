@@ -2,7 +2,11 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
+  isLightHexColor,
+  normalizeBackdropSettings,
   normalizeThemePalette,
+  type SiteBackdropSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
 
@@ -36,9 +40,11 @@ const ThemeContext = createContext<ThemeContextValue>({
 export function ThemeProvider({
   children,
   initialPalette = "glacier",
+  initialBackdrop = DEFAULT_BACKDROP_SETTINGS,
 }: {
   children: React.ReactNode;
   initialPalette?: ThemePaletteId;
+  initialBackdrop?: SiteBackdropSettings;
 }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
   const [palette, setPaletteState] = useState<ThemePaletteId>(initialPalette);
@@ -46,6 +52,20 @@ export function ThemeProvider({
   const [clickFx, setClickFx] = useState<boolean>(true);
 
   useEffect(() => {
+    const applyBackdropDom = (cfg: SiteBackdropSettings) => {
+      const normalized = normalizeBackdropSettings(cfg);
+      document.documentElement.dataset.backdropMode = normalized.mode;
+      document.documentElement.dataset.solidTone = isLightHexColor(
+        normalized.solidColor
+      )
+        ? "light"
+        : "dark";
+      document.documentElement.style.setProperty(
+        "--site-solid-bg",
+        normalized.solidColor
+      );
+    };
+
     const savedTheme = localStorage.getItem("yukilog-theme") as ThemeMode | null;
     const isDarkDom = document.documentElement.classList.contains("dark");
     const initial: ThemeMode =
@@ -67,13 +87,22 @@ export function ThemeProvider({
 
     document.documentElement.dataset.palette = initialPalette;
     setPaletteState(initialPalette);
+    applyBackdropDom(initialBackdrop);
 
     const onSettingsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<{ themePalette?: string }>).detail;
+      const detail = (
+        e as CustomEvent<{
+          themePalette?: string;
+          backdrop?: SiteBackdropSettings;
+        }>
+      ).detail;
       if (detail?.themePalette) {
         const next = normalizeThemePalette(detail.themePalette);
         setPaletteState(next);
         document.documentElement.dataset.palette = next;
+      }
+      if (detail?.backdrop) {
+        applyBackdropDom(detail.backdrop);
       }
     };
     window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
@@ -83,7 +112,7 @@ export function ThemeProvider({
         onSettingsUpdated
       );
     };
-  }, [initialPalette]);
+  }, [initialPalette, initialBackdrop]);
 
   const setPalette = (nextRaw: ThemePaletteId) => {
     const next = normalizeThemePalette(nextRaw);

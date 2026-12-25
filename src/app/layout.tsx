@@ -6,8 +6,11 @@ import {
   getSiteSettingsAsync,
 } from "@/lib/site-settings";
 import {
+  DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
+  isLightHexColor,
   type MascotSettings,
+  type SiteBackdropSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -76,6 +79,7 @@ export default async function RootLayout({
 }>) {
   let initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
   let initialPalette: ThemePaletteId = "glacier";
+  let initialBackdrop: SiteBackdropSettings = DEFAULT_BACKDROP_SETTINGS;
   let initialMascot: MascotSettings = DEFAULT_MASCOT_SETTINGS;
   try {
     const settings = await getSiteSettingsAsync();
@@ -83,15 +87,32 @@ export default async function RootLayout({
       initialBackgrounds = settings.backgrounds;
     }
     initialPalette = settings.themePalette || "glacier";
+    initialBackdrop = settings.backdrop || DEFAULT_BACKDROP_SETTINGS;
     initialMascot = settings.mascot || DEFAULT_MASCOT_SETTINGS;
   } catch {
     initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
     initialPalette = "glacier";
+    initialBackdrop = DEFAULT_BACKDROP_SETTINGS;
     initialMascot = DEFAULT_MASCOT_SETTINGS;
   }
 
+  const initialSolidTone = isLightHexColor(initialBackdrop.solidColor)
+    ? "light"
+    : "dark";
+
   return (
-    <html lang="zh-CN" data-palette={initialPalette} suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      data-palette={initialPalette}
+      data-backdrop-mode={initialBackdrop.mode}
+      data-solid-tone={initialSolidTone}
+      style={
+        {
+          "--site-solid-bg": initialBackdrop.solidColor,
+        } as React.CSSProperties
+      }
+      suppressHydrationWarning
+    >
       <head>
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link
@@ -107,13 +128,16 @@ export default async function RootLayout({
         >
           跳转到正文
         </a>
-        <ThemeProvider initialPalette={initialPalette}>
+        <ThemeProvider
+          initialPalette={initialPalette}
+          initialBackdrop={initialBackdrop}
+        >
           <BackgroundProvider initialBackgrounds={initialBackgrounds}>
             <BookmarkProvider>
               <ImageZoomProvider>
                 <EntranceSplash />
                 <VisitorTracker />
-                <AmbientBackdrop />
+                <AmbientBackdrop initialBackdrop={initialBackdrop} />
                 <SnowfallCanvas />
                 <ClickSparkleLayer />
                 <div className="site-chrome-shell">

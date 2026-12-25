@@ -28,6 +28,7 @@ import {
   type SiteSettings,
 } from "@/lib/site-settings";
 import {
+  normalizeBackdropSettings,
   normalizeGalleryAlbum,
   normalizeGreetingSettings,
   normalizeMascotSettings,
@@ -504,6 +505,10 @@ export async function POST(request: Request) {
           typeof input.themePalette === "string"
             ? normalizeThemePalette(input.themePalette)
             : current.themePalette,
+        backdrop:
+          input.backdrop && typeof input.backdrop === "object"
+            ? normalizeBackdropSettings(input.backdrop)
+            : current.backdrop,
         mascot:
           input.mascot && typeof input.mascot === "object"
             ? normalizeMascotSettings(input.mascot)

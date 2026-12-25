@@ -355,4 +355,141 @@ export function resolveTimeGreeting(
   };
 }
 
+export type SiteBackdropMode = "wallpaper" | "solid";
+
+export type WallpaperFontId =
+  | "sans"
+  | "wenkai"
+  | "serif"
+  | "display"
+  | "italic"
+  | "mono";
+
+export interface SiteBackdropSettings {
+  mode: SiteBackdropMode;
+  solidColor: string;
+  wallpaperTitleFont: WallpaperFontId;
+}
+
+export interface SolidColorPreset {
+  name: string;
+  hex: string;
+  tone: "light" | "dark";
+}
+
+export const SITE_SOLID_COLORS: SolidColorPreset[] = [
+  { name: "极夜墨蓝", hex: "#0b1120", tone: "dark" },
+  { name: "曜石纯黑", hex: "#09090b", tone: "dark" },
+  { name: "冰川深海", hex: "#0c2d48", tone: "dark" },
+  { name: "星穹暮紫", hex: "#1e1b4b", tone: "dark" },
+  { name: "森语松青", hex: "#0f2926", tone: "dark" },
+  { name: "初雪纯白", hex: "#f4f7fb", tone: "light" },
+  { name: "冰晶浅蓝", hex: "#e0f2fe", tone: "light" },
+  { name: "樱雾柔粉", hex: "#fdf2f8", tone: "light" },
+];
+
+export interface WallpaperFontPreset {
+  id: WallpaperFontId;
+  name: string;
+  englishName: string;
+  description: string;
+  className: string;
+}
+
+export const WALLPAPER_FONT_PRESETS: WallpaperFontPreset[] = [
+  {
+    id: "sans",
+    name: "现代黑体",
+    englishName: "BOLD SANS",
+    description: "经典醒目无衬线字标，利落通透",
+    className: "font-sans font-black tracking-[-0.03em]",
+  },
+  {
+    id: "wenkai",
+    name: "霞鹜文楷",
+    englishName: "LXGW WENKAI",
+    description: "温润清雅的手写楷体，冬日文艺气息",
+    className: "font-wenkai font-normal tracking-[0.06em]",
+  },
+  {
+    id: "serif",
+    name: "杂志衬线",
+    englishName: "EDITORIAL SERIF",
+    description: "高雅电影海报衬线体，克制典雅",
+    className: "font-serif font-bold tracking-[0.02em]",
+  },
+  {
+    id: "display",
+    name: "极细电影体",
+    englishName: "CINEMA LIGHT",
+    description: "轻盈宽字距纤细字形，剧场版开场感",
+    className: "font-sans font-extralight tracking-[0.22em]",
+  },
+  {
+    id: "italic",
+    name: "黑胶艺术斜体",
+    englishName: "VINYL ITALIC",
+    description: "浪漫诗意斜体衬线，适合黑胶与蓝调壁纸",
+    className: "font-serif italic font-semibold tracking-[0.01em]",
+  },
+  {
+    id: "mono",
+    name: "赛博等宽",
+    englishName: "TECH MONO",
+    description: "极客终端等宽字形，硬核代码美学",
+    className: "font-mono font-bold tracking-[-0.02em]",
+  },
+];
+
+export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
+  mode: "wallpaper",
+  solidColor: "#0b1120",
+  wallpaperTitleFont: "sans",
+};
+
+export function isLightHexColor(hex: string): boolean {
+  const clean = (hex || "").replace("#", "").trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+
+export function getWallpaperFontClass(fontId?: WallpaperFontId | null): string {
+  const found = WALLPAPER_FONT_PRESETS.find((f) => f.id === fontId);
+  return found ? found.className : WALLPAPER_FONT_PRESETS[0].className;
+}
+
+export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_BACKDROP_SETTINGS };
+  }
+  const input = raw as Partial<SiteBackdropSettings>;
+  const mode: SiteBackdropMode =
+    input.mode === "solid" ? "solid" : "wallpaper";
+  const solidColor =
+    typeof input.solidColor === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(input.solidColor.trim())
+      ? input.solidColor.trim().toLowerCase()
+      : DEFAULT_BACKDROP_SETTINGS.solidColor;
+  const wallpaperTitleFont: WallpaperFontId = WALLPAPER_FONT_PRESETS.some(
+    (f) => f.id === input.wallpaperTitleFont
+  )
+    ? (input.wallpaperTitleFont as WallpaperFontId)
+    : DEFAULT_BACKDROP_SETTINGS.wallpaperTitleFont;
+  return {
+    mode,
+    solidColor,
+    wallpaperTitleFont,
+  };
+}
+
 
