@@ -44,7 +44,7 @@ const MEOW_NOTES = ["喵~", "踩雪 ❄", "🐾", "噗簌~", "软乎乎"];
  * - Auto-sleeps at 0% CPU when all prints have melted
  */
 export function SnowPawTrailZone() {
-  const { theme } = useYukiTheme();
+  const { theme, pureMode } = useYukiTheme();
   const isDarkRef = useRef(theme === "dark");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -54,6 +54,7 @@ export function SnowPawTrailZone() {
   }, [theme]);
 
   useEffect(() => {
+    if (pureMode) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
@@ -422,7 +423,11 @@ export function SnowPawTrailZone() {
       container.removeEventListener("pointerleave", onPointerLeave);
       container.removeEventListener("pointerdown", onPointerDown);
     };
-  }, []);
+  }, [pureMode]);
+
+  if (pureMode) {
+    return null;
+  }
 
   return (
     <div

@@ -37,11 +37,11 @@ interface SnowPawTrack {
 
 export function SnowfallCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { snowLevel, theme } = useYukiTheme();
+  const { snowLevel, theme, pureMode } = useYukiTheme();
   const pointerWindRef = useRef(0);
 
   useEffect(() => {
-    if (snowLevel === "off") return;
+    if (snowLevel === "off" || pureMode) return;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -479,9 +479,9 @@ export function SnowfallCanvas() {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [snowLevel, theme]);
+  }, [snowLevel, theme, pureMode]);
 
-  if (snowLevel === "off") return null;
+  if (snowLevel === "off" || pureMode) return null;
 
   return (
     <canvas

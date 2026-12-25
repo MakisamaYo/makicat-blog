@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useYukiTheme } from "./ThemeProvider";
 import {
   DEFAULT_PAPER_PLANE_MESSAGES,
   DEFAULT_PAPER_PLANE_SETTINGS,
@@ -470,6 +471,7 @@ export function HeroPaperPlane({
 }: {
   initialConfig?: PaperPlaneSettings;
 }) {
+  const { pureMode } = useYukiTheme();
   const [config, setConfig] = useState<PaperPlaneSettings>(() =>
     normalizePaperPlaneSettings(initialConfig)
   );
@@ -508,7 +510,7 @@ export function HeroPaperPlane({
   }, []);
 
   useEffect(() => {
-    if (!config.enabled) return;
+    if (!config.enabled || pureMode) return;
 
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -1152,9 +1154,9 @@ export function HeroPaperPlane({
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("yukilog:backdrop-switched", onBackdropSwitched);
     };
-  }, [config.enabled]);
+  }, [config.enabled, pureMode]);
 
-  if (!config.enabled) {
+  if (!config.enabled || pureMode) {
     return null;
   }
 

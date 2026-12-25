@@ -109,7 +109,14 @@ function getActiveRailKey(pathname: string): string {
 
 export function Navbar() {
   const pathname = usePathname();
-  const { theme, toggleTheme, snowLevel, cycleSnowLevel } = useYukiTheme();
+  const {
+    theme,
+    toggleTheme,
+    snowLevel,
+    cycleSnowLevel,
+    pureMode,
+    togglePureMode,
+  } = useYukiTheme();
   const { backgrounds, displayIndex, displayScene, isSwitching, cycleNext } =
     useBackground();
 
@@ -120,6 +127,8 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [dropletTick, setDropletTick] = useState(0);
+  const [pureToast, setPureToast] = useState<string | null>(null);
+  const pureToastTimerRef = useRef<number | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const progressTipRef = useRef<HTMLSpanElement | null>(null);
   const [pillStyle, setPillStyle] = useState<{
@@ -742,11 +751,15 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={cycleSnowLevel}
-                  title={snowTooltip}
-                  aria-label={snowTooltip}
+                  title={
+                    pureMode
+                      ? "纯净模式已关闭飘雪（点击右侧纯净按钮恢复特效）"
+                      : snowTooltip
+                  }
+                  aria-label={pureMode ? "纯净模式已关闭飘雪" : snowTooltip}
                   className={`relative flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-[0.94] ${
-                    snowLevel === "off"
-                      ? "text-[var(--fg-muted)] hover:bg-white/60 dark:hover:bg-slate-900/55"
+                    pureMode || snowLevel === "off"
+                      ? "text-[var(--fg-muted)] opacity-60 hover:bg-white/60 dark:hover:bg-slate-900/55"
                       : snowLevel === "blizzard"
                         ? "bg-sky-400/24 text-sky-600 shadow-sm dark:text-sky-200"
                         : "text-sky-500 hover:bg-white/70 dark:text-sky-300 dark:hover:bg-slate-900/65"
@@ -754,10 +767,12 @@ export function Navbar() {
                 >
                   <Snowflake
                     className={`h-3.5 w-3.5 ${
-                      snowLevel === "blizzard" ? "animate-spin-slow" : ""
+                      !pureMode && snowLevel === "blizzard"
+                        ? "animate-spin-slow"
+                        : ""
                     }`}
                   />
-                  {snowLevel !== "off" && (
+                  {!pureMode && snowLevel !== "off" && (
                     <span
                       aria-hidden="true"
                       className={`absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full ${
@@ -766,6 +781,58 @@ export function Navbar() {
                           : "bg-sky-400"
                       }`}
                     />
+                  )}
+                </button>
+
+                {/* All-FX Master Pure Mode Toggle (Magic Circles · Snowfall · Paper Plane · Click FX) */}
+                <button
+                  type="button"
+                  data-testid="navbar-pure-mode-btn"
+                  aria-pressed={pureMode}
+                  onClick={() => {
+                    const nextPure = !pureMode;
+                    togglePureMode();
+                    setPureToast(
+                      nextPure
+                        ? "纯净模式已开启 · 已关闭魔法阵、飘雪、纸飞机与点击特效"
+                        : "已恢复全站雪境特效"
+                    );
+                    if (pureToastTimerRef.current !== null) {
+                      window.clearTimeout(pureToastTimerRef.current);
+                    }
+                    pureToastTimerRef.current = window.setTimeout(() => {
+                      setPureToast(null);
+                      pureToastTimerRef.current = null;
+                    }, 2400);
+                  }}
+                  title={
+                    pureMode
+                      ? "纯净模式已开启（已关闭魔法阵 · 飘雪 · 纸飞机 · 点击特效，点击恢复）"
+                      : "关闭所有特效（魔法阵 · 飘雪 · 纸飞机 · 点击特效），进入纯净模式"
+                  }
+                  aria-label={
+                    pureMode
+                      ? "关闭纯净模式，恢复全站特效"
+                      : "开启纯净模式，关闭所有特效"
+                  }
+                  className={`group relative flex h-7 w-7 items-center justify-center rounded-xl transition active:scale-[0.94] ${
+                    pureMode
+                      ? "bg-emerald-500/18 text-emerald-700 shadow-sm dark:bg-emerald-400/20 dark:text-emerald-300"
+                      : "text-sky-600 hover:bg-white/70 hover:text-emerald-600 dark:text-sky-300 dark:hover:bg-slate-900/65 dark:hover:text-emerald-300"
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5 transition-transform duration-300 group-hover:scale-105" />
+                  {pureMode && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute h-[1.75px] w-4 -rotate-45 rounded-full bg-current"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.9)]"
+                      />
+                    </>
                   )}
                 </button>
 
@@ -879,7 +946,26 @@ export function Navbar() {
               </div>
             </nav>
 
-            <div className="border-t border-sky-300/25 px-5 py-4">
+            <div className="space-y-2 border-t border-sky-300/25 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  togglePureMode();
+                  setMobileOpen(false);
+                }}
+                className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition active:scale-[0.98] ${
+                  pureMode
+                    ? "border-emerald-400/55 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "border-sky-300/45 bg-white/75 text-[var(--fg-primary)] dark:bg-slate-900/75"
+                }`}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>
+                  {pureMode
+                    ? "纯净模式已开启（点击恢复特效）"
+                    : "关闭所有特效 · 进入纯净模式"}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -895,6 +981,24 @@ export function Navbar() {
           </div>,
           document.body
         )}
+
+      {/* Floating Pure-Mode Status Whisper Below Navbar */}
+      {pureToast && (
+        <div
+          role="status"
+          data-testid="navbar-pure-toast"
+          className="pointer-events-none fixed inset-x-0 top-[74px] z-50 flex justify-center px-4"
+        >
+          <div className="deck-panel-enter inline-flex items-center gap-2 rounded-full border border-white/75 bg-white/88 px-4 py-1.5 text-xs font-semibold text-slate-800 shadow-[0_12px_32px_-12px_rgba(14,165,233,0.45)] backdrop-blur-xl dark:border-sky-300/25 dark:bg-slate-900/88 dark:text-sky-100">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                pureMode ? "bg-emerald-500" : "bg-sky-400"
+              }`}
+            />
+            <span>{pureToast}</span>
+          </div>
+        </div>
+      )}
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

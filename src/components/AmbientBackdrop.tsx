@@ -119,7 +119,7 @@ export function AmbientBackdrop({
 }: {
   initialBackdrop?: SiteBackdropSettings;
 }) {
-  const { theme } = useYukiTheme();
+  const { theme, pureMode } = useYukiTheme();
   const { activeScene, activeRenderUrl, userPinned, transition } =
     useBackground();
   const isDark = theme === "dark";
@@ -187,12 +187,23 @@ export function AmbientBackdrop({
   }, []);
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (pureMode) {
+      if (canvas) {
+        const clearCtx = canvas.getContext("2d");
+        clearCtx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (stageRef.current) {
+        stageRef.current.style.transform = "scale(1.04)";
+      }
+      return;
+    }
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (prefersReducedMotion) return;
 
-    const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -1176,7 +1187,7 @@ export function AmbientBackdrop({
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [pureMode]);
 
   // 4-Style Creative Fluid Backdrop Transition Engine (0% CPU when idle)
   // Styles: liquid-wave | frost-prism | ink-bloom | aurora-curtain
@@ -1615,6 +1626,7 @@ export function AmbientBackdrop({
       <canvas
         ref={canvasRef}
         data-backdrop-fx="true"
+        data-pure-fx="true"
         className="absolute inset-0 h-full w-full transition-opacity duration-500"
       />
 
@@ -1622,6 +1634,7 @@ export function AmbientBackdrop({
       <div
         ref={leftOrbRef}
         data-backdrop-fx="true"
+        data-pure-fx="true"
         className="absolute -left-32 -top-32 h-[42rem] w-[42rem] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
           background: isDark
@@ -1632,6 +1645,7 @@ export function AmbientBackdrop({
       <div
         ref={rightOrbRef}
         data-backdrop-fx="true"
+        data-pure-fx="true"
         className="absolute -right-28 top-[18%] h-[38rem] w-[38rem] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
           background: isDark
@@ -1644,6 +1658,7 @@ export function AmbientBackdrop({
       <div
         ref={playRimRef}
         data-backdrop-fx="true"
+        data-pure-fx="true"
         style={{
           opacity: 0,
           boxShadow:

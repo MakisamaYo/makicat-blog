@@ -68,6 +68,9 @@ const THEME_INIT_SCRIPT = `
     } else {
       document.documentElement.classList.remove('dark');
     }
+    if (localStorage.getItem('yukilog-pure-mode') === '1') {
+      document.documentElement.dataset.pureMode = 'true';
+    }
   } catch (e) {}
 })();
 `;

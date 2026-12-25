@@ -21,12 +21,12 @@ const COLORS = [
 ];
 
 export function ClickSparkleLayer() {
-  const { clickFx } = useYukiTheme();
+  const { clickFx, pureMode } = useYukiTheme();
   const [bursts, setBursts] = useState<SparkBurst[]>([]);
   const idRef = useRef(0);
 
   useEffect(() => {
-    if (!clickFx) return;
+    if (!clickFx || pureMode) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const onPointerDown = (e: PointerEvent) => {
@@ -54,9 +54,9 @@ export function ClickSparkleLayer() {
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [clickFx]);
+  }, [clickFx, pureMode]);
 
-  if (!clickFx || bursts.length === 0) return null;
+  if (!clickFx || pureMode || bursts.length === 0) return null;
 
   return (
     <div

@@ -23,6 +23,8 @@ interface ThemeContextValue {
   cycleSnowLevel: () => void;
   clickFx: boolean;
   toggleClickFx: () => void;
+  pureMode: boolean;
+  togglePureMode: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -35,6 +37,8 @@ const ThemeContext = createContext<ThemeContextValue>({
   cycleSnowLevel: () => {},
   clickFx: true,
   toggleClickFx: () => {},
+  pureMode: false,
+  togglePureMode: () => {},
 });
 
 export function ThemeProvider({
@@ -50,6 +54,7 @@ export function ThemeProvider({
   const [palette, setPaletteState] = useState<ThemePaletteId>(initialPalette);
   const [snowLevel, setSnowLevel] = useState<SnowLevel>("gentle");
   const [clickFx, setClickFx] = useState<boolean>(true);
+  const [pureMode, setPureMode] = useState<boolean>(false);
 
   useEffect(() => {
     const applyBackdropDom = (cfg: SiteBackdropSettings) => {
@@ -84,6 +89,10 @@ export function ThemeProvider({
 
     const savedFx = localStorage.getItem("yukilog-click-fx");
     if (savedFx === "0") setClickFx(false);
+
+    const savedPure = localStorage.getItem("yukilog-pure-mode") === "1";
+    setPureMode(savedPure);
+    document.documentElement.dataset.pureMode = savedPure ? "true" : "false";
 
     document.documentElement.dataset.palette = initialPalette;
     setPaletteState(initialPalette);
@@ -159,6 +168,20 @@ export function ThemeProvider({
     });
   };
 
+  const togglePureMode = () => {
+    setPureMode((prev) => {
+      const next = !prev;
+      localStorage.setItem("yukilog-pure-mode", next ? "1" : "0");
+      document.documentElement.dataset.pureMode = next ? "true" : "false";
+      window.dispatchEvent(
+        new CustomEvent("yukilog:pure-mode-switched", {
+          detail: { pureMode: next },
+        })
+      );
+      return next;
+    });
+  };
+
   return (
     <ThemeContext.Provider
       value={{
@@ -171,6 +194,8 @@ export function ThemeProvider({
         cycleSnowLevel,
         clickFx,
         toggleClickFx,
+        pureMode,
+        togglePureMode,
       }}
     >
       {children}

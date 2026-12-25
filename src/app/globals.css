@@ -1971,7 +1971,9 @@ html[data-backdrop-mode="solid"] body {
 }
 
 html[data-backdrop-mode="solid"] [data-backdrop-fx="true"],
-html[data-backdrop-mode="solid"] .cinema-optical-vignette {
+html[data-backdrop-mode="solid"] .cinema-optical-vignette,
+html[data-pure-mode="true"] [data-pure-fx="true"],
+html[data-pure-mode="true"] .cinema-optical-vignette {
   opacity: 0 !important;
 }
 
