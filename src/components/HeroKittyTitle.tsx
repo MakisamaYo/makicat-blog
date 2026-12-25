@@ -269,6 +269,7 @@ export function HeroKittyTitle({
             {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
               ref={wordmarkRef}
+              data-hero-wordmark="true"
               className={`font-sans tracking-tight text-slate-900 dark:text-white ${
                 isTheater
                   ? "text-4xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-5xl xl:text-[54px] 2xl:text-[62px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
@@ -281,6 +282,7 @@ export function HeroKittyTitle({
 
             {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
             <span
+              data-hero-reel="true"
               className={`relative inline-flex items-center overflow-hidden rounded-2xl border backdrop-blur-md ${
                 isTheater
                   ? "h-12 min-w-[180px] border-white/58 bg-white/46 px-4 shadow-[0_12px_32px_-12px_rgba(14,116,198,0.18),inset_0_1px_0_rgba(255,255,255,0.8)] sm:h-14 sm:min-w-[236px] sm:px-5 dark:border-sky-200/20 dark:bg-slate-900/48 dark:shadow-[0_12px_32px_-12px_rgba(2,8,23,0.6),inset_0_1px_0_rgba(186,230,253,0.18)]"

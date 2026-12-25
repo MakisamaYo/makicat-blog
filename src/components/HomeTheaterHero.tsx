@@ -579,7 +579,7 @@ export function HomeTheaterHero({
         <HeroPaperPlane initialConfig={paperPlane} />
 
         {/* 1) Top Row: Crisp Ice-Frosted Mood Pill + Scene-Linked Vertical Anime Poster Poetry */}
-        <div className="relative z-20 flex items-start justify-between gap-4">
+        <div className="relative z-30 flex items-start justify-between gap-4">
           <div
             ref={topMetaRef}
             className="flex flex-wrap items-center gap-2.5 will-change-transform"
@@ -827,15 +827,18 @@ export function HomeTheaterHero({
         </div>
 
         {/* 2) Open Center Wallpaper Canvas */}
-        <div className="min-h-[28px] flex-1 sm:min-h-[40px] [@media(min-height:850px)]:min-h-[68px] [@media(min-height:980px)]:min-h-[160px]" />
+        <div
+          data-testid="hero-wallpaper-spacer"
+          className="hero-wallpaper-spacer min-h-[28px] flex-1 sm:min-h-[40px] [@media(min-height:850px)]:min-h-[68px] [@media(min-height:980px)]:min-h-[160px]"
+        />
 
-        {/* 3) Unified Lower-Stage Borderless 2-Zone Editorial Composition (100% flush with Navbar) */}
-        <div className="relative z-20 grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* 3) Unified Lower-Stage Borderless 2-Zone Editorial Composition (Becomes Paired Solid Cards in Solid Mode) */}
+        <div className="hero-solid-grid relative z-20 grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Zone (7 cols): Borderless Title + Tagline + Primary CTAs + Inline Scroll Cue */}
           <div
             ref={leftWingRef}
             data-testid="hero-left-plane"
-            className="relative will-change-transform lg:col-span-7"
+            className="hero-solid-card relative flex flex-col justify-between will-change-transform lg:col-span-7"
           >
             <HeroKittyTitle
               variant="theater"
@@ -891,7 +894,7 @@ export function HomeTheaterHero({
           <div
             ref={rightWingRef}
             data-testid="hero-right-plane"
-            className="relative will-change-transform lg:col-span-5"
+            className="hero-solid-card relative flex flex-col justify-between will-change-transform lg:col-span-5"
           >
             {/* Row 1: Micro-Editorial Hairline Header (mirrors left side's SCENE.01) */}
             <div className="mb-3.5 flex items-center gap-2.5">

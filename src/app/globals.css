@@ -1977,6 +1977,37 @@ html[data-pure-mode="true"] .cinema-optical-vignette {
   opacity: 0 !important;
 }
 
+html[data-backdrop-mode="solid"] #scene-hero {
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html[data-backdrop-mode="solid"] .hero-wallpaper-spacer {
+  min-height: 1.25rem !important;
+  height: 1.25rem !important;
+  flex: 0 0 auto !important;
+}
+
+html[data-backdrop-mode="solid"] [data-testid="hero-poetry-plane"],
+html[data-backdrop-mode="solid"] [data-testid="hero-ep-caption"] {
+  display: none !important;
+}
+
+html[data-backdrop-mode="solid"] .hero-solid-grid {
+  align-items: stretch !important;
+  gap: 1.5rem !important;
+}
+
+html[data-backdrop-mode="solid"] .hero-solid-card {
+  border-radius: 1.75rem;
+  padding: 1.75rem;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+  transition: background-color 320ms ease, border-color 320ms ease,
+    box-shadow 320ms ease;
+}
+
 html[data-backdrop-mode="solid"][data-solid-tone="light"] {
   --fg-primary: #0f172a;
   --fg-secondary: #334155;
@@ -2007,6 +2038,38 @@ html[data-backdrop-mode="solid"][data-solid-tone="light"] .hero-clock-luminous {
   text-shadow: none !important;
 }
 
+html[data-backdrop-mode="solid"][data-solid-tone="light"] [data-hero-wordmark="true"] {
+  color: #0f172a !important;
+  filter: none;
+  text-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] [data-hero-reel="true"] {
+  background: #f1f5f9 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] [data-hero-reel="true"] span {
+  color: #0f172a;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .hero-solid-card a[href="/moments"],
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .hero-solid-card a[href="/acg"],
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .hero-solid-card button[aria-label="下滑浏览雪境精选"] {
+  background: #f1f5f9 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  color: #1e293b !important;
+  box-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero [data-testid="hero-clock-mood-badge"] {
+  background: rgba(14, 165, 233, 0.12) !important;
+  border-color: rgba(14, 165, 233, 0.28) !important;
+  color: #0369a1 !important;
+  box-shadow: none !important;
+}
+
 html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .border-white\/25,
 html[data-backdrop-mode="solid"][data-solid-tone="light"] #scene-hero .divide-white\/25 > :not([hidden]) ~ :not([hidden]) {
   border-color: rgba(15, 23, 42, 0.12) !important;
@@ -2030,6 +2093,64 @@ html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-whisper {
   box-shadow: 0 14px 36px -18px rgba(2, 6, 23, 0.75) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] [data-hero-wordmark="true"] {
+  color: #ffffff !important;
+  text-shadow: 0 4px 20px rgba(2, 6, 23, 0.6) !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] [data-hero-reel="true"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] [data-hero-reel="true"] span {
+  color: #e0f2fe;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] #scene-hero .hero-solid-card a[href="/moments"],
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] #scene-hero .hero-solid-card a[href="/acg"],
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] #scene-hero .hero-solid-card button[aria-label="下滑浏览雪境精选"] {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] #scene-hero .hero-solid-card {
+  background: color-mix(in srgb, var(--site-solid-bg, #0b1120) 86%, white 14%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] header a,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] header span.text-slate-900 {
+  color: #f8fafc;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] #scene-hero > div:first-of-type > div > div:first-child,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] [data-testid="hero-wallpaper-mode-btn"] {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .bg-white\/60,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .bg-white\/50,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .bg-white\/70,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .bg-white\/80 {
+  background-color: transparent !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-900,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-700,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-600 {
+  color: #cbd5e1 !important;
 }
 
 /* =========================================================
