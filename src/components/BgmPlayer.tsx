@@ -75,6 +75,8 @@ export function BgmPlayer() {
   const [duration, setDuration] = useState(0);
   const [eqPreset, setEqPreset] = useState<AcousticPreset>("crystal");
   const [sleepEndAt, setSleepEndAt] = useState<number | null>(null);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -666,8 +668,18 @@ export function BgmPlayer() {
     );
   };
 
+  const showAudioNotice = useCallback((msg: string) => {
+    setAudioNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setAudioNotice(null);
+      noticeTimerRef.current = null;
+    }, 4200);
+  }, []);
+
   const handleQuickTogglePlay = () => {
     ensureAudioGraph();
+    setAudioNotice(null);
     setPlaying((p) => !p);
   };
 
@@ -676,6 +688,15 @@ export function BgmPlayer() {
       data-testid="bgm-floating-dock"
       className="fixed bottom-[86px] right-3 z-40 sm:right-6 lg:bottom-[76px]"
     >
+      {audioNotice && (
+        <div
+          role="status"
+          className="mb-2 max-w-[260px] rounded-2xl border border-amber-300/60 bg-white/92 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-800 shadow-lg backdrop-blur-md dark:border-amber-400/35 dark:bg-slate-900/92 dark:text-amber-200"
+        >
+          {audioNotice}
+        </div>
+      )}
+
       {/* Hidden HTML5 Audio Engine for real cloud MP3/FLAC/OGG tracks */}
       <audio
         ref={audioRef}
@@ -683,7 +704,16 @@ export function BgmPlayer() {
         preload="metadata"
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onError={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false);
+          if (currentTrack?.audioUrl?.startsWith("/api/netease/stream")) {
+            showAudioNotice(
+              `《${currentTrack.title}》受网易云 VIP/版权限制，暂无法直链播放，可在后台补传本地 MP3`
+            );
+          } else if (currentTrack?.audioUrl) {
+            showAudioNotice(`《${currentTrack.title}》音频加载失败，请检查链接`);
+          }
+        }}
         onEnded={nextTrack}
       />
 
