@@ -13,6 +13,7 @@ import {
   Copy,
   Gamepad2,
   MapPin,
+  Maximize2,
   Snowflake,
   Sparkles,
   Tv,
@@ -31,6 +32,10 @@ import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
 import { HeroPaperPlane } from "./HeroPaperPlane";
 import { HomeBackdropPrism } from "./HomeBackdropPrism";
+import {
+  HomeWallpaperMode,
+  type WallpaperSurfaceMode,
+} from "./HomeWallpaperMode";
 import { InteractiveAvatar } from "./InteractiveAvatar";
 
 interface HomeTheaterHeroProps {
@@ -199,6 +204,10 @@ export function HomeTheaterHero({
   );
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [wallpaperModeOpen, setWallpaperModeOpen] = useState(false);
+  const [wallpaperInitialSurface, setWallpaperInitialSurface] = useState<
+    WallpaperSurfaceMode | undefined
+  >(undefined);
   const [uidPhase, setUidPhase] = useState<"closed" | "loading" | "open" | "exiting">("closed");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -281,6 +290,23 @@ export function HomeTheaterHero({
       if (uidTimerRef.current !== null) {
         window.clearTimeout(uidTimerRef.current);
       }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onOpenWallpaper = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ surface?: WallpaperSurfaceMode }>
+      ).detail;
+      setWallpaperInitialSurface(detail?.surface);
+      setWallpaperModeOpen(true);
+    };
+    window.addEventListener("yukilog:open-wallpaper-mode", onOpenWallpaper);
+    return () => {
+      window.removeEventListener(
+        "yukilog:open-wallpaper-mode",
+        onOpenWallpaper
+      );
     };
   }, []);
 
@@ -463,6 +489,19 @@ export function HomeTheaterHero({
             >
               {String(displayIndex + 1).padStart(2, "0")} · {displayScene.title}
             </span>
+            <button
+              type="button"
+              data-testid="hero-wallpaper-mode-btn"
+              onClick={() => {
+                setWallpaperInitialSurface(undefined);
+                setWallpaperModeOpen(true);
+              }}
+              title="进入主页壁纸观赏模式（支持居中 Maki Cat、纯色背景与一键纯享）"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/65 bg-white/58 px-3 py-1.5 text-[11px] font-bold tracking-wider text-slate-900 shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white/85 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/58 dark:text-sky-100 dark:hover:bg-slate-900/82"
+            >
+              <Maximize2 className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
+              <span>壁纸模式</span>
+            </button>
           </div>
 
           <div
@@ -713,6 +752,13 @@ export function HomeTheaterHero({
           </div>
         </div>
       </section>
+
+      {/* Fullscreen Homepage Wallpaper & Solid-Color Showcase Mode */}
+      <HomeWallpaperMode
+        open={wallpaperModeOpen}
+        initialSurface={wallpaperInitialSurface}
+        onClose={() => setWallpaperModeOpen(false)}
+      />
 
       {/* Portaled Frosted Acrylic Game UID Pass Modal (Crystal Scan Loading + Smooth Exit) */}
       {mounted &&

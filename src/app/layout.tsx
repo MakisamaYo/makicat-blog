@@ -116,19 +116,21 @@ export default async function RootLayout({
                 <AmbientBackdrop />
                 <SnowfallCanvas />
                 <ClickSparkleLayer />
-                <Navbar />
-                <main
-                  id="main-content"
-                  className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
-                >
-                  <PageTransition>{children}</PageTransition>
-                </main>
-                <Footer />
-                <MobileBottomDock />
-                <MakiMascot initialConfig={initialMascot} />
-                <BackToTopButton />
-                <GlobalLyricsBar />
-                <BgmPlayer />
+                <div className="site-chrome-shell">
+                  <Navbar />
+                  <main
+                    id="main-content"
+                    className="relative z-10 mx-auto min-h-[calc(100vh-14rem)] max-w-6xl px-4 pb-8 pt-24 sm:px-6"
+                  >
+                    <PageTransition>{children}</PageTransition>
+                  </main>
+                  <Footer />
+                  <MobileBottomDock />
+                  <MakiMascot initialConfig={initialMascot} />
+                  <BackToTopButton />
+                  <GlobalLyricsBar />
+                  <BgmPlayer />
+                </div>
               </ImageZoomProvider>
             </BookmarkProvider>
           </BackgroundProvider>

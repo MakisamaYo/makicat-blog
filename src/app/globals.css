@@ -1962,6 +1962,39 @@ img[data-zoomable="true"]:hover {
     0 0 16px rgba(56, 189, 248, 0.58);
 }
 
+/* =========================================================
+   Homepage Fullscreen Wallpaper & Solid-Color Showcase Mode
+   ========================================================= */
+.site-chrome-shell {
+  transition: opacity 280ms ease;
+}
+
+html[data-wallpaper-mode="true"] .site-chrome-shell {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-backdrop-fx="true"],
+html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-layer="true"],
+html[data-wallpaper-mode="true"][data-wallpaper-surface="solid"] [data-backdrop-fx="true"],
+html[data-wallpaper-mode="true"][data-wallpaper-surface="solid"] [data-snowfall-layer="true"] {
+  opacity: 0 !important;
+}
+
+@keyframes wallpaperModeEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.wallpaper-mode-enter {
+  animation: wallpaperModeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;

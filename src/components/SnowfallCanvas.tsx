@@ -486,8 +486,9 @@ export function SnowfallCanvas() {
   return (
     <canvas
       ref={canvasRef}
+      data-snowfall-layer="true"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-20 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-20 h-full w-full transition-opacity duration-500"
     />
   );
 }

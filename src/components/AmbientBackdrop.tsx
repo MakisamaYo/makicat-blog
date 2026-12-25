@@ -1576,12 +1576,17 @@ export function AmbientBackdrop() {
       />
 
       {/* Creative Living ACG Canvas: Static Astrolabe + Water Ripples -> Playing Soundwave Curtain + Notes + Beat Halos */}
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        data-backdrop-fx="true"
+        className="absolute inset-0 h-full w-full transition-opacity duration-500"
+      />
 
       {/* Luminous Prismatic Orbs (Pure GPU Radial Gradients — zero expensive CSS blur-[120px] filter!) */}
       <div
         ref={leftOrbRef}
-        className="absolute -left-32 -top-32 h-[42rem] w-[42rem] rounded-full will-change-transform"
+        data-backdrop-fx="true"
+        className="absolute -left-32 -top-32 h-[42rem] w-[42rem] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
           background: isDark
             ? "radial-gradient(circle, rgba(99, 102, 241, 0.34) 0%, rgba(56, 189, 248, 0.12) 44%, transparent 72%)"
@@ -1590,7 +1595,8 @@ export function AmbientBackdrop() {
       />
       <div
         ref={rightOrbRef}
-        className="absolute -right-28 top-[18%] h-[38rem] w-[38rem] rounded-full will-change-transform"
+        data-backdrop-fx="true"
+        className="absolute -right-28 top-[18%] h-[38rem] w-[38rem] rounded-full transition-opacity duration-500 will-change-transform"
         style={{
           background: isDark
             ? "radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(244, 114, 182, 0.1) 46%, transparent 72%)"
@@ -1601,6 +1607,7 @@ export function AmbientBackdrop() {
       {/* Playing-Mode Exclusive MV Edge Aura Frame (fades in smoothly when music starts) */}
       <div
         ref={playRimRef}
+        data-backdrop-fx="true"
         style={{
           opacity: 0,
           boxShadow:
@@ -1611,6 +1618,7 @@ export function AmbientBackdrop() {
 
       {/* Galgame Time-of-Day Glaze (Day) / Tranquil Starlit Depth Veil (Night) */}
       <div
+        data-backdrop-fx="true"
         className={`absolute inset-0 bg-gradient-to-b transition-all duration-1000 ${
           isDark
             ? "from-slate-950/24 via-slate-950/36 to-slate-950/68"

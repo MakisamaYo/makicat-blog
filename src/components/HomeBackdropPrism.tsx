@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, LayoutGrid, Loader2, Sparkles, X } from "lucide-react";
+import { Check, LayoutGrid, Loader2, Maximize2, Sparkles, X } from "lucide-react";
 import { getOptimizedImageUrl } from "@/lib/media";
 import {
   BACKDROP_THUMB_QUALITY,
@@ -455,23 +455,38 @@ export function HomeBackdropPrism({
               {/* Clean Footer */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-900/10 pt-3 text-xs text-[var(--fg-muted)] dark:border-sky-200/12">
                 <span>点击任意画布切换背景，切景自动轮换 4 种流体转场</span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setShutterTick((n) => n + 1);
-                    setSpinDeg((d) => d + 180);
-                    cycleNext({
-                      x: rect.left + rect.width / 2,
-                      y: rect.top + rect.height / 2,
-                    });
-                    setDeckOpen(false);
-                  }}
-                  className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>切换下一张</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeckOpen(false);
+                      window.dispatchEvent(
+                        new CustomEvent("yukilog:open-wallpaper-mode")
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/50 bg-white/72 px-3 py-1.5 text-xs font-bold text-sky-800 transition hover:border-sky-400 hover:bg-white dark:border-sky-300/25 dark:bg-slate-900/65 dark:text-sky-200 dark:hover:bg-slate-900/90"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>壁纸模式</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setShutterTick((n) => n + 1);
+                      setSpinDeg((d) => d + 180);
+                      cycleNext({
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                      });
+                      setDeckOpen(false);
+                    }}
+                    className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>切换下一张</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>,
