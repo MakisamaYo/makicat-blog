@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -349,7 +349,7 @@ export function WallpaperRollingSubtitle({
   );
 }
 
-export function HomeWallpaperMode({
+export const HomeWallpaperMode = memo(function HomeWallpaperMode({
   open,
   onClose,
   backdropConfig = DEFAULT_BACKDROP_SETTINGS,
@@ -639,6 +639,7 @@ export function HomeWallpaperMode({
 
   if (!mounted || phase === "closed") return null;
 
+  const isEntering = phase === "entering";
   const isExiting = phase === "exiting";
   const isLightSolid = isSiteSolid && isLightHexColor(backdropCfg.solidColor);
   const displayIdx = String(displayIndex + 1).padStart(2, "0");
@@ -646,8 +647,8 @@ export function HomeWallpaperMode({
   const titleFontClass = getWallpaperFontClass(backdropCfg.wallpaperTitleFont);
 
   const dockShellClass = isLightSolid
-    ? "border-slate-900/12 bg-white/84 text-slate-800 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18)]"
-    : "border-white/20 bg-slate-950/64 text-white shadow-[0_22px_56px_-14px_rgba(2,6,23,0.75)]";
+    ? "border-slate-900/14 bg-white/90 text-slate-800 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18)]"
+    : "border-white/22 bg-slate-950/76 text-white shadow-[0_22px_56px_-14px_rgba(2,6,23,0.75)]";
 
   const dividerClass = isLightSolid ? "bg-slate-900/12" : "bg-white/18";
 
@@ -688,7 +689,11 @@ export function HomeWallpaperMode({
         aria-hidden={!showCenterTitle}
         data-testid="wallpaper-center-title"
         className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center ${
-          isExiting ? "wallpaper-stage-exit" : "wallpaper-stage-enter"
+          isExiting
+            ? "wallpaper-stage-exit"
+            : isEntering
+              ? "wallpaper-stage-enter"
+              : ""
         }`}
       >
         <div
@@ -829,21 +834,26 @@ export function HomeWallpaperMode({
         </div>
       )}
 
-      {/* Sleek Collapsible Floating Bottom Control Dock */}
+      {/* Sleek Collapsible Floating Bottom Control Dock (Isolated GPU layer — zero backdrop-filter flicker) */}
       <div
         data-testid="wallpaper-control-dock"
         data-collapsed={dockCollapsed ? "true" : "false"}
         onClick={(e) => e.stopPropagation()}
+        style={{ isolation: "isolate" }}
         className={`pointer-events-none fixed inset-x-0 bottom-5 z-[98] flex flex-col items-center justify-end px-3 ${
-          isExiting ? "wallpaper-dock-exit" : "wallpaper-dock-enter"
+          isExiting
+            ? "wallpaper-dock-exit"
+            : isEntering
+              ? "wallpaper-dock-enter"
+              : ""
         }`}
       >
         {/* Full Expanded Control Bar */}
         <div
-          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${dockShellClass} ${
+          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-md transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${dockShellClass} ${
             dockCollapsed
-              ? "pointer-events-none translate-y-5 scale-90 opacity-0"
-              : "pointer-events-auto translate-y-0 scale-100 opacity-100"
+              ? "pointer-events-none invisible translate-y-5 scale-90 opacity-0"
+              : "pointer-events-auto visible translate-y-0 scale-100 opacity-100"
           }`}
         >
           {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
@@ -999,10 +1009,10 @@ export function HomeWallpaperMode({
           onClick={() => setDockCollapsed(false)}
           title="展开壁纸模式控制栏（快捷键 H）"
           aria-label="展开壁纸模式控制栏"
-          className={`absolute bottom-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:opacity-100 active:scale-95 ${dockShellClass} ${
+          className={`absolute bottom-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold backdrop-blur-md transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:opacity-100 active:scale-95 ${dockShellClass} ${
             dockCollapsed
-              ? "pointer-events-auto translate-y-0 scale-100 opacity-65"
-              : "pointer-events-none translate-y-3 scale-90 opacity-0"
+              ? "pointer-events-auto visible translate-y-0 scale-100 opacity-75"
+              : "pointer-events-none invisible translate-y-3 scale-90 opacity-0"
           }`}
         >
           <ChevronUp className="h-3.5 w-3.5" />
@@ -1012,4 +1022,4 @@ export function HomeWallpaperMode({
     </div>,
     document.body
   );
-}
+});

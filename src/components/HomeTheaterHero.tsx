@@ -349,6 +349,10 @@ export function HomeTheaterHero({
       ? resolveTimeGreeting(clock.hour, greetingCfg)
       : null;
 
+  const handleCloseWallpaperMode = useCallback(() => {
+    setWallpaperModeOpen(false);
+  }, []);
+
   const openUidModal = useCallback(() => {
     if (uidTimerRef.current !== null) {
       window.clearTimeout(uidTimerRef.current);
@@ -1166,7 +1170,7 @@ export function HomeTheaterHero({
         backdropConfig={backdropState}
         bilibiliUrl={bilibiliUrl}
         githubUrl={githubUrl}
-        onClose={() => setWallpaperModeOpen(false)}
+        onClose={handleCloseWallpaperMode}
       />
 
       {/* Portaled Frosted Acrylic Game UID Pass Modal (Crystal Scan Loading + Smooth Exit) */}
