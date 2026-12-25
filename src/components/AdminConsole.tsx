@@ -94,6 +94,25 @@ import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalImage } from "@/components/CrystalImage";
 
+type BatchScope =
+  | "post"
+  | "moment"
+  | "comment"
+  | "gallery"
+  | "acg"
+  | "friend"
+  | "bgm";
+
+const EMPTY_SELECTION: Record<BatchScope, string[]> = {
+  post: [],
+  moment: [],
+  comment: [],
+  gallery: [],
+  acg: [],
+  friend: [],
+  bgm: [],
+};
+
 type TabKey =
   | "overview"
   | "posts"
@@ -258,6 +277,8 @@ export function AdminConsole() {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [selectedMap, setSelectedMap] =
+    useState<Record<BatchScope, string[]>>(EMPTY_SELECTION);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -1465,6 +1486,226 @@ export function AdminConsole() {
     }
   };
 
+  // ---------- Unified Multi-Select & Batch Actions ----------
+  const isItemSelected = (scope: BatchScope, id: string) =>
+    selectedMap[scope].includes(id);
+
+  const toggleItemSelect = (scope: BatchScope, id: string) => {
+    setSelectedMap((prev) => {
+      const cur = prev[scope];
+      const next = cur.includes(id)
+        ? cur.filter((x) => x !== id)
+        : [...cur, id];
+      return { ...prev, [scope]: next };
+    });
+  };
+
+  const toggleSelectAll = (scope: BatchScope, allIds: string[]) => {
+    setSelectedMap((prev) => {
+      const cur = prev[scope];
+      const allSelected =
+        allIds.length > 0 && allIds.every((id) => cur.includes(id));
+      return { ...prev, [scope]: allSelected ? [] : [...allIds] };
+    });
+  };
+
+  const invertSelection = (scope: BatchScope, allIds: string[]) => {
+    setSelectedMap((prev) => {
+      const curSet = new Set(prev[scope]);
+      return {
+        ...prev,
+        [scope]: allIds.filter((id) => !curSet.has(id)),
+      };
+    });
+  };
+
+  const clearSelection = (scope: BatchScope) => {
+    setSelectedMap((prev) => ({ ...prev, [scope]: [] }));
+  };
+
+  const handleBatchDelete = async (
+    scope: Exclude<BatchScope, "comment">,
+    label: string,
+    targetIds?: string[]
+  ) => {
+    const ids = targetIds ?? selectedMap[scope];
+    if (ids.length === 0) return;
+    if (
+      !window.confirm(
+        `确定要永久删除已选中的 ${ids.length} 条${label}吗？此操作无法撤销。`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "batch_delete", kind: scope, ids }),
+      });
+      const data = (await res.json()) as {
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "批量删除失败");
+        return;
+      }
+      clearSelection(scope);
+      if (scope === "bgm") {
+        window.dispatchEvent(new Event("yukilog:bgm-reload"));
+      }
+      showToast("ok", data.message || `已批量删除 ${ids.length} 条${label}`);
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBatchGalleryAlbum = async (
+    album: GalleryAlbum,
+    targetIds?: string[]
+  ) => {
+    const ids = targetIds ?? selectedMap.gallery;
+    if (ids.length === 0) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "batch_gallery_album", ids, album }),
+      });
+      const data = (await res.json()) as {
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "批量分类失败");
+        return;
+      }
+      clearSelection("gallery");
+      showToast("ok", data.message || `已将 ${ids.length} 张作品移至「${album}」`, "/gallery");
+      await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBatchComments = async (
+    op: "approved" | "pending" | "delete",
+    targetKeys?: string[]
+  ) => {
+    const keys = targetKeys ?? selectedMap.comment;
+    if (keys.length === 0) return;
+    if (
+      op === "delete" &&
+      !window.confirm(
+        `确定要永久删除已选中的 ${keys.length} 条评论/留言吗？此操作无法撤销。`
+      )
+    ) {
+      return;
+    }
+    const items = keys
+      .map((key) => {
+        const sep = key.indexOf("::");
+        if (sep < 0) return null;
+        return { momentId: key.slice(0, sep), id: key.slice(sep + 2) };
+      })
+      .filter((x): x is { momentId: string; id: string } => Boolean(x));
+    if (items.length === 0) return;
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "batch_comments", op, items }),
+      });
+      const data = (await res.json()) as {
+        momentComments?: MomentCommentsMap;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "批量处理评论失败");
+        return;
+      }
+      if (data.momentComments) setCommentsMap(data.momentComments);
+      clearSelection("comment");
+      showToast("ok", data.message || "批量操作已完成！");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderBatchToolbar = (
+    scope: BatchScope,
+    allIds: string[],
+    label: string,
+    extraActions?: React.ReactNode
+  ) => {
+    if (allIds.length === 0) return null;
+    const activeIds = selectedMap[scope].filter((id) => allIds.includes(id));
+    const count = activeIds.length;
+    const allSelected = count > 0 && count === allIds.length;
+
+    return (
+      <div
+        data-testid={`batch-toolbar-${scope}`}
+        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-300/35 bg-white/55 px-3 py-2 text-xs dark:border-sky-300/18 dark:bg-slate-900/50"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[var(--fg-primary)]">
+            <input
+              type="checkbox"
+              data-testid={`batch-select-all-${scope}`}
+              checked={allSelected}
+              onChange={() => toggleSelectAll(scope, allIds)}
+              className="h-3.5 w-3.5 cursor-pointer rounded accent-sky-500"
+            />
+            <span>全选</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => invertSelection(scope, allIds)}
+            className="rounded-lg border border-sky-300/35 bg-white/60 px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/55"
+          >
+            反选
+          </button>
+          <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+            已选 <strong className="text-sky-600 dark:text-sky-300">{count}</strong> / {allIds.length}
+          </span>
+        </div>
+
+        {count > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {extraActions}
+            {scope !== "comment" && (
+              <button
+                type="button"
+                disabled={saving}
+                data-testid={`batch-delete-${scope}`}
+                onClick={() => void handleBatchDelete(scope, label, activeIds)}
+                className="inline-flex items-center gap-1 rounded-xl bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-500/25 disabled:opacity-50 dark:text-rose-300"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>批量删除 ({count})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => clearSelection(scope)}
+              className="rounded-lg px-1.5 py-1 text-[11px] font-medium text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+            >
+              取消
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // ---------- Storage Badge ----------
   const storageMeta =
     storageProvider === "netlify-blobs"
@@ -2415,13 +2656,31 @@ export function AdminConsole() {
             <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
               📚 已发布文章 ({posts.length})
             </h3>
+            {renderBatchToolbar(
+              "post",
+              posts.map((p) => p.slug),
+              "文章"
+            )}
             <div className="mt-3 space-y-2.5">
-              {posts.map((post) => (
+              {posts.map((post) => {
+                const checked = isItemSelected("post", post.slug);
+                return (
                 <div
                   key={post.slug}
-                  className="rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
+                  className={`rounded-2xl border p-3 transition ${
+                    checked
+                      ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                      : "border-sky-300/30 bg-white/45 dark:bg-slate-900/40"
+                  }`}
                 >
                   <div className="flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`选择文章 ${post.title}`}
+                      checked={checked}
+                      onChange={() => toggleItemSelect("post", post.slug)}
+                      className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                    />
                     <img
                       src={getOptimizedImageUrl(post.cover, 320, 78)}
                       alt={post.title}
@@ -2465,7 +2724,8 @@ export function AdminConsole() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -2689,16 +2949,34 @@ export function AdminConsole() {
             <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
               💭 全部碎碎念 ({moments.length})
             </h3>
+            {renderBatchToolbar(
+              "moment",
+              moments.map((m) => m.id),
+              "碎碎念"
+            )}
             <div className="mt-3 max-h-[640px] space-y-3 overflow-y-auto pr-1">
-              {moments.map((m) => (
+              {moments.map((m) => {
+                const checked = isItemSelected("moment", m.id);
+                return (
                 <div
                   key={m.id}
-                  className="rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 dark:bg-slate-900/40"
+                  className={`rounded-2xl border p-3.5 transition ${
+                    checked
+                      ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                      : "border-sky-300/30 bg-white/45 dark:bg-slate-900/40"
+                  }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
-                    <span className="font-semibold text-sky-600 dark:text-sky-300">
-                      {m.mood}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--fg-muted)]">
+                    <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-sky-600 dark:text-sky-300">
+                      <input
+                        type="checkbox"
+                        aria-label={`选择碎碎念 ${m.content.slice(0, 12)}`}
+                        checked={checked}
+                        onChange={() => toggleItemSelect("moment", m.id)}
+                        className="h-3.5 w-3.5 cursor-pointer rounded accent-sky-500"
+                      />
+                      <span>{m.mood}</span>
+                    </label>
                     <span className="font-mono">{m.date}</span>
                   </div>
                   <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[var(--fg-primary)]">
@@ -2735,7 +3013,8 @@ export function AdminConsole() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -2802,6 +3081,71 @@ export function AdminConsole() {
             })}
           </div>
 
+          {renderBatchToolbar(
+            "comment",
+            flatComments.map(({ comment }) => `${comment.momentId}::${comment.id}`),
+            "评论",
+            <>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() =>
+                  void handleBatchComments(
+                    "approved",
+                    selectedMap.comment.filter((k) =>
+                      flatComments.some(
+                        ({ comment }) =>
+                          `${comment.momentId}::${comment.id}` === k
+                      )
+                    )
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/25 disabled:opacity-50 dark:text-emerald-300"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                <span>批量通过</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() =>
+                  void handleBatchComments(
+                    "pending",
+                    selectedMap.comment.filter((k) =>
+                      flatComments.some(
+                        ({ comment }) =>
+                          `${comment.momentId}::${comment.id}` === k
+                      )
+                    )
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl border border-amber-400/45 bg-amber-500/12 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-500/22 disabled:opacity-50 dark:text-amber-200"
+              >
+                <span>批量隐藏</span>
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                data-testid="batch-delete-comment"
+                onClick={() =>
+                  void handleBatchComments(
+                    "delete",
+                    selectedMap.comment.filter((k) =>
+                      flatComments.some(
+                        ({ comment }) =>
+                          `${comment.momentId}::${comment.id}` === k
+                      )
+                    )
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-500/25 disabled:opacity-50 dark:text-rose-300"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>批量删除</span>
+              </button>
+            </>
+          )}
+
           {flatComments.length === 0 ? (
             <div className="rounded-2xl border border-sky-300/30 bg-white/40 py-14 text-center text-sm text-[var(--fg-muted)] dark:bg-slate-900/35">
               没有匹配的碎碎念评论或留言 🐾
@@ -2810,18 +3154,29 @@ export function AdminConsole() {
             <div className="space-y-3">
               {flatComments.map(({ comment, momentSnippet }) => {
                 const draftKey = `${comment.momentId}:${comment.id}`;
+                const batchKey = `${comment.momentId}::${comment.id}`;
+                const checked = isItemSelected("comment", batchKey);
                 const isPending = comment.status === "pending";
                 return (
                   <div
                     key={comment.id}
                     className={`rounded-2xl border p-4 transition ${
-                      isPending
-                        ? "border-amber-400/65 bg-amber-50/45 dark:border-amber-400/45 dark:bg-amber-950/20"
-                        : "border-sky-300/35 bg-white/50 dark:bg-slate-900/45"
+                      checked
+                        ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                        : isPending
+                          ? "border-amber-400/65 bg-amber-50/45 dark:border-amber-400/45 dark:bg-amber-950/20"
+                          : "border-sky-300/35 bg-white/50 dark:bg-slate-900/45"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`选择评论 ${comment.author}`}
+                          checked={checked}
+                          onChange={() => toggleItemSelect("comment", batchKey)}
+                          className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                        />
                         {comment.isAuthor ? (
                           <img
                             src="/images/avatar-maki.jpg"
@@ -3165,55 +3520,99 @@ export function AdminConsole() {
                 })}
               </div>
             </div>
-            <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
-              {galleryList
-                .filter(
-                  (photo) =>
-                    galFilterAlbum === "全部图片" ||
-                    normalizeGalleryAlbum(photo.album) === galFilterAlbum
-                )
-                .map((photo) => (
-                <div
-                  key={photo.id}
-                  className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
-                >
-                  <img
-                    src={getOptimizedImageUrl(photo.url, 320, 78)}
-                    alt={photo.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-14 w-20 shrink-0 rounded-xl object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
-                      {photo.featured ? "★ " : ""}
-                      {photo.title}
-                    </p>
-                    <p className="text-[11px] text-[var(--fg-muted)]">
-                      {normalizeGalleryAlbum(photo.album)} · {photo.date}
-                    </p>
+            {(() => {
+              const visibleGallery = galleryList.filter(
+                (photo) =>
+                  galFilterAlbum === "全部图片" ||
+                  normalizeGalleryAlbum(photo.album) === galFilterAlbum
+              );
+              return (
+                <>
+                  {renderBatchToolbar(
+                    "gallery",
+                    visibleGallery.map((p) => p.id),
+                    "相册作品",
+                    <>
+                      {GALLERY_ALBUMS.map((alb) => (
+                        <button
+                          key={alb}
+                          type="button"
+                          disabled={saving}
+                          onClick={() =>
+                            void handleBatchGalleryAlbum(
+                              alb,
+                              selectedMap.gallery.filter((id) =>
+                                visibleGallery.some((p) => p.id === id)
+                              )
+                            )
+                          }
+                          className="rounded-xl bg-sky-500/14 px-2.5 py-1 text-[11px] font-bold text-sky-700 transition hover:bg-sky-500/24 disabled:opacity-50 dark:text-sky-200"
+                        >
+                          移至 {alb}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
+                    {visibleGallery.map((photo) => {
+                      const checked = isItemSelected("gallery", photo.id);
+                      return (
+                      <div
+                        key={photo.id}
+                        className={`flex items-center gap-3 rounded-2xl border p-3 transition ${
+                          checked
+                            ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                            : "border-sky-300/30 bg-white/45 dark:bg-slate-900/40"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`选择相册作品 ${photo.title}`}
+                          checked={checked}
+                          onChange={() => toggleItemSelect("gallery", photo.id)}
+                          className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                        />
+                        <img
+                          src={getOptimizedImageUrl(photo.url, 320, 78)}
+                          alt={photo.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-14 w-20 shrink-0 rounded-xl object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                            {photo.featured ? "★ " : ""}
+                            {photo.title}
+                          </p>
+                          <p className="text-[11px] text-[var(--fg-muted)]">
+                            {normalizeGalleryAlbum(photo.album)} · {photo.date}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEditGallery(photo)}
+                            className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleDelete("gallery", photo.id, photo.title)
+                            }
+                            className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      );
+                    })}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => startEditGallery(photo)}
-                      className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleDelete("gallery", photo.id, photo.title)
-                      }
-                      className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -3420,12 +3819,30 @@ export function AdminConsole() {
             <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
               🌟 已有二次元收藏 ({acgList.length})
             </h3>
+            {renderBatchToolbar(
+              "acg",
+              acgList.map((a) => a.id),
+              "二次元收藏"
+            )}
             <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
-              {acgList.map((item) => (
+              {acgList.map((item) => {
+                const checked = isItemSelected("acg", item.id);
+                return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
+                  className={`flex items-center gap-3 rounded-2xl border p-3 transition ${
+                    checked
+                      ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                      : "border-sky-300/30 bg-white/45 dark:bg-slate-900/40"
+                  }`}
                 >
+                  <input
+                    type="checkbox"
+                    aria-label={`选择二次元条目 ${item.title}`}
+                    checked={checked}
+                    onChange={() => toggleItemSelect("acg", item.id)}
+                    className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                  />
                   <img
                     src={getOptimizedImageUrl(item.cover, 320, 78)}
                     alt={item.title}
@@ -3474,7 +3891,8 @@ export function AdminConsole() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -3564,12 +3982,30 @@ export function AdminConsole() {
             </form>
 
             <div className="space-y-2 border-t border-sky-300/25 pt-4">
-              {friends.map((f) => (
+              {renderBatchToolbar(
+                "friend",
+                friends.map((f) => f.id),
+                "友链"
+              )}
+              {friends.map((f) => {
+                const checked = isItemSelected("friend", f.id);
+                return (
                 <div
                   key={f.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-sky-300/25 bg-white/45 p-2.5 dark:bg-slate-900/40"
+                  className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition ${
+                    checked
+                      ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                      : "border-sky-300/25 bg-white/45 dark:bg-slate-900/40"
+                  }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`选择友链 ${f.name}`}
+                      checked={checked}
+                      onChange={() => toggleItemSelect("friend", f.id)}
+                      className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                    />
                     <img
                       src={getOptimizedImageUrl(f.avatar, 320, 78)}
                       alt={f.name}
@@ -3610,7 +4046,8 @@ export function AdminConsole() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -3815,12 +4252,30 @@ export function AdminConsole() {
             </form>
 
             <div className="space-y-2 border-t border-sky-300/25 pt-4">
-              {bgmList.map((b) => (
+              {renderBatchToolbar(
+                "bgm",
+                bgmList.map((b) => b.id),
+                "曲目"
+              )}
+              {bgmList.map((b) => {
+                const checked = isItemSelected("bgm", b.id);
+                return (
                 <div
                   key={b.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-sky-300/25 bg-white/45 p-2.5 dark:bg-slate-900/40"
+                  className={`flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition ${
+                    checked
+                      ? "border-sky-400/80 bg-sky-50/75 ring-1 ring-sky-400/35 dark:bg-sky-950/35"
+                      : "border-sky-300/25 bg-white/45 dark:bg-slate-900/40"
+                  }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`选择曲目 ${b.title}`}
+                      checked={checked}
+                      onChange={() => toggleItemSelect("bgm", b.id)}
+                      className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
+                    />
                     <img
                       src={getOptimizedImageUrl(b.cover, 320, 78)}
                       alt={b.title}
@@ -3865,7 +4320,8 @@ export function AdminConsole() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

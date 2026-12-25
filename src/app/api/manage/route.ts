@@ -206,6 +206,24 @@ interface ModerateCommentPayload {
   status: "approved" | "pending";
 }
 
+interface BatchDeletePayload {
+  action: "batch_delete";
+  kind: "post" | "moment" | "acg" | "friend" | "bgm" | "gallery";
+  ids: string[];
+}
+
+interface BatchGalleryAlbumPayload {
+  action: "batch_gallery_album";
+  ids: string[];
+  album: string;
+}
+
+interface BatchCommentsPayload {
+  action: "batch_comments";
+  op: "approved" | "pending" | "delete";
+  items: Array<{ momentId: string; id: string }>;
+}
+
 type ManagePostPayload =
   | UpsertAcgPayload
   | UpdateMomentPayload
@@ -214,7 +232,10 @@ type ManagePostPayload =
   | UpsertGalleryPayload
   | UpsertSettingsPayload
   | ReplyCommentPayload
-  | ModerateCommentPayload;
+  | ModerateCommentPayload
+  | BatchDeletePayload
+  | BatchGalleryAlbumPayload
+  | BatchCommentsPayload;
 
 /**
  * POST /api/manage — Create/update ACG, Friends, BGM, Moments, Settings, or Admin Comment Replies
@@ -642,6 +663,253 @@ export async function POST(request: Request) {
           nextStatus === "approved"
             ? "已通过审核并公开展示！"
             : "已撤回为待审核隐藏状态",
+      });
+    }
+
+    if (payload.action === "batch_delete") {
+      const idSet = new Set(
+        (Array.isArray(payload.ids) ? payload.ids : [])
+          .map((x) => String(x || "").trim())
+          .filter(Boolean)
+      );
+      if (idSet.size === 0) {
+        return NextResponse.json(
+          { error: "请先勾选至少一条记录" },
+          { status: 400 }
+        );
+      }
+
+      if (payload.kind === "post") {
+        let deletedCount = 0;
+        for (const slug of idSet) {
+          await deletePostContent(slug, `chore(post): batch delete ${slug}`);
+          deletedCount += 1;
+        }
+        revalidatePath("/");
+        revalidatePath("/posts");
+        revalidatePath("/archive");
+        revalidatePath("/rss.xml");
+        revalidatePath("/sitemap.xml");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 篇文章！`,
+        });
+      }
+
+      if (payload.kind === "moment") {
+        const existing = await getAllMomentsAsync();
+        const updated = existing.filter((m) => !idSet.has(m.id));
+        const deletedCount = existing.length - updated.length;
+        if (deletedCount === 0) {
+          return NextResponse.json({ error: "未找到选中的碎碎念" }, { status: 404 });
+        }
+        await writeJsonCollection(
+          BLOB_KEYS.moments,
+          "moments.json",
+          updated,
+          `chore(moment): batch delete ${deletedCount} items`
+        );
+        revalidatePath("/");
+        revalidatePath("/moments");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 条碎碎念！`,
+        });
+      }
+
+      if (payload.kind === "acg") {
+        const existing = await getAllAcgItemsAsync();
+        const updated = existing.filter((a) => !idSet.has(a.id));
+        const deletedCount = existing.length - updated.length;
+        if (deletedCount === 0) {
+          return NextResponse.json({ error: "未找到选中的二次元记录" }, { status: 404 });
+        }
+        await writeJsonCollection(
+          BLOB_KEYS.acg,
+          "acg.json",
+          updated,
+          `chore(acg): batch delete ${deletedCount} items`
+        );
+        revalidatePath("/");
+        revalidatePath("/acg");
+        revalidatePath("/about");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 条二次元记录！`,
+        });
+      }
+
+      if (payload.kind === "friend") {
+        const existing = await getAllFriendsAsync();
+        const updated = existing.filter((f) => !idSet.has(f.id));
+        const deletedCount = existing.length - updated.length;
+        if (deletedCount === 0) {
+          return NextResponse.json({ error: "未找到选中的友链" }, { status: 404 });
+        }
+        await writeJsonCollection(
+          BLOB_KEYS.friends,
+          "friends.json",
+          updated,
+          `chore(friends): batch delete ${deletedCount} items`
+        );
+        revalidatePath("/friends");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 条友链！`,
+        });
+      }
+
+      if (payload.kind === "bgm") {
+        const existing = await getAllBgmTracksAsync();
+        const updated = existing.filter((b) => !idSet.has(b.id));
+        const deletedCount = existing.length - updated.length;
+        if (deletedCount === 0) {
+          return NextResponse.json({ error: "未找到选中的曲目" }, { status: 404 });
+        }
+        await writeJsonCollection(
+          BLOB_KEYS.bgm,
+          "bgm.json",
+          updated,
+          `chore(bgm): batch delete ${deletedCount} tracks`
+        );
+        revalidatePath("/api/bgm");
+        revalidatePath("/music");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 首曲目！`,
+        });
+      }
+
+      if (payload.kind === "gallery") {
+        const existing = await getAllGalleryPhotosAsync();
+        const updated = existing.filter((g) => !idSet.has(g.id));
+        const deletedCount = existing.length - updated.length;
+        if (deletedCount === 0) {
+          return NextResponse.json({ error: "未找到选中的相册作品" }, { status: 404 });
+        }
+        await writeJsonCollection(
+          BLOB_KEYS.gallery,
+          "gallery.json",
+          updated,
+          `chore(gallery): batch delete ${deletedCount} photos`
+        );
+        revalidatePath("/gallery");
+        revalidatePath("/");
+        return NextResponse.json({
+          ok: true,
+          deletedCount,
+          message: `已批量删除 ${deletedCount} 张相册作品！`,
+        });
+      }
+
+      return NextResponse.json({ error: "不支持的批量删除类型" }, { status: 400 });
+    }
+
+    if (payload.action === "batch_gallery_album") {
+      const idSet = new Set(
+        (Array.isArray(payload.ids) ? payload.ids : [])
+          .map((x) => String(x || "").trim())
+          .filter(Boolean)
+      );
+      if (idSet.size === 0) {
+        return NextResponse.json(
+          { error: "请先勾选至少一张相册作品" },
+          { status: 400 }
+        );
+      }
+      const nextAlbum = normalizeGalleryAlbum(payload.album);
+      const existing = await getAllGalleryPhotosAsync();
+      let updatedCount = 0;
+      const updated = existing.map((photo) => {
+        if (!idSet.has(photo.id)) return photo;
+        updatedCount += 1;
+        return { ...photo, album: nextAlbum };
+      });
+      if (updatedCount === 0) {
+        return NextResponse.json({ error: "未找到选中的相册作品" }, { status: 404 });
+      }
+      await writeJsonCollection(
+        BLOB_KEYS.gallery,
+        "gallery.json",
+        updated,
+        `chore(gallery): move ${updatedCount} photos to ${nextAlbum}`
+      );
+      revalidatePath("/gallery");
+      revalidatePath("/");
+      return NextResponse.json({
+        ok: true,
+        updatedCount,
+        message: `已将 ${updatedCount} 张作品移至「${nextAlbum}」！`,
+      });
+    }
+
+    if (payload.action === "batch_comments") {
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      if (items.length === 0) {
+        return NextResponse.json(
+          { error: "请先勾选至少一条评论" },
+          { status: 400 }
+        );
+      }
+      const map = await readMomentCommentsMapAsync();
+      const targetByMoment = new Map<string, Set<string>>();
+      for (const item of items) {
+        const mId = String(item?.momentId || "").trim();
+        const cId = String(item?.id || "").trim();
+        if (!mId || !cId) continue;
+        if (!targetByMoment.has(mId)) targetByMoment.set(mId, new Set());
+        targetByMoment.get(mId)!.add(cId);
+      }
+
+      let affectedCount = 0;
+      let touchedPost = false;
+      for (const [mId, cIds] of targetByMoment.entries()) {
+        if (mId.startsWith("post-")) touchedPost = true;
+        const list = Array.isArray(map[mId]) ? map[mId] : [];
+        if (payload.op === "delete") {
+          const next = list.filter((c) => !cIds.has(c.id));
+          affectedCount += list.length - next.length;
+          map[mId] = next;
+        } else {
+          const nextStatus = payload.op === "approved" ? "approved" : "pending";
+          map[mId] = list.map((c) => {
+            if (!cIds.has(c.id)) return c;
+            affectedCount += 1;
+            return { ...c, status: nextStatus };
+          });
+        }
+      }
+
+      if (affectedCount === 0) {
+        return NextResponse.json({ error: "未找到选中的评论" }, { status: 404 });
+      }
+
+      await saveMomentCommentsAsync(
+        map,
+        `chore(comments): batch ${payload.op} ${affectedCount} comments`
+      );
+      revalidatePath("/moments");
+      revalidatePath("/friends");
+      if (touchedPost) {
+        revalidatePath("/posts", "layout");
+      }
+
+      const opLabel =
+        payload.op === "delete"
+          ? "永久删除"
+          : payload.op === "approved"
+            ? "通过展示"
+            : "撤回隐藏";
+      return NextResponse.json({
+        ok: true,
+        affectedCount,
+        momentComments: map,
+        message: `已批量${opLabel} ${affectedCount} 条评论！`,
       });
     }
 
