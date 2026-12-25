@@ -4183,7 +4183,7 @@ export function AdminConsole() {
                       <span>首页纸飞机管理（模型样式 · 创意拖尾 · 速度与小纸条）</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 3 种创意粒子拖尾（彗星冰晶 / 花瓣风羽 / 星轨音符），以及定制接住飞机后弹出的冬日小纸条。
+                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 4 种拖尾模式（彗星冰晶 / 花瓣风羽 / 星轨音符 / 纯净无尾），以及定制接住飞机后弹出的冬日小纸条。
                     </p>
                   </div>
 
@@ -4273,7 +4273,7 @@ export function AdminConsole() {
                           </linearGradient>
                         </defs>
 
-                        {plane.trailStyle === "petals" ? (
+                        {plane.trailStyle === "none" ? null : plane.trailStyle === "petals" ? (
                           <>
                             {/* Airy wind breeze + drifting sakura/snow petals */}
                             <path
@@ -4363,11 +4363,13 @@ export function AdminConsole() {
                             : "冰晶经典折纸"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
-                        {plane.trailStyle === "petals"
-                          ? "花瓣风羽尾"
-                          : plane.trailStyle === "stardust"
-                            ? "星轨音符尾"
-                            : "彗星冰晶尾"}
+                        {plane.trailStyle === "none"
+                          ? "纯净无尾"
+                          : plane.trailStyle === "petals"
+                            ? "花瓣风羽尾"
+                            : plane.trailStyle === "stardust"
+                              ? "星轨音符尾"
+                              : "彗星冰晶尾"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
                         {plane.speed === "slow"
@@ -4412,12 +4414,13 @@ export function AdminConsole() {
 
                       <div>
                         <label className={LABEL_CLASS}>创意拖尾特效</label>
-                        <div className="grid grid-cols-3 gap-1.5">
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                           {(
                             [
                               { id: "comet", label: "彗星冰晶" },
                               { id: "petals", label: "花瓣风羽" },
                               { id: "stardust", label: "星轨音符" },
+                              { id: "none", label: "纯净无尾" },
                             ] as const
                           ).map((opt) => (
                             <button

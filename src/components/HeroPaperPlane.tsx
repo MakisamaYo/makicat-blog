@@ -793,54 +793,58 @@ export function HeroPaperPlane({
         const nx = -sinA;
         const ny = cosA;
 
-        const maxTrailAge =
-          curCfg.trailStyle === "petals"
-            ? 1.9
-            : curCfg.trailStyle === "stardust"
-              ? 2.75
-              : 2.5;
-        const distFromLast = Math.hypot(tailX - lastTrailX, tailY - lastTrailY);
-        if (lastTrailX === -9999) {
-          totalArcLen = 0;
-          trail.push({
-            x: tailX,
-            y: tailY,
-            nx,
-            ny,
-            s: 0,
-            age: 0,
-            maxAge: maxTrailAge,
-          });
-          lastTrailX = tailX;
-          lastTrailY = tailY;
-        } else if (distFromLast >= 3.8) {
-          totalArcLen += distFromLast;
-          trail.push({
-            x: tailX,
-            y: tailY,
-            nx,
-            ny,
-            s: totalArcLen,
-            age: 0,
-            maxAge: maxTrailAge,
-          });
-          if (trail.length > 190) {
-            trail.shift();
+        if (curCfg.trailStyle !== "none") {
+          const maxTrailAge =
+            curCfg.trailStyle === "petals"
+              ? 1.9
+              : curCfg.trailStyle === "stardust"
+                ? 2.75
+                : 2.5;
+          const distFromLast = Math.hypot(tailX - lastTrailX, tailY - lastTrailY);
+          if (lastTrailX === -9999) {
+            totalArcLen = 0;
+            trail.push({
+              x: tailX,
+              y: tailY,
+              nx,
+              ny,
+              s: 0,
+              age: 0,
+              maxAge: maxTrailAge,
+            });
+            lastTrailX = tailX;
+            lastTrailY = tailY;
+          } else if (distFromLast >= 3.8) {
+            totalArcLen += distFromLast;
+            trail.push({
+              x: tailX,
+              y: tailY,
+              nx,
+              ny,
+              s: totalArcLen,
+              age: 0,
+              maxAge: maxTrailAge,
+            });
+            if (trail.length > 190) {
+              trail.shift();
+            }
+            lastTrailX = tailX;
+            lastTrailY = tailY;
           }
-          lastTrailX = tailX;
-          lastTrailY = tailY;
-        }
 
-        const sparklePeriod =
-          curCfg.trailStyle === "petals"
-            ? 0.055
-            : curCfg.trailStyle === "stardust"
-              ? 0.06
-              : 0.068;
-        sparkleAcc += dt;
-        if (sparkleAcc >= sparklePeriod && edgeFade > 0.25) {
-          sparkleAcc = 0;
-          spawnMote(tailX, tailY, false);
+          const sparklePeriod =
+            curCfg.trailStyle === "petals"
+              ? 0.055
+              : curCfg.trailStyle === "stardust"
+                ? 0.06
+                : 0.068;
+          sparkleAcc += dt;
+          if (sparkleAcc >= sparklePeriod && edgeFade > 0.25) {
+            sparkleAcc = 0;
+            spawnMote(tailX, tailY, false);
+          }
+        } else if (trail.length > 0) {
+          trail.length = 0;
         }
 
         const deg = (angle * 180) / Math.PI;
@@ -863,8 +867,8 @@ export function HeroPaperPlane({
         }
       }
 
-      // Draw 3 creative anime contrail styles (comet / petals / stardust)
-      if (trail.length >= 3) {
+      // Draw 3 creative anime contrail styles (or skip entirely in "none" pure mode)
+      if (curCfg.trailStyle !== "none" && trail.length >= 3) {
         ctx.save();
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
