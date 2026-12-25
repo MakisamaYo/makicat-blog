@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { useYukiTheme } from "./ThemeProvider";
 import { getOptimizedImageUrl } from "@/lib/media";
+import {
+  DEFAULT_MASCOT_SETTINGS,
+  normalizeMascotSettings,
+  type MascotSettings,
+} from "@/lib/site-customization";
 
 type DragonMood =
   | "idle"
@@ -174,14 +179,25 @@ interface BurstStar {
   color: string;
 }
 
-export function MakiMascot() {
+export function MakiMascot({
+  initialConfig = DEFAULT_MASCOT_SETTINGS,
+}: {
+  initialConfig?: MascotSettings;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { clickFx, toggleClickFx } = useYukiTheme();
 
-  const [collapsed, setCollapsed] = useState(false);
+  const [config, setConfig] = useState<MascotSettings>(() =>
+    normalizeMascotSettings(initialConfig)
+  );
+  const [collapsed, setCollapsed] = useState(() =>
+    Boolean(initialConfig.defaultCollapsed)
+  );
   const [bubbleOpen, setBubbleOpen] = useState(false);
-  const [message, setMessage] = useState("欢迎来到 Maki Cat の小破站 ❄️");
+  const [message, setMessage] = useState(
+    initialConfig.welcomeMessage || "欢迎来到 Maki Cat の小破站 ❄️"
+  );
   const [overrideMood, setOverrideMood] = useState<DragonMood | null>(null);
   const [patAnimating, setPatAnimating] = useState(false);
   const [idleHopping, setIdleHopping] = useState(false);
@@ -206,6 +222,31 @@ export function MakiMascot() {
     collapsedRef.current = collapsed;
   }, [collapsed]);
 
+  // Sync live updates from Admin Console without full page reload
+  useEffect(() => {
+    setConfig(normalizeMascotSettings(initialConfig));
+  }, [initialConfig]);
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ mascot?: MascotSettings }>).detail;
+      if (detail?.mascot) {
+        const next = normalizeMascotSettings(detail.mascot);
+        setConfig(next);
+        if (next.welcomeMessage) {
+          setMessage(next.welcomeMessage);
+        }
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener(
+        "yukilog:site-settings-updated",
+        onSettingsUpdated
+      );
+    };
+  }, []);
+
   // Restore persisted affection & collapsed preference + detect late night on client only (0 hydration mismatch)
   useEffect(() => {
     const h = new Date().getHours();
@@ -213,19 +254,28 @@ export function MakiMascot() {
     try {
       const savedPats = Number(localStorage.getItem("yukilog-maki-pats") || "0");
       if (Number.isFinite(savedPats) && savedPats > 0) setPats(savedPats);
-      if (localStorage.getItem("yukilog-maki-stand-hidden") === "1") {
+      const savedHidden = localStorage.getItem("yukilog-maki-stand-hidden");
+      if (savedHidden === "1") {
         setCollapsed(true);
+      } else if (savedHidden === "0") {
+        setCollapsed(false);
+      } else {
+        setCollapsed(Boolean(config.defaultCollapsed));
       }
     } catch {
       // ignore
     }
-  }, []);
+  }, [config.defaultCollapsed]);
 
   // BGM state listener moved below showBubbleBriefly/triggerBounce for reactive bubbles
 
   useEffect(() => {
-    setMessage(getContextLine(pathname));
-  }, [pathname]);
+    if (pathname === "/" && config.welcomeMessage) {
+      setMessage(config.welcomeMessage);
+    } else {
+      setMessage(getContextLine(pathname));
+    }
+  }, [pathname, config.welcomeMessage]);
 
   // Global cursor gaze & gentle 2.5D lean-follow (zero React re-renders!)
   useEffect(() => {
@@ -564,7 +614,8 @@ export function MakiMascot() {
       nextMood = PAT_SEQUENCE[(nextPats - 1) % PAT_SEQUENCE.length];
     }
 
-    const lines = MOOD_LINES[nextMood];
+    const customPool = config.customLines.filter(Boolean);
+    const lines = customPool.length > 0 ? customPool : MOOD_LINES[nextMood];
     setTemporaryMood(nextMood, 4200);
     spawnStars(glyphsForMood(nextMood));
     showBubbleBriefly(lines[nextPats % lines.length], 4800);
@@ -641,9 +692,23 @@ export function MakiMascot() {
     }
   };
 
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/admin") || !config.enabled) {
     return null;
   }
+
+  const isRight = config.position === "right";
+  const isCustomStyle =
+    config.style === "custom" && Boolean(config.customImage?.trim());
+  const displayName = config.name || "Maki 雪龙娘";
+  const stageSizeClass =
+    config.scale === "sm"
+      ? "h-[116px] w-[116px] sm:h-[136px] sm:w-[136px]"
+      : config.scale === "lg"
+        ? "h-[160px] w-[160px] sm:h-[192px] sm:w-[192px]"
+        : "h-[138px] w-[138px] sm:h-[164px] sm:w-[164px]";
+  const avatarThumbSrc = isCustomStyle
+    ? config.customImage
+    : "/images/maki-dragon-idle.png";
 
   const bondLevel = getBondLevel(pats);
 
@@ -669,24 +734,30 @@ export function MakiMascot() {
 
   if (collapsed) {
     return (
-      <div className="fixed bottom-[82px] left-3 z-40 lg:bottom-4 lg:left-4">
+      <div
+        className={`fixed z-40 ${
+          isRight
+            ? "bottom-[140px] right-3 lg:bottom-[86px] lg:right-4"
+            : "bottom-[82px] left-3 lg:bottom-4 lg:left-4"
+        }`}
+      >
         <button
           type="button"
           onClick={() => handleToggleCollapse(false)}
-          aria-label="召唤 Maki 雪龙娘看板娘"
-          title="召唤 Maki 雪龙娘看板娘"
-          className="ice-glass-strong group flex items-center gap-2 rounded-full border border-violet-300/50 py-1.5 pl-1.5 pr-3.5 text-xs font-bold text-sky-700 shadow-lg shadow-sky-900/12 transition hover:-translate-y-0.5 hover:border-violet-400 dark:text-sky-200"
+          aria-label={`召唤 ${displayName} 看板娘`}
+          title={`召唤 ${displayName} 看板娘`}
+          className="ice-glass-strong group flex items-center gap-2 rounded-full border border-sky-300/50 py-1.5 pl-1.5 pr-3.5 text-xs font-bold text-sky-700 shadow-lg shadow-sky-900/12 transition hover:-translate-y-0.5 hover:border-sky-400 dark:text-sky-200"
         >
-          <span className="h-7 w-7 overflow-hidden rounded-full border border-white/85 bg-gradient-to-b from-sky-100 to-violet-100 dark:border-violet-300/40 dark:from-slate-800 dark:to-violet-950">
+          <span className="h-7 w-7 overflow-hidden rounded-full border border-white/85 bg-gradient-to-b from-sky-100 to-indigo-100 dark:border-sky-300/40 dark:from-slate-800 dark:to-slate-900">
             <img
-              src={getOptimizedImageUrl("/images/maki-dragon-idle.png", 320, 84)}
-              alt="Maki 雪龙娘"
+              src={getOptimizedImageUrl(avatarThumbSrc, 320, 84)}
+              alt={displayName}
               decoding="async"
-              className="h-full w-full scale-[1.2] object-cover object-top"
+              className="h-full w-full scale-[1.15] object-cover object-top"
             />
           </span>
           <span className="font-mono text-[10px] tracking-[0.14em]">
-            雪龙娘 ✦
+            {displayName} ✦
           </span>
         </button>
       </div>
@@ -695,7 +766,11 @@ export function MakiMascot() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-[74px] left-1 z-30 select-none sm:left-3 lg:bottom-0"
+      className={`pointer-events-none fixed z-30 select-none ${
+        isRight
+          ? "bottom-[136px] right-1 sm:right-3 lg:bottom-[82px]"
+          : "bottom-[74px] left-1 sm:left-3 lg:bottom-0"
+      }`}
       onMouseEnter={() => {
         hoverRef.current = true;
       }}
@@ -703,17 +778,23 @@ export function MakiMascot() {
         hoverRef.current = false;
       }}
     >
-      <div className="group/mascot relative flex items-end">
+      <div
+        className={`group/mascot relative flex items-end ${
+          isRight ? "flex-row-reverse" : ""
+        }`}
+      >
         {/* Contextual Galgame Speech Bubble */}
         {bubbleOpen && (
           <div
             role="status"
-            className="nav-pop-in pointer-events-auto absolute bottom-[calc(100%+4px)] left-2 z-40 w-[252px] rounded-2xl border border-violet-200/80 bg-white/95 px-3.5 py-2.5 shadow-xl shadow-indigo-900/15 backdrop-blur-md sm:w-[276px] dark:border-violet-300/35 dark:bg-slate-900/95"
+            className={`nav-pop-in pointer-events-auto absolute bottom-[calc(100%+4px)] z-40 w-[252px] rounded-2xl border border-sky-200/80 bg-white/95 px-3.5 py-2.5 shadow-xl shadow-slate-900/15 backdrop-blur-md sm:w-[276px] dark:border-sky-300/35 dark:bg-slate-900/95 ${
+              isRight ? "right-2" : "left-2"
+            }`}
           >
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-violet-600 dark:text-violet-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-sky-400 to-violet-400" />
-                <span>MAKI · 雪龙娘</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-sky-600 dark:text-sky-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400" />
+                <span>{displayName}</span>
                 <span className="opacity-65">{bondLevel}</span>
               </span>
               <button
@@ -730,17 +811,23 @@ export function MakiMascot() {
             </p>
             <span
               aria-hidden="true"
-              className="absolute -bottom-1.5 left-12 h-3 w-3 rotate-45 border-b border-r border-violet-200/80 bg-white/95 dark:border-violet-300/35 dark:bg-slate-900/95"
+              className={`absolute -bottom-1.5 h-3 w-3 rotate-45 border-b border-r border-sky-200/80 bg-white/95 dark:border-sky-300/35 dark:bg-slate-900/95 ${
+                isRight ? "right-12" : "left-12"
+              }`}
             />
           </div>
         )}
 
-        {/* Full-Body Interactive 8-Expression Chibi Snow-Dragon */}
+        {/* Full-Body Interactive Mascot Stage */}
         <button
           type="button"
           onClick={handlePat}
-          aria-label="摸摸 Maki 雪龙娘互动"
-          title={`点击摸摸头切换 8 种表情（当前：${DRAGON_SPRITES[activeMood].label} · 好感度 ${pats}）`}
+          aria-label={`摸摸 ${displayName} 互动`}
+          title={
+            isCustomStyle
+              ? `点击与 ${displayName} 互动（好感度 ${pats}）`
+              : `点击摸摸头切换 8 种表情（当前：${DRAGON_SPRITES[activeMood].label} · 好感度 ${pats}）`
+          }
           className="pointer-events-auto relative block cursor-pointer pb-1 focus:outline-none"
         >
           {/* Floating Heart / Star / Fish Bursts on Interaction */}
@@ -793,7 +880,7 @@ export function MakiMascot() {
           />
 
           {/* 2.5D Global Gaze-Tracking & Elastic Spring Stage */}
-          <div className="relative h-[138px] w-[138px] sm:h-[164px] sm:w-[164px]">
+          <div className={`relative ${stageSizeClass}`}>
             <div
               ref={gazeWrapRef}
               className="h-full w-full transition-transform duration-200 ease-out"
@@ -815,25 +902,36 @@ export function MakiMascot() {
                   }
                 >
                   <div className={`${bodyMotionClass} relative h-full w-full`}>
-                    {ALL_MOODS.map((mood) => {
-                      const sprite = DRAGON_SPRITES[mood];
-                      const isActive = activeMood === mood;
-                      return (
-                        <img
-                          key={mood}
-                          src={getOptimizedImageUrl(sprite.src, 320, 85)}
-                          alt={sprite.alt}
-                          loading={isActive ? "eager" : "lazy"}
-                          decoding="async"
-                          draggable={false}
-                          className={`absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_6px_14px_rgba(49,46,129,0.22)] transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/mascot:drop-shadow-[0_8px_20px_rgba(139,92,246,0.38)] dark:drop-shadow-[0_6px_18px_rgba(125,211,252,0.32)] ${
-                            isActive
-                              ? "scale-100 opacity-100"
-                              : "pointer-events-none scale-95 opacity-0"
-                          }`}
-                        />
-                      );
-                    })}
+                    {isCustomStyle ? (
+                      <img
+                        src={getOptimizedImageUrl(config.customImage, 480, 86)}
+                        alt={displayName}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        className="h-full w-full object-contain object-bottom drop-shadow-[0_6px_16px_rgba(15,23,42,0.24)] transition-[transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/mascot:scale-[1.03]"
+                      />
+                    ) : (
+                      ALL_MOODS.map((mood) => {
+                        const sprite = DRAGON_SPRITES[mood];
+                        const isActive = activeMood === mood;
+                        return (
+                          <img
+                            key={mood}
+                            src={getOptimizedImageUrl(sprite.src, 320, 85)}
+                            alt={sprite.alt}
+                            loading={isActive ? "eager" : "lazy"}
+                            decoding="async"
+                            draggable={false}
+                            className={`absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_6px_14px_rgba(49,46,129,0.22)] transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/mascot:drop-shadow-[0_8px_20px_rgba(139,92,246,0.38)] dark:drop-shadow-[0_6px_18px_rgba(125,211,252,0.32)] ${
+                              isActive
+                                ? "scale-100 opacity-100"
+                                : "pointer-events-none scale-95 opacity-0"
+                            }`}
+                          />
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               </div>
@@ -843,32 +941,36 @@ export function MakiMascot() {
 
         {/* Hover-Revealed Compact Action Strip */}
         <div
-          className={`pointer-events-auto mb-3 -ml-1.5 flex flex-col items-center gap-1 transition-all duration-300 ${
+          className={`pointer-events-auto mb-3 flex flex-col items-center gap-1 transition-all duration-300 ${
+            isRight ? "-mr-1.5" : "-ml-1.5"
+          } ${
             bubbleOpen
               ? "translate-x-0 opacity-100"
-              : "-translate-x-2 opacity-0 group-hover/mascot:translate-x-0 group-hover/mascot:opacity-100 focus-within:translate-x-0 focus-within:opacity-100"
+              : `${isRight ? "translate-x-2" : "-translate-x-2"} opacity-0 group-hover/mascot:translate-x-0 group-hover/mascot:opacity-100 focus-within:translate-x-0 focus-within:opacity-100`
           }`}
         >
           <button
             type="button"
             onClick={handlePat}
             title={`好感度 ${pats}（${bondLevel}）· 点击摸摸头`}
-            aria-label="给雪龙娘摸摸头增加好感度"
+            aria-label={`给 ${displayName} 摸摸头增加好感度`}
             className="ice-glass-strong flex h-7 min-w-7 items-center justify-center gap-1 rounded-full px-2 font-mono text-[10px] font-bold text-pink-500 shadow-md transition hover:scale-105 hover:border-pink-400/70 dark:text-pink-300"
           >
             <Heart className="h-3 w-3 fill-current" />
             <span>{pats}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleCycleMood}
-            title="一键切换雪龙娘 8 种表情"
-            aria-label="切换雪龙娘表情"
-            className="ice-glass-strong flex h-7 w-7 items-center justify-center rounded-full text-violet-500 shadow-md transition hover:scale-110 hover:border-violet-400/70 hover:text-violet-600 dark:text-violet-300"
-          >
-            <Smile className="h-3.5 w-3.5" />
-          </button>
+          {!isCustomStyle && (
+            <button
+              type="button"
+              onClick={handleCycleMood}
+              title="一键切换雪龙娘 8 种表情"
+              aria-label="切换雪龙娘表情"
+              className="ice-glass-strong flex h-7 w-7 items-center justify-center rounded-full text-sky-500 shadow-md transition hover:scale-110 hover:border-sky-400/70 hover:text-sky-600 dark:text-sky-300"
+            >
+              <Smile className="h-3.5 w-3.5" />
+            </button>
+          )}
 
           <button
             type="button"

@@ -284,7 +284,7 @@ export function SearchModal({
         id: "cmd-gallery",
         group: "command",
         title: "逛逛雪境相册 · 3D 实体相册",
-        subtitle: "浏览二次元壁纸、游戏巡礼与初雪日常大图灯箱",
+        subtitle: "浏览全部图片、AI绘图与游戏插画大图灯箱",
         badge: "相册",
         keywords: "相册 图片 画廊 壁纸 照片 gallery photo",
         icon: "gallery",

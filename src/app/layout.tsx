@@ -5,6 +5,11 @@ import {
   DEFAULT_BACKGROUND_SCENES,
   getSiteSettingsAsync,
 } from "@/lib/site-settings";
+import {
+  DEFAULT_MASCOT_SETTINGS,
+  type MascotSettings,
+  type ThemePaletteId,
+} from "@/lib/site-customization";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { BackgroundProvider } from "@/components/BackgroundProvider";
 import { BookmarkProvider } from "@/components/BookmarkProvider";
@@ -70,17 +75,23 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
+  let initialPalette: ThemePaletteId = "glacier";
+  let initialMascot: MascotSettings = DEFAULT_MASCOT_SETTINGS;
   try {
     const settings = await getSiteSettingsAsync();
     if (settings.backgrounds && settings.backgrounds.length > 0) {
       initialBackgrounds = settings.backgrounds;
     }
+    initialPalette = settings.themePalette || "glacier";
+    initialMascot = settings.mascot || DEFAULT_MASCOT_SETTINGS;
   } catch {
     initialBackgrounds = DEFAULT_BACKGROUND_SCENES;
+    initialPalette = "glacier";
+    initialMascot = DEFAULT_MASCOT_SETTINGS;
   }
 
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" data-palette={initialPalette} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link
@@ -96,7 +107,7 @@ export default async function RootLayout({
         >
           跳转到正文
         </a>
-        <ThemeProvider>
+        <ThemeProvider initialPalette={initialPalette}>
           <BackgroundProvider initialBackgrounds={initialBackgrounds}>
             <BookmarkProvider>
               <ImageZoomProvider>
@@ -114,7 +125,7 @@ export default async function RootLayout({
                 </main>
                 <Footer />
                 <MobileBottomDock />
-                <MakiMascot />
+                <MakiMascot initialConfig={initialMascot} />
                 <BackToTopButton />
                 <GlobalLyricsBar />
                 <BgmPlayer />

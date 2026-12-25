@@ -28,6 +28,11 @@ import {
   type SiteSettings,
 } from "@/lib/site-settings";
 import {
+  normalizeGalleryAlbum,
+  normalizeMascotSettings,
+  normalizeThemePalette,
+} from "@/lib/site-customization";
+import {
   deletePostContent,
   detectStorageProvider,
   writeJsonCollection,
@@ -442,7 +447,7 @@ export async function POST(request: Request) {
         title: input.title.trim(),
         caption: input.caption?.trim() || "",
         url: input.url.trim(),
-        album: input.album?.trim() || "初雪日常",
+        album: normalizeGalleryAlbum(input.album),
         date: input.date?.trim() || new Date().toISOString().slice(0, 10),
         location: input.location?.trim() || "雪境观测站",
         camera: input.camera?.trim() || "收藏画廊",
@@ -493,6 +498,14 @@ export async function POST(request: Request) {
         authorMood: input.authorMood?.trim() || current.authorMood,
         authorEmail: input.authorEmail?.trim() || current.authorEmail,
         authorGithub: input.authorGithub?.trim() || current.authorGithub,
+        themePalette:
+          typeof input.themePalette === "string"
+            ? normalizeThemePalette(input.themePalette)
+            : current.themePalette,
+        mascot:
+          input.mascot && typeof input.mascot === "object"
+            ? normalizeMascotSettings(input.mascot)
+            : current.mascot,
         gameUids: Array.isArray(input.gameUids)
           ? input.gameUids.map((g, idx) => {
               const fb = current.gameUids[idx] || current.gameUids[0];
@@ -515,6 +528,7 @@ export async function POST(request: Request) {
       };
 
       const result = await saveSiteSettingsAsync(next);
+      revalidatePath("/", "layout");
       revalidatePath("/");
       revalidatePath("/about");
       revalidatePath("/api/backgrounds");

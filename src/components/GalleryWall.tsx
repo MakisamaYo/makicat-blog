@@ -25,6 +25,10 @@ import {
 } from "lucide-react";
 import type { GalleryPhoto } from "@/lib/content";
 import { getOptimizedImageUrl } from "@/lib/media";
+import {
+  GALLERY_ALBUMS,
+  normalizeGalleryAlbum,
+} from "@/lib/site-customization";
 import { CrystalLikeButton } from "./CrystalLikeButton";
 import { CrystalImage } from "./CrystalImage";
 import { PhysicalPhotoAlbum } from "./PhysicalPhotoAlbum";
@@ -280,38 +284,48 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
   const [focusDarkroom, setFocusDarkroom] = useState(false);
   const [slideshow, setSlideshow] = useState(false);
 
+  const normalizedPhotos = useMemo(
+    () =>
+      photos.map((p) => ({
+        ...p,
+        album: normalizeGalleryAlbum(p.album),
+      })),
+    [photos]
+  );
+
   const albums = useMemo(() => {
     const map = new Map<string, { count: number; covers: string[] }>();
-    for (const p of photos) {
+    for (const albumName of GALLERY_ALBUMS) {
+      map.set(albumName, { count: 0, covers: [] });
+    }
+    for (const p of normalizedPhotos) {
       const cur = map.get(p.album);
       if (cur) {
         cur.count += 1;
         if (cur.covers.length < 2 && !isVideoUrl(p.url)) cur.covers.push(p.url);
-      } else {
-        map.set(p.album, {
-          count: 1,
-          covers: isVideoUrl(p.url) ? [] : [p.url],
-        });
       }
     }
-    const allCovers = photos
+    const allCovers = normalizedPhotos
       .filter((p) => !isVideoUrl(p.url))
       .slice(0, 2)
       .map((p) => p.url);
     return [
-      { name: "全部", count: photos.length, covers: allCovers },
-      ...Array.from(map.entries()).map(([name, info]) => ({
-        name,
-        count: info.count,
-        covers: info.covers,
-      })),
+      { name: "全部", count: normalizedPhotos.length, covers: allCovers },
+      ...GALLERY_ALBUMS.map((name) => {
+        const info = map.get(name) || { count: 0, covers: [] };
+        return {
+          name,
+          count: info.count,
+          covers: info.covers,
+        };
+      }),
     ];
-  }, [photos]);
+  }, [normalizedPhotos]);
 
   // Put featured artworks first so the top editorial hero looks extra striking
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return photos
+    return normalizedPhotos
       .filter((p) => {
         if (selectedAlbum !== "全部" && p.album !== selectedAlbum) return false;
         if (!q) return true;
@@ -324,7 +338,7 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
         );
       })
       .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  }, [photos, selectedAlbum, query]);
+  }, [normalizedPhotos, selectedAlbum, query]);
 
   const activePhoto =
     activeIndex !== null && filtered[activeIndex] ? filtered[activeIndex] : null;
@@ -416,8 +430,8 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
 
   return (
     <div className="space-y-7">
-      {/* Visual Hardcover Album Category Shelf */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {/* Visual Hardcover Album Category Shelf — 3 Clean Categories */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {albums.map((alb) => {
           const active = selectedAlbum === alb.name;
           const cover = alb.covers[0];
@@ -471,7 +485,7 @@ export function GalleryWall({ photos }: { photos: GalleryPhoto[] }) {
                       : "text-[var(--fg-primary)]"
                   }`}
                 >
-                  {alb.name === "全部" ? "全部珍藏" : alb.name}
+                  {alb.name === "全部" ? "全部图片" : alb.name}
                 </p>
                 <p className="mt-0.5 font-mono text-[10px] text-[var(--fg-muted)]">
                   {String(alb.count).padStart(2, "0")} FRAMES

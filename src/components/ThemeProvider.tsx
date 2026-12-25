@@ -1,6 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import {
+  normalizeThemePalette,
+  type ThemePaletteId,
+} from "@/lib/site-customization";
 
 export type ThemeMode = "light" | "dark";
 export type SnowLevel = "gentle" | "blizzard" | "off";
@@ -9,6 +13,8 @@ interface ThemeContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
   setTheme: (mode: ThemeMode) => void;
+  palette: ThemePaletteId;
+  setPalette: (palette: ThemePaletteId) => void;
   snowLevel: SnowLevel;
   cycleSnowLevel: () => void;
   clickFx: boolean;
@@ -19,14 +25,23 @@ const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
+  palette: "glacier",
+  setPalette: () => {},
   snowLevel: "gentle",
   cycleSnowLevel: () => {},
   clickFx: true,
   toggleClickFx: () => {},
 });
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  initialPalette = "glacier",
+}: {
+  children: React.ReactNode;
+  initialPalette?: ThemePaletteId;
+}) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
+  const [palette, setPaletteState] = useState<ThemePaletteId>(initialPalette);
   const [snowLevel, setSnowLevel] = useState<SnowLevel>("gentle");
   const [clickFx, setClickFx] = useState<boolean>(true);
 
@@ -49,7 +64,32 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const savedFx = localStorage.getItem("yukilog-click-fx");
     if (savedFx === "0") setClickFx(false);
-  }, []);
+
+    document.documentElement.dataset.palette = initialPalette;
+    setPaletteState(initialPalette);
+
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ themePalette?: string }>).detail;
+      if (detail?.themePalette) {
+        const next = normalizeThemePalette(detail.themePalette);
+        setPaletteState(next);
+        document.documentElement.dataset.palette = next;
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener(
+        "yukilog:site-settings-updated",
+        onSettingsUpdated
+      );
+    };
+  }, [initialPalette]);
+
+  const setPalette = (nextRaw: ThemePaletteId) => {
+    const next = normalizeThemePalette(nextRaw);
+    setPaletteState(next);
+    document.documentElement.dataset.palette = next;
+  };
 
   const setTheme = (mode: ThemeMode) => {
     setThemeState(mode);
@@ -96,6 +136,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         theme,
         toggleTheme,
         setTheme,
+        palette,
+        setPalette,
         snowLevel,
         cycleSnowLevel,
         clickFx,

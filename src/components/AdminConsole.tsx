@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Bot,
   CalendarDays,
   Camera,
   CheckCircle2,
@@ -28,6 +29,7 @@ import {
   LogOut,
   MessageCircle,
   Music2,
+  Palette,
   Pencil,
   Plus,
   Radio,
@@ -58,6 +60,16 @@ import type {
   GameUidEntry,
   SiteSettings,
 } from "@/lib/site-settings";
+import {
+  DEFAULT_MASCOT_SETTINGS,
+  GALLERY_ALBUMS,
+  normalizeGalleryAlbum,
+  normalizeMascotSettings,
+  SITE_THEME_PALETTES,
+  type GalleryAlbum,
+  type MascotSettings,
+  type ThemePaletteId,
+} from "@/lib/site-customization";
 import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalImage } from "@/components/CrystalImage";
@@ -329,13 +341,16 @@ export function AdminConsole() {
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [galTitle, setGalTitle] = useState("");
   const [galUrl, setGalUrl] = useState("");
-  const [galAlbum, setGalAlbum] = useState("二次元插画");
+  const [galAlbum, setGalAlbum] = useState<GalleryAlbum>("AI绘图");
+  const [galFilterAlbum, setGalFilterAlbum] = useState<"全部图片" | GalleryAlbum>(
+    "全部图片"
+  );
   const [galDate, setGalDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
   const [galLocation, setGalLocation] = useState("雪境观测站");
-  const [galCamera, setGalCamera] = useState("插画收藏");
-  const [galTags, setGalTags] = useState("二次元, 收藏");
+  const [galCamera, setGalCamera] = useState("AI绘图");
+  const [galTags, setGalTags] = useState("AI绘图, 精选");
   const [galCaption, setGalCaption] = useState("");
   const [galFeatured, setGalFeatured] = useState(false);
 
@@ -1099,11 +1114,11 @@ export function AdminConsole() {
     setEditingGalleryId(null);
     setGalTitle("");
     setGalUrl("");
-    setGalAlbum("二次元插画");
+    setGalAlbum("AI绘图");
     setGalDate(new Date().toISOString().slice(0, 10));
     setGalLocation("雪境观测站");
-    setGalCamera("插画收藏");
-    setGalTags("二次元, 收藏");
+    setGalCamera("AI绘图");
+    setGalTags("AI绘图, 精选");
     setGalCaption("");
     setGalFeatured(false);
   };
@@ -1112,7 +1127,7 @@ export function AdminConsole() {
     setEditingGalleryId(photo.id);
     setGalTitle(photo.title);
     setGalUrl(photo.url);
-    setGalAlbum(photo.album);
+    setGalAlbum(normalizeGalleryAlbum(photo.album));
     setGalDate(photo.date);
     setGalLocation(photo.location || "");
     setGalCamera(photo.camera || "");
@@ -1185,16 +1200,51 @@ export function AdminConsole() {
         showToast("err", data.error || "保存站点资料失败");
         return;
       }
+      const savedSettings = data.siteSettings || settings;
       if (data.siteSettings) setSettings(data.siteSettings);
+      document.documentElement.dataset.palette =
+        savedSettings.themePalette || "glacier";
       window.dispatchEvent(new Event("yukilog:backgrounds-updated"));
+      window.dispatchEvent(
+        new CustomEvent("yukilog:site-settings-updated", {
+          detail: {
+            themePalette: savedSettings.themePalette,
+            mascot: savedSettings.mascot,
+          },
+        })
+      );
       showToast(
         "ok",
-        data.message || "站点资料、首页壁纸与游戏 UID 名片已同步全站！",
+        data.message || "主题配色、看板娘、壁纸与站点配置已全站同步生效！",
         "/"
       );
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateThemePalette = (nextPalette: ThemePaletteId) => {
+    document.documentElement.dataset.palette = nextPalette;
+    setSettings((prev) =>
+      prev ? { ...prev, themePalette: nextPalette } : prev
+    );
+  };
+
+  const updateMascotField = <K extends keyof MascotSettings>(
+    field: K,
+    value: MascotSettings[K]
+  ) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const cur = prev.mascot ?? normalizeMascotSettings(undefined);
+      return {
+        ...prev,
+        mascot: {
+          ...cur,
+          [field]: value,
+        },
+      };
+    });
   };
 
   const updateBackgroundScene = (
@@ -1363,7 +1413,7 @@ export function AdminConsole() {
     },
     {
       key: "settings",
-      label: "站点 & 壁纸",
+      label: "外观 & 配置",
       icon: Settings,
       count: settings?.backgrounds?.length,
     },
@@ -2829,13 +2879,25 @@ export function AdminConsole() {
               </div>
               <div>
                 <label className={LABEL_CLASS}>相册分类 *</label>
-                <input
-                  required
-                  value={galAlbum}
-                  onChange={(e) => setGalAlbum(e.target.value)}
-                  placeholder="二次元插画 / 游戏巡礼 / 初雪日常"
-                  className={INPUT_CLASS}
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  {GALLERY_ALBUMS.map((albumName) => {
+                    const active = galAlbum === albumName;
+                    return (
+                      <button
+                        key={albumName}
+                        type="button"
+                        onClick={() => setGalAlbum(albumName)}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                          active
+                            ? "border-sky-400 bg-sky-500/18 text-sky-700 shadow-sm dark:text-sky-200"
+                            : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] hover:border-sky-300/70 dark:bg-slate-900/45"
+                        }`}
+                      >
+                        {albumName}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div>
                 <label className={LABEL_CLASS}>记录日期</label>
@@ -2851,7 +2913,7 @@ export function AdminConsole() {
                 <input
                   value={galCamera}
                   onChange={(e) => setGalCamera(e.target.value)}
-                  placeholder="番剧收藏 / 游戏插画 / 手机摄影"
+                  placeholder="AI绘图 / 游戏插画 / ComfyUI"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -2955,11 +3017,44 @@ export function AdminConsole() {
           </form>
 
           <div className="ice-glass rounded-[2rem] p-5 lg:col-span-6">
-            <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
-              🖼️ 已有相册作品 ({galleryList.length})
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-[var(--fg-primary)]">
+                🖼️ 已有相册作品 ({galleryList.length})
+              </h3>
+              <div className="flex items-center gap-1 rounded-xl border border-sky-300/35 bg-white/50 p-0.5 dark:bg-slate-900/50">
+                {(["全部图片", ...GALLERY_ALBUMS] as const).map((cat) => {
+                  const active = galFilterAlbum === cat;
+                  const count =
+                    cat === "全部图片"
+                      ? galleryList.length
+                      : galleryList.filter(
+                          (g) => normalizeGalleryAlbum(g.album) === cat
+                        ).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setGalFilterAlbum(cat)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? "bg-sky-500/20 text-sky-700 dark:text-sky-200"
+                          : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                      }`}
+                    >
+                      {cat} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="mt-3 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
-              {galleryList.map((photo) => (
+              {galleryList
+                .filter(
+                  (photo) =>
+                    galFilterAlbum === "全部图片" ||
+                    normalizeGalleryAlbum(photo.album) === galFilterAlbum
+                )
+                .map((photo) => (
                 <div
                   key={photo.id}
                   className="flex items-center gap-3 rounded-2xl border border-sky-300/30 bg-white/45 p-3 dark:bg-slate-900/40"
@@ -2977,7 +3072,7 @@ export function AdminConsole() {
                       {photo.title}
                     </p>
                     <p className="text-[11px] text-[var(--fg-muted)]">
-                      {photo.album} · {photo.date}
+                      {normalizeGalleryAlbum(photo.album)} · {photo.date}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -3656,12 +3751,385 @@ export function AdminConsole() {
         </div>
       )}
 
-      {/* ===================== TAB 7: SITE SETTINGS, BACKDROPS & GAME UIDS ===================== */}
+      {/* ===================== TAB 7: SITE THEME, MASCOT, BACKDROPS & PROFILE ===================== */}
       {activeTab === "settings" && settings && (
         <form
           onSubmit={(e) => void handleSaveSettings(e)}
           className="space-y-6"
         >
+          {/* 1) Full-Site Theme Palette Switcher */}
+          <div
+            id="admin-palette-section"
+            className="ice-glass space-y-4 rounded-[2rem] p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                  <Palette className="h-4 w-4 text-sky-500" />
+                  <span>全站点主题配色切换（实时预览 · 保存即全站生效）</span>
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                  点击任意配色方案可立即预览全站主色调、按钮、徽章、边框与夜间暗色毛玻璃氛围；点击右侧保存后立即同步给所有访客。
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={saving}
+                className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+              >
+                {saving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                保存全站配色与配置
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {SITE_THEME_PALETTES.map((preset) => {
+                const active = (settings.themePalette || "glacier") === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => updateThemePalette(preset.id)}
+                    className={`group relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border p-4 text-left transition duration-200 ${
+                      active
+                        ? "border-sky-400 bg-white/85 ring-2 ring-sky-400/30 shadow-md dark:bg-slate-900/75"
+                        : "border-sky-300/30 bg-white/50 hover:-translate-y-0.5 hover:border-sky-400/60 dark:bg-slate-900/45"
+                    }`}
+                  >
+                    <div
+                      className="flex h-11 w-full items-center justify-between rounded-xl px-3 shadow-inner"
+                      style={{ background: preset.previewBg }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {preset.swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            className="h-5 w-5 rounded-full border-2 border-white/90 shadow-sm"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                      {active && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-300" />
+                          当前启用
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-extrabold text-[var(--fg-primary)]">
+                          {preset.name}
+                        </span>
+                        <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--fg-muted)]">
+                          {preset.englishName}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--fg-secondary)]">
+                        {preset.description}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2) Site Mascot Manager */}
+          {(() => {
+            const mascot = settings.mascot || DEFAULT_MASCOT_SETTINGS;
+            const previewImg =
+              mascot.style === "custom" && mascot.customImage
+                ? mascot.customImage
+                : "/images/maki-dragon-idle.png";
+            return (
+              <div
+                id="admin-mascot-section"
+                className="ice-glass space-y-4 rounded-[2rem] p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                      <Bot className="h-4 w-4 text-sky-500" />
+                      <span>看板娘管理（形象立绘 · 开关位置 · 专属互动台词）</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      支持一键开关、切换内置 8 表情雪龙娘或上传自定义透明底立绘，并自由调节停靠位置、大小与摸头台词。
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => updateMascotField("enabled", !mascot.enabled)}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                      mascot.enabled
+                        ? "border-emerald-400/55 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "border-slate-400/40 bg-slate-500/12 text-[var(--fg-muted)]"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        mascot.enabled ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    <span>{mascot.enabled ? "全站展示中（点击隐藏）" : "已隐藏看板娘（点击开启）"}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  {/* Live Visual Preview Card */}
+                  <div className="flex flex-col items-center justify-between rounded-2xl border border-sky-300/35 bg-white/50 p-4 text-center lg:col-span-4 dark:bg-slate-900/45">
+                    <div className="w-full text-left">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-200">
+                        LIVE PREVIEW · {mascot.enabled ? "ACTIVE" : "HIDDEN"}
+                      </span>
+                    </div>
+
+                    <div className="my-3 flex flex-col items-center">
+                      <div className="mb-2 max-w-[220px] rounded-2xl border border-sky-200/80 bg-white/95 px-3 py-2 text-left text-[11px] leading-relaxed text-slate-700 shadow-sm dark:border-sky-300/30 dark:bg-slate-900/90 dark:text-sky-100">
+                        <p className="font-mono text-[9px] font-bold tracking-[0.14em] text-sky-600 dark:text-sky-300">
+                          {mascot.name}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2">
+                          {mascot.welcomeMessage}
+                        </p>
+                      </div>
+                      <div
+                        className={`relative flex items-end justify-center transition-opacity ${
+                          mascot.enabled ? "opacity-100" : "opacity-35 grayscale"
+                        } ${
+                          mascot.scale === "sm"
+                            ? "h-28 w-28"
+                            : mascot.scale === "lg"
+                              ? "h-40 w-40"
+                              : "h-34 w-34"
+                        }`}
+                      >
+                        <img
+                          src={getOptimizedImageUrl(previewImg, 480, 86)}
+                          alt={mascot.name}
+                          className="h-full w-full object-contain object-bottom drop-shadow-md"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex w-full flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold text-[var(--fg-muted)]">
+                      <span className="rounded-lg bg-sky-500/10 px-2 py-0.5">
+                        {mascot.style === "dragon" ? "内置 8 表情雪龙娘" : "自定义立绘"}
+                      </span>
+                      <span className="rounded-lg bg-sky-500/10 px-2 py-0.5">
+                        {mascot.position === "right" ? "右下角" : "左下角"}
+                      </span>
+                      <span className="rounded-lg bg-sky-500/10 px-2 py-0.5">
+                        尺寸 {mascot.scale.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Mascot Controls */}
+                  <div className="space-y-3.5 lg:col-span-8">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={LABEL_CLASS}>看板娘名称</label>
+                        <input
+                          value={mascot.name}
+                          onChange={(e) =>
+                            updateMascotField("name", e.target.value)
+                          }
+                          placeholder="Maki 雪龙娘"
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>看板娘形象模式</label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(
+                            [
+                              { id: "dragon", label: "内置 8 表情雪龙娘" },
+                              { id: "custom", label: "自定义立绘图片" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateMascotField("style", opt.id)}
+                              className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                                mascot.style === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {mascot.style === "custom" && (
+                      <div className="rounded-2xl border border-sky-300/35 bg-white/45 p-3.5 dark:bg-slate-900/40">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <label className="text-xs font-bold text-[var(--fg-secondary)]">
+                            自定义立绘 / 形象图地址（推荐透明底 PNG / WebP / GIF）
+                          </label>
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-700 transition hover:bg-sky-500/25 dark:text-sky-200">
+                            <Upload className="h-3 w-3" />
+                            <span>{uploading ? "上传中..." : "上传本地立绘"}</span>
+                            <input
+                              type="file"
+                              accept="image/*,.png,.webp,.gif"
+                              disabled={uploading}
+                              className="hidden"
+                              onChange={(e) => {
+                                if (e.target.files?.[0]) {
+                                  void uploadBatchFiles(
+                                    [e.target.files[0]],
+                                    (urls) => {
+                                      if (urls[0]) {
+                                        updateMascotField("customImage", urls[0]);
+                                      }
+                                    }
+                                  );
+                                  e.target.value = "";
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                        <input
+                          value={mascot.customImage}
+                          onChange={(e) =>
+                            updateMascotField("customImage", e.target.value)
+                          }
+                          placeholder="/uploads/... 或 /images/maki-dragon-idle.png"
+                          className={`${INPUT_CLASS} font-mono text-xs`}
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div>
+                        <label className={LABEL_CLASS}>停靠位置</label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { id: "left", label: "左下角" },
+                              { id: "right", label: "右下角" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updateMascotField("position", opt.id)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                mascot.position === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>立绘尺寸</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { id: "sm", label: "精巧" },
+                              { id: "md", label: "标准" },
+                              { id: "lg", label: "大号" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updateMascotField("scale", opt.id)}
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                mascot.scale === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>首次访问默认状态</label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { val: false, label: "默认展开" },
+                              { val: true, label: "默认收起" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={String(opt.val)}
+                              type="button"
+                              onClick={() =>
+                                updateMascotField("defaultCollapsed", opt.val)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                mascot.defaultCollapsed === opt.val
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>首页默认问候语</label>
+                      <input
+                        value={mascot.welcomeMessage}
+                        onChange={(e) =>
+                          updateMascotField("welcomeMessage", e.target.value)
+                        }
+                        placeholder="欢迎来到 Maki Cat の小破站！今天也要开开心心哒 ❄️"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>
+                        自定义摸头互动台词（一行一条，留空则使用内置 8 表情台词库）
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={mascot.customLines.join("\n")}
+                        onChange={(e) =>
+                          updateMascotField(
+                            "customLines",
+                            e.target.value.split(/\r?\n/)
+                          )
+                        }
+                        placeholder={"示例：\n今天也要元气满满哦～\n别老戳我呆毛啦！"}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Homepage / Site Background Wallpapers Manager */}
           <div
             id="admin-backgrounds-section"

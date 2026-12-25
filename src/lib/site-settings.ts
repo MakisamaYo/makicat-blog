@@ -1,5 +1,12 @@
 import { siteConfig } from "@/lib/site-config";
 import { readJsonCollection, writeJsonCollection } from "@/lib/store";
+import {
+  DEFAULT_MASCOT_SETTINGS,
+  normalizeMascotSettings,
+  normalizeThemePalette,
+  type MascotSettings,
+  type ThemePaletteId,
+} from "@/lib/site-customization";
 
 export interface GameUidEntry {
   id: string;
@@ -31,6 +38,8 @@ export interface SiteSettings {
   authorMood: string;
   authorEmail: string;
   authorGithub: string;
+  themePalette: ThemePaletteId;
+  mascot: MascotSettings;
   gameUids: GameUidEntry[];
   backgrounds: BackgroundScene[];
 }
@@ -163,6 +172,8 @@ export function getDefaultSiteSettings(): SiteSettings {
     authorMood: siteConfig.author.mood,
     authorEmail: siteConfig.author.email,
     authorGithub: siteConfig.author.github,
+    themePalette: "glacier",
+    mascot: { ...DEFAULT_MASCOT_SETTINGS, customLines: [] },
     gameUids: siteConfig.gameUids.map((item) => ({ ...item })),
     backgrounds: DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item })),
   };
@@ -186,6 +197,8 @@ export async function getSiteSettingsAsync(): Promise<SiteSettings> {
     authorMood: stored.authorMood?.trim() || defaults.authorMood,
     authorEmail: stored.authorEmail?.trim() || defaults.authorEmail,
     authorGithub: stored.authorGithub?.trim() || defaults.authorGithub,
+    themePalette: normalizeThemePalette(stored.themePalette),
+    mascot: normalizeMascotSettings(stored.mascot),
     gameUids:
       Array.isArray(stored.gameUids) && stored.gameUids.length > 0
         ? stored.gameUids.map((entry, idx) => {
