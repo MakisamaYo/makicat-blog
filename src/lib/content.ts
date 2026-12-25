@@ -240,18 +240,45 @@ function toMeta(detail: PostDetail): PostMeta {
   return meta;
 }
 
+const localRawPostsCache = new Map<string, { mtimeMs: number; raw: string; detail: PostDetail }>();
+
 function readLocalRawPostsMap(): Map<string, string> {
   const map = new Map<string, string>();
   if (!fs.existsSync(POSTS_DIR)) return map;
   const files = fs
     .readdirSync(POSTS_DIR)
     .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+  const seenSlugs = new Set<string>();
   for (const file of files) {
     const slug = file.replace(/\.(mdx|md)$/, "");
-    const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
+    seenSlugs.add(slug);
+    const fullPath = path.join(POSTS_DIR, file);
+    const mtimeMs = fs.statSync(fullPath).mtimeMs;
+    const cached = localRawPostsCache.get(slug);
+    if (cached && cached.mtimeMs === mtimeMs) {
+      map.set(slug, cached.raw);
+      continue;
+    }
+    const raw = fs.readFileSync(fullPath, "utf8");
+    localRawPostsCache.set(slug, {
+      mtimeMs,
+      raw,
+      detail: parseRawPost(slug, raw),
+    });
     map.set(slug, raw);
   }
+  for (const slug of Array.from(localRawPostsCache.keys())) {
+    if (!seenSlugs.has(slug)) localRawPostsCache.delete(slug);
+  }
   return map;
+}
+
+function getCachedParsedPost(slug: string, raw: string): PostDetail {
+  const cached = localRawPostsCache.get(slug);
+  if (cached && cached.raw === raw) {
+    return cached.detail;
+  }
+  return parseRawPost(slug, raw);
 }
 
 // ---------- Synchronous Local Seed Readers (used by build-time static params) ----------
@@ -259,7 +286,7 @@ function readLocalRawPostsMap(): Map<string, string> {
 export function getAllPosts(): PostMeta[] {
   const rawMap = readLocalRawPostsMap();
   const posts = Array.from(rawMap.entries()).map(([slug, raw]) =>
-    toMeta(parseRawPost(slug, raw))
+    toMeta(getCachedParsedPost(slug, raw))
   );
   return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
 }
@@ -275,8 +302,15 @@ export function getPostBySlug(slug: string): PostDetail | null {
       : null;
 
   if (!fullPath) return null;
+  const mtimeMs = fs.statSync(fullPath).mtimeMs;
+  const cached = localRawPostsCache.get(safeSlug);
+  if (cached && cached.mtimeMs === mtimeMs) {
+    return cached.detail;
+  }
   const raw = fs.readFileSync(fullPath, "utf8");
-  return parseRawPost(safeSlug, raw);
+  const detail = parseRawPost(safeSlug, raw);
+  localRawPostsCache.set(safeSlug, { mtimeMs, raw, detail });
+  return detail;
 }
 
 export function getAllMoments(): MomentItem[] {
@@ -345,7 +379,7 @@ export async function getAllPostDetailsAsync(): Promise<PostDetail[]> {
   }
 
   const posts = Array.from(merged.entries()).map(([slug, raw]) =>
-    parseRawPost(slug, raw)
+    getCachedParsedPost(slug, raw)
   );
   return posts.sort((a, b) => (a.date < b.date ? 1 : -1));
 }

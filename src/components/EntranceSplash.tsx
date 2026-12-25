@@ -207,7 +207,7 @@ export function EntranceSplash() {
     setProgress(0);
 
     const startTime = performance.now();
-    const loadDurationMs = 1900;
+    const loadDurationMs = 1300;
     let rafId = 0;
     let shutterTimer = 0;
     let hideTimer = 0;
@@ -275,7 +275,7 @@ export function EntranceSplash() {
 
         hideTimer = window.setTimeout(() => {
           setVisible(false);
-        }, 980);
+        }, 840);
       }
     };
 
@@ -563,6 +563,8 @@ export function EntranceSplash() {
   return (
     <div
       role="status"
+      data-entrance-splash="true"
+      data-replaying={runId > 0 ? "true" : "false"}
       aria-live="polite"
       aria-label={`正在进入 ${siteConfig.name}，当前进度 ${progress}%`}
       className={`fixed inset-0 z-[100] overflow-hidden select-none ${

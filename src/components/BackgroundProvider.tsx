@@ -357,49 +357,63 @@ export function BackgroundProvider({
     }
   }, []);
 
-  // Two-stage staggered background preloader:
-  // 1) Tiny 320px viewfinder thumbs (~8KB each)
-  // 2) Fast 960px Stage-1 previews (~35KB each) -> guarantees 0ms switch even on slow connections!
-  // 3) Full native HD / 2K backdrops -> silently promotes active scene to 100% native sharpness!
+  // Smart idle-priority preloader:
+  // Waits until after initial FCP/LCP & hydration so it NEVER steals bandwidth from first paint.
+  // Preloads ONLY: active full HD + next scene (for 0ms "Next" click) + tiny 320px thumbs (~8KB).
+  // Remaining full 2K wallpapers load on-demand when hovering "画布" or switching scenes (~8-10MB saved on load).
   useEffect(() => {
     if (backgrounds.length === 0) return;
     let cancelled = false;
+    let idleId: number | null = null;
+    let fallbackTimer: number | null = null;
 
-    const timer = window.setTimeout(() => {
+    const startPreload = () => {
       if (cancelled) return;
+      const conn = (
+        navigator as Navigator & {
+          connection?: { saveData?: boolean; effectiveType?: string };
+        }
+      ).connection;
+      if (conn?.saveData) return;
 
       const total = backgrounds.length;
       const start = Math.min(activeIndexRef.current, total - 1);
-      const ordered: BackgroundScene[] = [];
-      for (let offset = 0; offset < total; offset++) {
-        ordered.push(backgrounds[(start + offset) % total]);
-      }
+      const active = backgrounds[start];
+      const next = total > 1 ? backgrounds[(start + 1) % total] : null;
 
-      const stage1Queue: string[] = [
-        ...ordered.map((b) =>
+      const queue: string[] = [];
+      const pushUnique = (u: string) => {
+        if (u && !decodedImages.has(u) && !queue.includes(u)) {
+          queue.push(u);
+        }
+      };
+
+      // 1) Active scene full HD (ensures native 2K sharpness ASAP)
+      if (active) pushUnique(getBackdropFullUrl(active.url));
+      // 2) Immediate next scene preview + full HD (0ms "Next" click!)
+      if (next) {
+        pushUnique(getBackdropPreviewUrl(next.url));
+        pushUnique(getBackdropFullUrl(next.url));
+      }
+      // 3) Lightweight 320px thumbnails (~8KB each) for instant gallery open
+      for (let offset = 0; offset < total; offset++) {
+        const b = backgrounds[(start + offset) % total];
+        pushUnique(
           getOptimizedImageUrl(
             b.url,
             BACKDROP_THUMB_WIDTH,
             BACKDROP_THUMB_QUALITY
           )
-        ),
-        ...ordered.map((b) => getBackdropPreviewUrl(b.url)),
-      ].filter((u) => Boolean(u) && !decodedImages.has(u));
+        );
+      }
 
-      const stage2Queue: string[] = ordered
-        .map((b) => getBackdropFullUrl(b.url))
-        .filter((u) => Boolean(u) && !decodedImages.has(u));
-
-      const queue = [...stage1Queue, ...stage2Queue];
       let cursor = 0;
-
       const runWorker = async () => {
         while (!cancelled && cursor < queue.length) {
           const url = queue[cursor++];
           if (!url || decodedImages.has(url)) continue;
           const ok = await loadAndDecodeImage(url, 12000);
           if (ok && !cancelled) {
-            // Trigger silent HD upgrade if the currently active scene just finished full decode
             const curr =
               backgroundsRef.current[
                 Math.min(
@@ -414,15 +428,31 @@ export function BackgroundProvider({
         }
       };
 
-      const concurrency = Math.min(2, queue.length);
-      for (let w = 0; w < concurrency; w++) {
-        void runWorker();
-      }
-    }, 250);
+      void runWorker();
+    };
+
+    const winWithIdle = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof winWithIdle.requestIdleCallback === "function") {
+      idleId = winWithIdle.requestIdleCallback(startPreload, { timeout: 1800 });
+    } else {
+      fallbackTimer = window.setTimeout(startPreload, 1400);
+    }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      if (idleId !== null && typeof winWithIdle.cancelIdleCallback === "function") {
+        winWithIdle.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
     };
   }, [backgrounds]);
 

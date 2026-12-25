@@ -163,7 +163,7 @@ export default async function HomePage() {
 
       {/* Winter Polaroid Memory Strip */}
       <CinemaReveal>
-        <div id="scene-polaroid" className="scroll-mt-28 space-y-5">
+        <div id="scene-polaroid" className="cv-auto scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 03"
             title="POLAROID MEMORIES"
@@ -186,7 +186,7 @@ export default async function HomePage() {
 
       {/* Sound & Gallery Exhibition Showcase (Live Vinyl + Curated Art Bento) */}
       <CinemaReveal>
-        <div id="scene-exhibition" className="scroll-mt-28 space-y-5">
+        <div id="scene-exhibition" className="cv-auto scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 04"
             title="ACOUSTIC & GALLERY"
@@ -224,7 +224,7 @@ export default async function HomePage() {
 
       {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>
-        <div id="scene-journal" className="scroll-mt-28 space-y-5">
+        <div id="scene-journal" className="cv-auto scroll-mt-28 space-y-5">
           <CinemaSceneDivider
             cut="CUT 05"
             title="WINTER CHRONICLE"

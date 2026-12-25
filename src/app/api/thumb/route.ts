@@ -28,7 +28,7 @@ const MIME_MAP: Record<string, string> = {
 };
 
 const THUMB_CACHE_DIR = path.join(os.tmpdir(), "makicat-thumb-cache");
-const MAX_MEM_ENTRIES = 64;
+const MAX_MEM_ENTRIES = 128;
 const memCache = new Map<string, { buf: Buffer; contentType: string }>();
 
 function putMemCache(key: string, buf: Buffer, contentType: string) {

@@ -186,9 +186,11 @@ export function AmbientBackdrop({
     return () => window.removeEventListener("yukilog:bgm-state", onState);
   }, []);
 
+  const isSolidMode = backdropCfg.mode === "solid";
+
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (pureMode) {
+    if (pureMode || isSolidMode) {
       if (canvas) {
         const clearCtx = canvas.getContext("2d");
         clearCtx?.clearRect(0, 0, canvas.width, canvas.height);
@@ -1187,7 +1189,7 @@ export function AmbientBackdrop({
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [pureMode]);
+  }, [pureMode, isSolidMode]);
 
   // 4-Style Creative Fluid Backdrop Transition Engine (0% CPU when idle)
   // Styles: liquid-wave | frost-prism | ink-bloom | aurora-curtain

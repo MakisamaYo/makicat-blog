@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  compress: true,
+  poweredByHeader: false,
   serverExternalPackages: ["@netlify/blobs", "sharp"],
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -20,6 +25,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/uploads/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/wallpapers/:path*",
         headers: [
           {
             key: "Cache-Control",

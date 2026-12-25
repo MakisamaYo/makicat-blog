@@ -82,7 +82,16 @@ function createSafeBlobsFetch(timeoutMs: number): typeof fetch {
 const safeContentFetch = createSafeBlobsFetch(BLOB_READ_TIMEOUT_MS);
 const safeMediaFetch = createSafeBlobsFetch(BLOB_MEDIA_TIMEOUT_MS);
 
+// Skip @netlify/blobs immediately on Linux/Baota/local runtimes (zero exception overhead per SSR request!)
+const HAS_NETLIFY_RUNTIME = Boolean(
+  process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT
+);
+
+// Zero-stale mtimeMs-validated in-memory cache for local content/*.json files
+const localJsonCache = new Map<string, { mtimeMs: number; data: unknown }>();
+
 function getContentBlobStore(consistency: "strong" | "eventual" = "strong") {
+  if (!HAS_NETLIFY_RUNTIME) return null;
   try {
     return getStore({
       name: CONTENT_STORE_NAME,
@@ -95,6 +104,7 @@ function getContentBlobStore(consistency: "strong" | "eventual" = "strong") {
 }
 
 function getUploadsBlobStore() {
+  if (!HAS_NETLIFY_RUNTIME) return null;
   try {
     return getStore({
       name: UPLOADS_STORE_NAME,
@@ -181,8 +191,15 @@ export async function readJsonCollection<T>(
   const localPath = path.join(process.cwd(), "content", localFilename);
   try {
     if (fs.existsSync(localPath)) {
+      const mtimeMs = fs.statSync(localPath).mtimeMs;
+      const cached = localJsonCache.get(localPath);
+      if (cached && cached.mtimeMs === mtimeMs) {
+        return cached.data as T;
+      }
       const raw = fs.readFileSync(localPath, "utf8");
-      return JSON.parse(raw) as T;
+      const parsed = JSON.parse(raw) as T;
+      localJsonCache.set(localPath, { mtimeMs, data: parsed });
+      return parsed;
     }
   } catch {
     // ignore malformed local seed
@@ -199,6 +216,8 @@ export async function writeJsonCollection<T>(
   data: T,
   commitMessage: string
 ): Promise<StoreWriteResult> {
+  const localPath = path.join(process.cwd(), "content", localFilename);
+  localJsonCache.delete(localPath);
   const store = getContentBlobStore("strong") || getContentBlobStore("eventual");
   if (store) {
     try {

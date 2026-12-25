@@ -71,6 +71,17 @@ const THEME_INIT_SCRIPT = `
     if (localStorage.getItem('yukilog-pure-mode') === '1') {
       document.documentElement.dataset.pureMode = 'true';
     }
+    if (sessionStorage.getItem('yukilog-entrance-seen') === '1') {
+      document.documentElement.dataset.entranceSeen = '1';
+    }
+  } catch (e) {}
+  try {
+    var fl = document.createElement('link');
+    fl.rel = 'stylesheet';
+    fl.href = 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css';
+    fl.media = 'print';
+    fl.onload = function() { fl.media = 'all'; };
+    document.head.appendChild(fl);
   } catch (e) {}
 })();
 `;
@@ -117,12 +128,23 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
-        />
+        {initialBackdrop.mode !== "solid" && initialBackgrounds[0]?.url && (
+          <link
+            rel="preload"
+            as="image"
+            href={initialBackgrounds[0].url}
+            fetchPriority="high"
+          />
+        )}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <noscript>
+          <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css"
+          />
+        </noscript>
       </head>
       <body className="min-h-screen antialiased selection:bg-sky-400/35 selection:text-sky-950 dark:selection:text-sky-100">
         <a
