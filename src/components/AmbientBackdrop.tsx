@@ -1162,7 +1162,7 @@ export function AmbientBackdrop() {
     waveCanvas.height = Math.floor(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const DURATION = 820;
+    const DURATION = 940;
     const start = performance.now();
     const style = transition.style;
     let rafId = 0;

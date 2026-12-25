@@ -12,7 +12,7 @@ import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
-const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v2";
+const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v3";
 
 export const BACKDROP_THUMB_WIDTH = 320;
 export const BACKDROP_THUMB_QUALITY = 80;
@@ -343,6 +343,7 @@ export function BackgroundProvider({
         }
       }
       window.localStorage.removeItem("yukilog-backdrop-style-v1");
+      window.localStorage.removeItem("yukilog-backdrop-style-v2");
       const savedStyle = window.localStorage.getItem(
         STYLE_STORAGE_KEY
       ) as BackdropTransitionMode | null;
@@ -564,7 +565,7 @@ export function BackgroundProvider({
         transitionRef.current = null;
         setIsSwitching(false);
         switchTimerRef.current = null;
-      }, 840);
+      }, 960);
     },
     [pickNextTransitionStyle]
   );
