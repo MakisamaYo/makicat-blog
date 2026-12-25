@@ -723,33 +723,90 @@ export function HomeTheaterHero({
                       {backdropState.mode === "solid" && (
                         <div
                           data-testid="hero-mode-solid-swatches"
-                          className="flex flex-wrap items-center gap-1.5 border-t border-indigo-400/15 px-3 pb-2.5 pt-2"
+                          className="space-y-2 border-t border-indigo-400/15 px-3 pb-2.5 pt-2"
                         >
-                          {SITE_SOLID_COLORS.map((preset) => {
-                            const selected =
-                              backdropState.solidColor.toLowerCase() ===
-                              preset.hex.toLowerCase();
-                            return (
-                              <button
-                                key={preset.hex}
-                                type="button"
-                                title={preset.name}
-                                aria-label={`切换纯色：${preset.name}`}
-                                onClick={() =>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {SITE_SOLID_COLORS.map((preset) => {
+                              const selected =
+                                backdropState.solidColor.toLowerCase() ===
+                                preset.hex.toLowerCase();
+                              return (
+                                <button
+                                  key={preset.hex}
+                                  type="button"
+                                  title={preset.name}
+                                  aria-label={`切换纯色：${preset.name}`}
+                                  onClick={() =>
+                                    applyQuickBackdrop({
+                                      mode: "solid",
+                                      solidColor: preset.hex,
+                                    })
+                                  }
+                                  style={{ backgroundColor: preset.hex }}
+                                  className={`h-5 w-5 rounded-full border transition-transform hover:scale-110 ${
+                                    selected
+                                      ? "scale-110 border-sky-400 ring-2 ring-sky-400/50"
+                                      : "border-slate-400/45"
+                                  }`}
+                                />
+                              );
+                            })}
+
+                            {/* Custom Color Swatch Wheel */}
+                            <label
+                              data-testid="hero-mode-solid-custom-color"
+                              title={`自定义纯色（当前 ${backdropState.solidColor.toUpperCase()}）`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="relative inline-flex h-5 w-5 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-400/55 shadow-sm transition-transform hover:scale-110"
+                              style={{
+                                background:
+                                  "conic-gradient(from 0deg, #38bdf8, #818cf8, #f472b6, #fb923c, #4ade80, #38bdf8)",
+                              }}
+                            >
+                              <input
+                                type="color"
+                                aria-label="自定义纯色颜色"
+                                value={backdropState.solidColor}
+                                onChange={(e) =>
                                   applyQuickBackdrop({
                                     mode: "solid",
-                                    solidColor: preset.hex,
+                                    solidColor: e.target.value,
                                   })
                                 }
-                                style={{ backgroundColor: preset.hex }}
-                                className={`h-5 w-5 rounded-full border transition-transform hover:scale-110 ${
-                                  selected
-                                    ? "scale-110 border-sky-400 ring-2 ring-sky-400/50"
-                                    : "border-slate-400/45"
-                                }`}
+                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                               />
-                            );
-                          })}
+                            </label>
+                          </div>
+
+                          <label
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex cursor-pointer items-center justify-between rounded-xl border border-indigo-400/20 bg-white/55 px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400/60 hover:bg-white/80 dark:bg-slate-900/55 dark:hover:bg-slate-900/80"
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className="h-3 w-3 rounded-full border border-slate-400/45"
+                                style={{
+                                  backgroundColor: backdropState.solidColor,
+                                }}
+                              />
+                              <span>自定义颜色</span>
+                            </span>
+                            <span className="font-mono text-[10px] font-bold uppercase text-sky-600 dark:text-cyan-300">
+                              {backdropState.solidColor}
+                            </span>
+                            <input
+                              type="color"
+                              aria-label="选择自定义纯色"
+                              value={backdropState.solidColor}
+                              onChange={(e) =>
+                                applyQuickBackdrop({
+                                  mode: "solid",
+                                  solidColor: e.target.value,
+                                })
+                              }
+                              className="sr-only"
+                            />
+                          </label>
                         </div>
                       )}
                     </div>
