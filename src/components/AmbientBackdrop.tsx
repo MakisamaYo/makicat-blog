@@ -639,14 +639,26 @@ export function AmbientBackdrop({
     };
 
     let scrollingUntil = 0;
+    let routeBusyUntil = 0;
     const onScroll = () => {
       scrollingUntil = performance.now() + 140;
     };
+    const onRouteBusy = () => {
+      routeBusyUntil = performance.now() + 360;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("yukilog:route-busy", onRouteBusy);
 
     const render = (now: number) => {
       if (document.hidden) {
         rafId = 0;
+        return;
+      }
+
+      // Yield 100% CPU/GPU priority while Next.js mounts and paints an incoming route
+      if (now < routeBusyUntil) {
+        lastFrameAt = now;
+        rafId = window.requestAnimationFrame(render);
         return;
       }
 
@@ -1185,6 +1197,7 @@ export function AmbientBackdrop({
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mousedown", onClick);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("yukilog:route-busy", onRouteBusy);
       window.removeEventListener("yukilog:backdrop-ripple", onBackdropRipple);
       document.removeEventListener("mouseleave", onMouseLeave);
       document.removeEventListener("visibilitychange", onVisibility);

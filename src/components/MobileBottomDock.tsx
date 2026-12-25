@@ -24,6 +24,9 @@ export function MobileBottomDock() {
   const pathname = usePathname();
   const { backgrounds, displayScene, isSwitching, cycleNext } = useBackground();
   const [bgmPlaying, setBgmPlaying] = useState(false);
+  const [warmed, setWarmed] = useState<Record<string, boolean>>({});
+  const warmHref = (href: string) =>
+    setWarmed((prev) => (prev[href] ? prev : { ...prev, [href]: true }));
 
   useEffect(() => {
     const onBgmState = (e: Event) => {
@@ -63,6 +66,9 @@ export function MobileBottomDock() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={warmed[item.href] ? true : false}
+              onTouchStart={() => warmHref(item.href)}
+              onMouseEnter={() => warmHref(item.href)}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 transition-all duration-200 active:scale-95 ${
                 active

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquareHeart, Snowflake, Sparkles } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
 import { useYukiTheme } from "./ThemeProvider";
@@ -18,6 +18,8 @@ function resolveThemeUrl(mode: "light" | "dark"): string {
 
 export function GiscusComments({ term }: { term: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [inView, setInView] = useState(false);
   const { theme } = useYukiTheme();
   const { repo, repoId, category, categoryId } = siteConfig.giscus;
   const configured = Boolean(repo && repoId && categoryId);
@@ -27,9 +29,30 @@ export function GiscusComments({ term }: { term: string }) {
     [theme]
   );
 
-  // Mount Giscus once per discussion term
+  // Defer external giscus.app script load until user actually scrolls near the comment section
   useEffect(() => {
-    if (!configured || !containerRef.current) return;
+    if (!configured || inView) return;
+    const target = sectionRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [configured, inView]);
+
+  // Mount Giscus once per discussion term after entering viewport proximity
+  useEffect(() => {
+    if (!configured || !inView || !containerRef.current) return;
 
     const container = containerRef.current;
     container.innerHTML = "";
@@ -54,7 +77,7 @@ export function GiscusComments({ term }: { term: string }) {
 
     container.appendChild(script);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configured, repo, repoId, category, categoryId, term]);
+  }, [configured, inView, repo, repoId, category, categoryId, term]);
 
   // Smoothly sync custom ice-glass Giscus theme via postMessage when toggling Day/Night
   useEffect(() => {
@@ -70,7 +93,10 @@ export function GiscusComments({ term }: { term: string }) {
   }, [configured, giscusTheme]);
 
   return (
-    <section className="ice-glass relative mt-10 overflow-hidden rounded-[2rem] border border-white/60 p-6 shadow-[0_18px_50px_-18px_rgba(14,165,233,0.28)] sm:p-8 dark:border-sky-300/25">
+    <section
+      ref={sectionRef}
+      className="ice-glass relative mt-10 overflow-hidden rounded-[2rem] border border-white/60 p-6 shadow-[0_18px_50px_-18px_rgba(14,165,233,0.28)] sm:p-8 dark:border-sky-300/25"
+    >
       {/* Signature Pastel Ice-to-Sakura Top Hairline Ribbon */}
       <div
         aria-hidden="true"

@@ -55,14 +55,18 @@ export function getOrCreateAnonVisitorTokens(): {
  */
 export function VisitorTracker() {
   const pathname = usePathname();
+  const isAdminRef = useRef(Boolean(pathname?.startsWith("/admin")));
   const hasSentInitialRef = useRef(false);
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) return;
+    isAdminRef.current = Boolean(pathname?.startsWith("/admin"));
+  }, [pathname]);
 
+  useEffect(() => {
     let disposed = false;
 
     const sendPing = () => {
+      if (isAdminRef.current) return;
       const { sessionId, visitorKey } = getOrCreateAnonVisitorTokens();
       fetch("/api/visitors", {
         method: "POST",
@@ -84,13 +88,16 @@ export function VisitorTracker() {
         });
     };
 
-    if (!hasSentInitialRef.current) {
+    if (!hasSentInitialRef.current && !isAdminRef.current) {
       hasSentInitialRef.current = true;
-      sendPing();
+      // Delay initial visitor telemetry ping slightly so it never competes with first-paint assets
+      window.setTimeout(() => {
+        if (!disposed) sendPing();
+      }, 900);
     }
 
     const timer = window.setInterval(() => {
-      if (!document.hidden) {
+      if (!document.hidden && !isAdminRef.current) {
         sendPing();
       }
     }, HEARTBEAT_MS);
@@ -99,7 +106,7 @@ export function VisitorTracker() {
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [pathname]);
+  }, []);
 
   return null;
 }

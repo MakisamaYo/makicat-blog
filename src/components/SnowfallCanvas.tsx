@@ -245,13 +245,18 @@ export function SnowfallCanvas() {
     };
 
     let scrollingUntil = 0;
+    let routeBusyUntil = 0;
     const onScroll = () => {
       scrollingUntil = performance.now() + 140;
+    };
+    const onRouteBusy = () => {
+      routeBusyUntil = performance.now() + 360;
     };
 
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("yukilog:route-busy", onRouteBusy);
 
     let animId = 0;
     let lastFrameAt = 0;
@@ -338,6 +343,13 @@ export function SnowfallCanvas() {
     const render = (now: number) => {
       if (document.hidden) {
         animId = 0;
+        return;
+      }
+
+      // Yield main-thread & GPU budget during route transition mount/paint
+      if (now < routeBusyUntil) {
+        lastFrameAt = now;
+        animId = requestAnimationFrame(render);
         return;
       }
 
@@ -477,6 +489,7 @@ export function SnowfallCanvas() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("yukilog:route-busy", onRouteBusy);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [snowLevel, theme, pureMode]);

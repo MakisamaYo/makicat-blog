@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
-import {
-  getAllCategoriesAsync,
-  getAllPostsAsync,
-  getAllTagsAsync,
-} from "@/lib/content";
+import { getAllPostsAsync } from "@/lib/content";
 import { PostsExplorer } from "@/components/PostsExplorer";
 import { EditorialPageHeader } from "@/components/EditorialPageHeader";
 
@@ -19,12 +15,25 @@ export default async function PostsPage({
 }: {
   searchParams: Promise<{ category?: string; tag?: string }>;
 }) {
-  const [params, posts, categories, tags] = await Promise.all([
+  const [params, posts] = await Promise.all([
     searchParams,
     getAllPostsAsync(),
-    getAllCategoriesAsync(),
-    getAllTagsAsync(),
   ]);
+
+  const categoryMap = new Map<string, number>();
+  const tagMap = new Map<string, number>();
+  for (const post of posts) {
+    categoryMap.set(post.category, (categoryMap.get(post.category) ?? 0) + 1);
+    for (const tag of post.tags) {
+      tagMap.set(tag, (tagMap.get(tag) ?? 0) + 1);
+    }
+  }
+  const categories = Array.from(categoryMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+  const tags = Array.from(tagMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
 
   return (
     <div className="space-y-8">

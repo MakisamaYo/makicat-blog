@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@netlify/blobs", "sharp"],
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    staleTimes: {
+      dynamic: 45,
+      static: 180,
+    },
   },
   images: {
     unoptimized: true,

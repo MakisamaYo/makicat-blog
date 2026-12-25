@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -109,6 +109,7 @@ function getActiveRailKey(pathname: string): string {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     theme,
     toggleTheme,
@@ -119,6 +120,65 @@ export function Navbar() {
   } = useYukiTheme();
   const { backgrounds, displayIndex, displayScene, isSwitching, cycleNext } =
     useBackground();
+
+  const [prefetchedHrefs, setPrefetchedHrefs] = useState<Record<string, boolean>>({});
+  const warmRoute = useCallback(
+    (href: string) => {
+      if (!href || href === pathname) return;
+      setPrefetchedHrefs((prev) => (prev[href] ? prev : { ...prev, [href]: true }));
+      router.prefetch(href);
+    },
+    [pathname, router]
+  );
+
+  // Gently pre-warm core top-level routes one-by-one AFTER initial paint settles,
+  // so clicking any Navbar tab switches instantly from the client Router Cache.
+  useEffect(() => {
+    const conn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (conn?.saveData || conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g") {
+      return;
+    }
+
+    let cancelled = false;
+    const timers: number[] = [];
+    const routesToWarm = PRIMARY_ITEMS.map((item) => item.href).filter(
+      (href) => href !== pathname
+    );
+
+    const startWarm = () => {
+      if (cancelled) return;
+      routesToWarm.forEach((href, idx) => {
+        const id = window.setTimeout(() => {
+          if (cancelled || document.hidden) return;
+          setPrefetchedHrefs((prev) =>
+            prev[href] ? prev : { ...prev, [href]: true }
+          );
+        }, idx * 180);
+        timers.push(id);
+      });
+    };
+
+    const kickId = window.setTimeout(() => {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof win.requestIdleCallback === "function") {
+        win.requestIdleCallback(startWarm, { timeout: 1800 });
+      } else {
+        startWarm();
+      }
+    }, 1100);
+    timers.push(kickId);
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [pathname]);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -410,6 +470,9 @@ export function Navbar() {
             <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-2">
               <Link
                 href="/"
+                prefetch={prefetchedHrefs["/"] ? true : false}
+                onMouseEnter={() => warmRoute("/")}
+                onFocus={() => warmRoute("/")}
                 className="group flex shrink-0 items-center gap-2.5 rounded-xl px-1 py-1 transition"
               >
                 <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-white/80 bg-sky-100/60 shadow-md shadow-sky-400/35 transition-transform duration-300 group-hover:scale-105 dark:border-sky-300/45 dark:bg-slate-800/70">
@@ -532,13 +595,16 @@ export function Navbar() {
                   <Link
                     key={item.key}
                     href={item.href}
+                    prefetch={prefetchedHrefs[item.href] ? true : false}
                     ref={(el) => {
                       itemRefs.current[item.key] = el;
                     }}
                     onMouseEnter={() => {
                       setExploreOpen(false);
                       setHoveredKey(item.key);
+                      warmRoute(item.href);
                     }}
+                    onFocus={() => warmRoute(item.href)}
                     className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[12px] font-semibold transition-colors duration-200 xl:px-2 xl:text-[12.5px] ${
                       isHighlighted
                         ? "text-sky-800 dark:text-sky-100"
@@ -630,7 +696,10 @@ export function Navbar() {
                           <Link
                             key={item.href}
                             href={item.href}
+                            prefetch={prefetchedHrefs[item.href] ? true : false}
                             role="menuitem"
+                            onMouseEnter={() => warmRoute(item.href)}
+                            onFocus={() => warmRoute(item.href)}
                             onClick={() => setExploreOpen(false)}
                             className={`group flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition ${
                               active

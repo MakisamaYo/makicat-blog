@@ -870,17 +870,35 @@ button:focus-visible {
 
 @keyframes pageCrystalEnter {
   0% {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    opacity: 0.01;
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 .page-crystal-enter {
-  animation: pageCrystalEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: pageCrystalEnter 0.15s ease-out backwards;
+}
+
+@keyframes routeNavProgress {
+  0% {
+    transform: scaleX(0.08);
+    opacity: 0.9;
+  }
+  45% {
+    transform: scaleX(0.68);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.92);
+    opacity: 0.95;
+  }
+}
+
+.route-nav-progress {
+  animation: routeNavProgress 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform;
 }
 
 @keyframes routeAuroraFilament {

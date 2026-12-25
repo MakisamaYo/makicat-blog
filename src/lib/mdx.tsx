@@ -8,6 +8,64 @@ import { getOptimizedImageUrl } from "./media";
 import { CopyCodeButton } from "@/components/CopyCodeButton";
 import { IceVideo } from "@/components/IceVideo";
 
+// In-memory LRU caches so dynamic /posts/[slug] visits skip repeated MDX compile & Shiki WASM work
+type EvaluatedMdxComponent = Awaited<ReturnType<typeof evaluate>>["default"];
+const SHIKI_CACHE_MAX = 256;
+const MDX_CACHE_MAX = 64;
+const shikiHtmlCache = new Map<string, string>();
+const compiledMdxCache = new Map<string, EvaluatedMdxComponent>();
+
+function setLru<K, V>(cache: Map<K, V>, key: K, value: V, max: number) {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= max) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, value);
+}
+
+async function getHighlightedHtml(code: string, lang: string): Promise<string> {
+  const trimmed = code.trimEnd();
+  const safeLang = lang || "text";
+  const cacheKey = `${safeLang}\0${trimmed}`;
+  const cached = shikiHtmlCache.get(cacheKey);
+  if (cached !== undefined) {
+    setLru(shikiHtmlCache, cacheKey, cached, SHIKI_CACHE_MAX);
+    return cached;
+  }
+
+  let html = "";
+  try {
+    html = await codeToHtml(trimmed, {
+      lang: safeLang,
+      theme: "tokyo-night",
+    });
+  } catch {
+    html = await codeToHtml(trimmed, {
+      lang: "text",
+      theme: "tokyo-night",
+    });
+  }
+
+  setLru(shikiHtmlCache, cacheKey, html, SHIKI_CACHE_MAX);
+  return html;
+}
+
+async function getCompiledMdx(source: string): Promise<EvaluatedMdxComponent> {
+  const cached = compiledMdxCache.get(source);
+  if (cached) {
+    setLru(compiledMdxCache, source, cached, MDX_CACHE_MAX);
+    return cached;
+  }
+  const { default: MDXContent } = await evaluate(source, {
+    ...runtime,
+    remarkPlugins: [remarkGfm],
+  });
+  setLru(compiledMdxCache, source, MDXContent, MDX_CACHE_MAX);
+  return MDXContent;
+}
+
 function extractNodeText(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(extractNodeText).join("");
@@ -80,18 +138,7 @@ async function HighlightedCodeBlock({
   code: string;
   lang: string;
 }) {
-  let html = "";
-  try {
-    html = await codeToHtml(code.trimEnd(), {
-      lang: lang || "text",
-      theme: "tokyo-night",
-    });
-  } catch {
-    html = await codeToHtml(code.trimEnd(), {
-      lang: "text",
-      theme: "tokyo-night",
-    });
-  }
+  const html = await getHighlightedHtml(code, lang);
 
   return (
     <div className="group relative my-6 overflow-hidden rounded-2xl border border-sky-300/30 bg-[#1a1b26] shadow-lg">
@@ -155,10 +202,7 @@ export async function renderMdxContent(source: string) {
     return <pre>{children}</pre>;
   };
 
-  const { default: MDXContent } = await evaluate(source, {
-    ...runtime,
-    remarkPlugins: [remarkGfm],
-  });
+  const MDXContent = await getCompiledMdx(source);
 
   const MdxImg = (props: React.ImgHTMLAttributes<HTMLImageElement>) => {
     const rawSrc = typeof props.src === "string" ? props.src : "";

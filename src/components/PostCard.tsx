@@ -21,10 +21,14 @@ export function PostCard({
   const coverList =
     post.covers && post.covers.length > 0 ? post.covers : [post.cover];
   const [activeCover, setActiveCover] = useState(coverList[0]);
+  const [shouldPrefetch, setShouldPrefetch] = useState(false);
 
   return (
     <Link
       href={`/posts/${post.slug}`}
+      prefetch={shouldPrefetch ? true : false}
+      onMouseEnter={() => setShouldPrefetch(true)}
+      onFocus={() => setShouldPrefetch(true)}
       className={`group flex flex-col overflow-hidden rounded-3xl transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         featured
           ? "ice-glass-editorial hover:-translate-y-1 hover:border-sky-300/80 md:grid md:grid-cols-12 dark:hover:border-sky-300/45"
