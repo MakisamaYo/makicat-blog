@@ -1390,7 +1390,7 @@ export function AdminConsole() {
     count?: number;
   }[] = [
     { key: "overview", label: "概览", icon: LayoutDashboard },
-    { key: "posts", label: "文章管理", icon: BookOpen, count: posts.length },
+    { key: "posts", label: "文章和项目", icon: BookOpen, count: posts.length },
     { key: "moments", label: "碎碎念", icon: Sparkles, count: moments.length },
     {
       key: "comments",
@@ -1594,7 +1594,7 @@ export function AdminConsole() {
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-7">
             {[
               {
-                label: "雪境文章",
+                label: "文章和项目",
                 value: posts.length,
                 tab: "posts" as TabKey,
                 icon: BookOpen,
@@ -2001,7 +2001,7 @@ export function AdminConsole() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-[var(--fg-primary)]">
-                {editingPostSlug ? `✏️ 编辑文章：${editingPostSlug}` : "📝 发布新文章"}
+                {editingPostSlug ? `编辑文章 / 项目：${editingPostSlug}` : "发布新文章 / 项目"}
               </h2>
               <div className="flex items-center gap-2">
                 {editingPostSlug && (
@@ -2026,12 +2026,12 @@ export function AdminConsole() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className={LABEL_CLASS}>文章标题 *</label>
+                <label className={LABEL_CLASS}>标题 *</label>
                 <input
                   required
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
-                  placeholder="例：初雪夜的 Next.js 全栈重构手记"
+                  placeholder="例：初雪夜的 Next.js 全栈重构手记 / 开源项目架构"
                   className={INPUT_CLASS}
                 />
               </div>
@@ -2055,13 +2055,29 @@ export function AdminConsole() {
                 />
               </div>
               <div>
-                <label className={LABEL_CLASS}>分类</label>
+                <label className={LABEL_CLASS}>分类（文章 / 项目）</label>
                 <input
                   value={postCategory}
                   onChange={(e) => setPostCategory(e.target.value)}
-                  placeholder="生活随笔 / 技术架构 / 二次元观测"
+                  placeholder="开源项目 / 架构与设计 / 前端工程 / 生活随笔"
                   className={INPUT_CLASS}
                 />
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {["开源项目", "架构与设计", "前端工程", "生活随笔"].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setPostCategory(cat)}
+                      className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition ${
+                        postCategory === cat
+                          ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                          : "border-sky-300/35 bg-white/50 text-[var(--fg-muted)] hover:border-sky-400/60 dark:bg-slate-900/40"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div>
                 <label className={LABEL_CLASS}>标签（逗号分隔）</label>

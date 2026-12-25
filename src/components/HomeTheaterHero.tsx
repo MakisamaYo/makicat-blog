@@ -477,7 +477,7 @@ export function HomeTheaterHero({
                 className="ice-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold shadow-[0_12px_28px_-10px_rgba(14,165,233,0.55)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <BookOpen className="h-4 w-4" />
-                <span>探索文章馆</span>
+                <span>探索文章和项目</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
@@ -583,7 +583,7 @@ export function HomeTheaterHero({
             {/* Row 4: Minimalist Hairline 4-Column Stats Ledger (zero box) */}
             <div className="mt-4 grid grid-cols-4 divide-x divide-white/25 border-y border-white/25 py-3">
               {[
-                { label: "文章", value: stats.postCount, href: "/posts" },
+                { label: "文章项目", value: stats.postCount, href: "/posts" },
                 { label: "瞬间", value: stats.momentCount, href: "/moments" },
                 { label: "ACG", value: stats.acgCount, href: "/acg" },
                 {

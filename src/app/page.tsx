@@ -144,7 +144,7 @@ export default async function HomePage() {
                     href="/posts"
                     className="group inline-flex items-center gap-1.5 text-xs font-semibold text-sky-800 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-sky-100"
                   >
-                    <span>全部文章</span>
+                    <span>全部文章和项目</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                 </div>
@@ -225,7 +225,7 @@ export default async function HomePage() {
             cut="CUT 05"
             title="WINTER CHRONICLE"
             meta="24FPS · 00:02:04:18"
-            heading="最新文章与日常观测"
+            heading="最新文章和项目"
             subtitle="随笔、碎片与二次元足迹"
             action={
               <Link

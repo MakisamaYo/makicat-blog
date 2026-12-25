@@ -10,8 +10,8 @@ import { EditorialPageHeader } from "@/components/EditorialPageHeader";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "文章档案馆",
-  description: "浏览 Maki Cat の小破站的所有生活随笔、架构设计与二次元专栏文章。",
+  title: "文章和项目",
+  description: "浏览 Maki Cat の小破站的所有技术文章、开源项目与生活随笔。",
 };
 
 export default async function PostsPage({
@@ -30,14 +30,14 @@ export default async function PostsPage({
     <div className="space-y-8">
       <EditorialPageHeader
         chapter="02"
-        enTag="ARTICLES // MDX ARCHIVE"
-        ghostWord="ARTICLES"
+        enTag="ARTICLES & PROJECTS // MDX ARCHIVE"
+        ghostWord="PROJECTS"
         title="雪境档案馆"
-        accentSuffix="· 文章"
-        description="所有文章均由云端后端与 MDX 驱动，支持 Shiki 语法高亮、多封面雪霜轮播、目录导航与全文检索。"
+        accentSuffix="· 文章和项目"
+        description="收录原创技术文章、开源项目实践与架构笔记，均由云端后端与 MDX 驱动，支持 Shiki 语法高亮、多封面雪霜轮播、目录导航与全文检索。"
         jpVertical="文字凝晶，落雪成章。"
         metrics={[
-          { value: posts.length, label: "POSTS" },
+          { value: posts.length, label: "ITEMS" },
           { value: categories.length, label: "TOPICS" },
         ]}
       />

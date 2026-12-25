@@ -555,7 +555,7 @@ export function SearchModal({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { key: "command", label: "快捷指令", icon: Sparkles },
-    { key: "post", label: "雪境文章", icon: BookOpen },
+    { key: "post", label: "文章和项目", icon: BookOpen },
     { key: "moment", label: "生活碎碎念", icon: MessageSquare },
     { key: "acg", label: "番剧和游戏", icon: Tv },
   ];

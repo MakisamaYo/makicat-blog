@@ -179,7 +179,7 @@ export function PostsExplorer({
         <div className="mb-3 flex items-center justify-between pt-0.5">
           <div className="flex items-center gap-1.5 text-sm font-extrabold text-[var(--fg-primary)]">
             <ListTree className="h-4 w-4 text-sky-500" />
-            <span>🐾 冰晶文章目录</span>
+            <span>文章和项目目录</span>
           </div>
           <span className="ice-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-200">
             {posts.length} 篇
@@ -272,7 +272,7 @@ export function PostsExplorer({
         <div className="ice-glass rounded-[1.85rem] p-4">
           <div className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-[var(--fg-primary)]">
             <Calendar className="h-3.5 w-3.5 text-cyan-500" />
-            <span>🗓️ 按月份速览</span>
+            <span>按月份速览</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {months.map((m) => {
@@ -435,7 +435,7 @@ export function PostsExplorer({
         >
           <span className="inline-flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-sky-500" />
-            <span>🐾 展开冰晶文章目录（共 {posts.length} 篇）</span>
+            <span>展开文章和项目目录（共 {posts.length} 篇）</span>
           </span>
           <ChevronDown
             className={`h-4 w-4 text-sky-500 transition-transform ${
@@ -453,7 +453,7 @@ export function PostsExplorer({
             <div className="ice-glass rounded-3xl py-16 text-center">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-sky-400" />
               <p className="text-sm text-[var(--fg-muted)]">
-                ❄️ 暂无符合条件的博客文章，试试切换其他分类或关键词吧。
+                暂无符合条件的文章或项目，试试切换其他分类或关键词吧。
               </p>
             </div>
           ) : (

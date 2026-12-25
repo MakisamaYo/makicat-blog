@@ -35,7 +35,7 @@ import { getOptimizedImageUrl } from "@/lib/media";
 
 const PRIMARY_ITEMS = [
   { key: "home", href: "/", label: "雪境", code: "01", icon: Home },
-  { key: "posts", href: "/posts", label: "文章", code: "02", icon: BookOpen },
+  { key: "posts", href: "/posts", label: "文章和项目", code: "02", icon: BookOpen },
   { key: "moments", href: "/moments", label: "碎碎念", code: "03", icon: Sparkles },
   { key: "gallery", href: "/gallery", label: "相册", code: "04", icon: Camera },
   { key: "music", href: "/music", label: "音乐", code: "05", icon: Music2 },
@@ -80,7 +80,7 @@ const ALL_MOBILE_ITEMS = [
 
 function getRouteTelemetry(pathname: string): { code: string; label: string } {
   if (pathname === "/") return { code: "CH.01", label: "雪境首页" };
-  if (pathname.startsWith("/posts")) return { code: "CH.02", label: "雪境文章" };
+  if (pathname.startsWith("/posts")) return { code: "CH.02", label: "文章和项目" };
   if (pathname.startsWith("/moments")) return { code: "CH.03", label: "生活碎片" };
   if (pathname.startsWith("/gallery")) return { code: "CH.04", label: "视觉画廊" };
   if (pathname.startsWith("/music")) return { code: "CH.05", label: "黑胶音屋" };

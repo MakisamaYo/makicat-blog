@@ -15,7 +15,7 @@ import { useBackground } from "./BackgroundProvider";
 
 const DOCK_LINKS = [
   { href: "/", label: "雪境", icon: Home, exact: true },
-  { href: "/posts", label: "文章", icon: BookOpen, exact: false },
+  { href: "/posts", label: "文章项目", icon: BookOpen, exact: false },
   { href: "/moments", label: "碎碎念", icon: Sparkles, exact: false },
   { href: "/music", label: "音乐", icon: Music2, exact: false },
 ] as const;
