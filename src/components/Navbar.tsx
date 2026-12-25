@@ -360,7 +360,7 @@ export function Navbar() {
             onMouseMove={handleShellMouseMove}
             onMouseLeave={handleShellMouseLeave}
             aria-label="主导航栏"
-            className={`ice-glass-strong relative flex items-center justify-between rounded-[1.2rem] px-3 transition-all duration-300 sm:px-4 ${
+            className={`ice-glass-strong relative flex items-center justify-between gap-2 rounded-[1.2rem] px-3 transition-all duration-300 sm:px-3.5 ${
               scrolled
                 ? "h-[52px] shadow-[0_14px_42px_-12px_rgba(14,165,233,0.34)] dark:shadow-[0_16px_44px_-12px_rgba(2,132,199,0.42)]"
                 : "h-[60px]"
@@ -407,7 +407,7 @@ export function Navbar() {
             </div>
 
             {/* Left Cluster: Brand Prism + Live Chapter / BGM Dynamic Telemetry */}
-            <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-2.5">
+            <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-2">
               <Link
                 href="/"
                 className="group flex shrink-0 items-center gap-2.5 rounded-xl px-1 py-1 transition"
@@ -455,17 +455,17 @@ export function Navbar() {
               {/* Hairline separator */}
               <span
                 aria-hidden="true"
-                className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/45 to-transparent min-[1140px]:block"
+                className="hidden h-5 w-[1px] bg-gradient-to-b from-transparent via-sky-400/45 to-transparent xl:block"
               />
 
-              {/* Live Dynamic Telemetry Pill (Appears at >=1140px so laptop & desktop viewports feel balanced) */}
+              {/* Live Dynamic Telemetry Pill (Appears at >=1280px so every viewport has generous breathing room) */}
               {bgmState.playing ? (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("yukilog:bgm-toggle"))}
                   title={`正在播放：${bgmState.trackTitle || "冬日 BGM"}（点击暂停）`}
                   aria-label="暂停当前背景音乐"
-                  className="group hidden w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-sky-400/60 bg-gradient-to-r from-sky-500/16 via-cyan-400/14 to-pink-400/16 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-[0_2px_12px_-3px_rgba(14,165,233,0.32)] transition hover:border-sky-400 dark:border-cyan-300/40 dark:text-sky-100 min-[1140px]:inline-flex"
+                  className="group hidden w-[64px] shrink-0 items-center justify-center gap-1 rounded-xl border border-sky-400/60 bg-gradient-to-r from-sky-500/16 via-cyan-400/14 to-pink-400/16 px-2 py-1 text-[11px] font-semibold text-sky-700 shadow-[0_2px_12px_-3px_rgba(14,165,233,0.32)] transition hover:border-sky-400 dark:border-cyan-300/40 dark:text-sky-100 xl:inline-flex"
                 >
                   <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                     <span
@@ -490,7 +490,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                   title={`当前频道：${telemetry.code} ${telemetry.label}（点击回到顶部）`}
-                  className="hidden w-[76px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-sky-300/45 bg-gradient-to-r from-white/70 via-sky-50/55 to-cyan-50/45 px-2.5 py-1 text-[11px] shadow-[0_2px_10px_-3px_rgba(14,165,233,0.22)] transition hover:border-sky-400/70 hover:bg-white/80 dark:border-sky-300/25 dark:from-slate-900/60 dark:to-sky-950/50 dark:hover:border-sky-300/45 min-[1140px]:inline-flex"
+                  className="hidden w-[64px] shrink-0 items-center justify-center gap-1 rounded-xl border border-sky-300/45 bg-gradient-to-r from-white/70 via-sky-50/55 to-cyan-50/45 px-2 py-1 text-[11px] shadow-[0_2px_10px_-3px_rgba(14,165,233,0.22)] transition hover:border-sky-400/70 hover:bg-white/80 dark:border-sky-300/25 dark:from-slate-900/60 dark:to-sky-950/50 dark:hover:border-sky-300/45 xl:inline-flex"
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-65" />
@@ -539,7 +539,7 @@ export function Navbar() {
                       setExploreOpen(false);
                       setHoveredKey(item.key);
                     }}
-                    className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[12.5px] font-semibold transition-colors duration-200 xl:px-2 xl:text-[13px] ${
+                    className={`relative z-10 flex items-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-1.5 text-[12px] font-semibold transition-colors duration-200 xl:px-2 xl:text-[12.5px] ${
                       isHighlighted
                         ? "text-sky-800 dark:text-sky-100"
                         : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
@@ -688,19 +688,20 @@ export function Navbar() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="全局搜索与快捷命令"
-                className="group flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/40 bg-white/50 px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] shadow-sm transition hover:border-sky-400/80 hover:bg-white/75 hover:text-[var(--fg-primary)] dark:bg-slate-900/45 dark:hover:bg-slate-900/75"
+                title="全局搜索（Ctrl / Cmd + K）"
+                className="group flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/40 bg-white/50 px-2 text-xs font-medium text-[var(--fg-secondary)] shadow-sm transition hover:border-sky-400/80 hover:bg-white/75 hover:text-[var(--fg-primary)] dark:bg-slate-900/45 dark:hover:bg-slate-900/75"
               >
                 <Search className="h-3.5 w-3.5 shrink-0 text-sky-500 transition-transform duration-300 group-hover:scale-110" />
-                <span className="hidden whitespace-nowrap sm:inline lg:hidden min-[1140px]:inline">
+                <span className="hidden whitespace-nowrap sm:inline lg:hidden">
                   搜索
                 </span>
-                <kbd className="hidden rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-300 sm:inline lg:hidden min-[1140px]:inline">
+                <kbd className="hidden rounded-md bg-sky-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700 dark:text-sky-300 sm:inline lg:hidden">
                   ⌘K
                 </kbd>
               </button>
 
               {/* Unified Frosted Atmosphere Control Dock */}
-              <div className="flex items-center gap-0.5 rounded-2xl border border-white/55 bg-white/35 p-1 shadow-inner shadow-sky-900/5 dark:border-sky-200/12 dark:bg-slate-950/30">
+              <div className="flex shrink-0 items-center gap-0.5 rounded-2xl border border-white/55 bg-white/35 p-0.5 shadow-inner shadow-sky-900/5 dark:border-sky-200/12 dark:bg-slate-950/30">
                 {/* Quick Prism Backdrop Switch */}
                 {backgrounds.length > 1 && (
                   <button
