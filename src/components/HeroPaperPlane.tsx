@@ -771,11 +771,11 @@ export function HeroPaperPlane({
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * (isDark ? 0.4 : 0.44);
+            const alpha = life * life * (isDark ? 0.42 : 0.46);
             if (alpha <= 0.008) continue;
 
             const hue = (195 + p1.s * 0.24) % 360;
-            ctx.lineWidth = 2.0 + life * 8.2 * baseScale;
+            ctx.lineWidth = 2.0 + life * 8.4 * baseScale;
             ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 92%, ${isDark ? 72 : 66}%, ${alpha.toFixed(3)})`;
             strokeSmoothSegment(i, 0);
           }
@@ -791,31 +791,15 @@ export function HeroPaperPlane({
             ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
             strokeSmoothSegment(i, 0);
           }
-
-          // 3) Wingtip aurora shimmer threads
-          const wingHalf = 9 * baseScale;
-          for (let i = 1; i < trail.length - 1; i++) {
-            const p1 = trail[i];
-            const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * 0.55;
-            if (alpha <= 0.01) continue;
-
-            const hue = (260 + p1.s * 0.3) % 360;
-            const spread = wingHalf + (1 - life) * 6;
-            ctx.lineWidth = 0.5 + life * 0.9;
-            ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 88%, 74%, ${alpha.toFixed(3)})`;
-            strokeSmoothSegment(i, spread);
-            strokeSmoothSegment(i, -spread);
-          }
         } else {
-          // "ribbon" — Wide soft vapor halo + pearlescent silk core + dual wingtip vortex filaments
+          // "ribbon" — Clean single tapered vapor halo + pearlescent silk core
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * (isDark ? 0.26 : 0.34);
+            const alpha = life * life * (isDark ? 0.3 : 0.38);
             if (alpha <= 0.008) continue;
 
-            ctx.lineWidth = 1.6 + life * 7.2 * baseScale;
+            ctx.lineWidth = 1.6 + life * 7.6 * baseScale;
             ctx.strokeStyle = isSakuraModel
               ? `rgba(251, 207, 232, ${alpha.toFixed(3)})`
               : isDark
@@ -827,7 +811,7 @@ export function HeroPaperPlane({
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = Math.pow(life, 1.35) * (isDark ? 0.85 : 0.78);
+            const alpha = Math.pow(life, 1.35) * (isDark ? 0.88 : 0.82);
             if (alpha <= 0.012) continue;
 
             ctx.lineWidth = 0.6 + life * 2.5 * baseScale;
@@ -835,24 +819,6 @@ export function HeroPaperPlane({
               ? `rgba(255, 241, 242, ${alpha.toFixed(3)})`
               : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
             strokeSmoothSegment(i, 0);
-          }
-
-          const wingHalf = 9.5 * baseScale;
-          for (let i = 1; i < trail.length - 1; i++) {
-            const p1 = trail[i];
-            const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * (isDark ? 0.48 : 0.44);
-            if (alpha <= 0.01) continue;
-
-            const spread = wingHalf + (1 - life) * 5.5;
-            ctx.lineWidth = 0.45 + life * 0.85;
-            ctx.strokeStyle = isSakuraModel
-              ? `rgba(244, 114, 182, ${alpha.toFixed(3)})`
-              : isDark
-                ? `rgba(103, 232, 249, ${alpha.toFixed(3)})`
-                : `rgba(14, 165, 233, ${alpha.toFixed(3)})`;
-            strokeSmoothSegment(i, spread);
-            strokeSmoothSegment(i, -spread);
           }
         }
 

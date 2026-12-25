@@ -4275,41 +4275,15 @@ export function AdminConsole() {
                         <path
                           d="M 14 70 Q 82 78, 174 44"
                           stroke="url(#adminTrailGrad)"
-                          strokeWidth={plane.trailStyle === "aurora" ? "9" : "7"}
+                          strokeWidth={plane.trailStyle === "aurora" ? "9" : "7.5"}
                           strokeLinecap="round"
-                          opacity="0.38"
+                          opacity="0.42"
                         />
                         <path
                           d="M 18 70 Q 84 77, 174 44"
                           stroke="#ffffff"
                           strokeWidth="2.4"
                           strokeLinecap="round"
-                        />
-                        <path
-                          d="M 24 62 Q 86 68, 170 36"
-                          stroke={
-                            plane.trailStyle === "aurora"
-                              ? "#e879f9"
-                              : plane.model === "sakura"
-                                ? "#f472b6"
-                                : "#67e8f9"
-                          }
-                          strokeWidth="1"
-                          strokeLinecap="round"
-                          opacity="0.65"
-                        />
-                        <path
-                          d="M 24 78 Q 88 85, 172 52"
-                          stroke={
-                            plane.trailStyle === "aurora"
-                              ? "#67e8f9"
-                              : plane.model === "sakura"
-                                ? "#f472b6"
-                                : "#38bdf8"
-                          }
-                          strokeWidth="1"
-                          strokeLinecap="round"
-                          opacity="0.65"
                         />
                       </svg>
 
@@ -4343,7 +4317,7 @@ export function AdminConsole() {
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
                         {plane.trailStyle === "aurora"
                           ? "极光彩带"
-                          : "丝绸双翼涡流"}
+                          : "丝绸流光"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
                         {plane.speed === "slow"
@@ -4391,7 +4365,7 @@ export function AdminConsole() {
                         <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
-                              { id: "ribbon", label: "丝绸涡流" },
+                              { id: "ribbon", label: "丝绸流光" },
                               { id: "aurora", label: "极光彩带" },
                             ] as const
                           ).map((opt) => (
