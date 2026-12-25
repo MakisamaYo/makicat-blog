@@ -418,9 +418,9 @@ export function HomeTheaterHero({
             <span
               key={displayScene.id}
               data-testid="hero-ep-caption"
-              className="hero-scene-caption-in hidden rounded-full border border-white/55 bg-white/52 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.2em] text-slate-900 shadow-sm backdrop-blur-md sm:inline dark:border-sky-200/18 dark:bg-slate-950/52 dark:text-sky-100"
+              className="hero-scene-caption-in hidden rounded-full border border-white/55 bg-white/52 px-2.5 py-1 text-[11px] font-bold tracking-wider text-slate-900 shadow-sm backdrop-blur-md sm:inline dark:border-sky-200/18 dark:bg-slate-950/52 dark:text-sky-100"
             >
-              {sceneMeta.epCode} // {sceneMeta.epTag}
+              {String(displayIndex + 1).padStart(2, "0")} · {displayScene.title}
             </span>
           </div>
 
@@ -434,23 +434,19 @@ export function HomeTheaterHero({
               key={displayScene.id}
               className="hero-scene-caption-in relative flex flex-col items-end gap-3"
             >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-4 -z-10 rounded-full bg-white/42 blur-2xl dark:bg-slate-950/55"
-              />
               <div className="flex items-start gap-2.5">
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="hero-borderless-copy text-[12px] font-bold tracking-[0.34em] text-slate-950 dark:text-white"
+                  className="hero-borderless-copy text-[15px] font-bold tracking-[0.34em] text-slate-950 sm:text-[16px] dark:text-white"
                 >
                   {sceneMeta.jpPoem}
                 </span>
-                <span className="mt-1 h-24 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
+                <span className="mt-1 h-28 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="hero-borderless-copy font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-900 dark:text-sky-100"
+                className="hero-borderless-copy font-mono text-[10px] font-bold tracking-[0.22em] text-slate-900 dark:text-sky-100"
               >
                 {sceneMeta.coord}
               </span>
@@ -469,12 +465,6 @@ export function HomeTheaterHero({
             data-testid="hero-left-plane"
             className="relative will-change-transform lg:col-span-7"
           >
-            {/* Invisible feathered radial cushion (zero box/border, preserves upper 2K subject 100%) */}
-            <div
-              aria-hidden="true"
-              className="hero-borderless-cushion pointer-events-none absolute -inset-x-12 -inset-y-9 -z-10"
-            />
-
             <HeroKittyTitle variant="theater" />
 
             <p className="hero-borderless-copy mt-4 max-w-xl text-pretty text-sm font-semibold leading-relaxed tracking-[0.015em] text-slate-950 sm:text-[15px] dark:text-white">
@@ -525,12 +515,6 @@ export function HomeTheaterHero({
             data-testid="hero-right-plane"
             className="relative will-change-transform lg:col-span-5"
           >
-            {/* Invisible feathered radial cushion (zero box/border, preserves upper 2K subject 100%) */}
-            <div
-              aria-hidden="true"
-              className="hero-borderless-cushion pointer-events-none absolute -inset-x-10 -inset-y-9 -z-10"
-            />
-
             {/* Row 1: Micro-Editorial Hairline Header (mirrors left side's SCENE.01) */}
             <div className="mb-3.5 flex items-center gap-2.5">
               <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 dark:text-sky-200">

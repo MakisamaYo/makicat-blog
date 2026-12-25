@@ -1626,25 +1626,6 @@ img[data-zoomable="true"]:hover {
     0 0 26px rgba(2, 6, 23, 0.76);
 }
 
-/* Invisible Feathered Radial Cushion (0% alpha edge, zero visible rectangle, never touches subject face) */
-.hero-borderless-cushion {
-  background: radial-gradient(
-    ellipse 72% 68% at 48% 54%,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.38) 44%,
-    rgba(255, 255, 255, 0) 76%
-  );
-}
-
-.dark .hero-borderless-cushion {
-  background: radial-gradient(
-    ellipse 72% 68% at 48% 54%,
-    rgba(2, 8, 23, 0.72) 0%,
-    rgba(2, 8, 23, 0.42) 44%,
-    rgba(2, 8, 23, 0) 76%
-  );
-}
-
 @media (prefers-reduced-motion: reduce) {
   .about-glass-sweep::before {
     display: none;
