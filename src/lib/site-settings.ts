@@ -40,6 +40,13 @@ const SETTINGS_LOCAL_FILE = "site-settings.json";
 
 export const DEFAULT_BACKGROUND_SCENES: BackgroundScene[] = [
   {
+    id: "bg-ice-water",
+    title: "冰晶水昼",
+    subtitle: "Blue Hour Pool · 2K",
+    url: "/images/wallpapers/wp-00-ice-water.webp",
+    focalPoint: "50% 24%",
+  },
+  {
     id: "wp-eclipse-horizon",
     title: "流萤蚀日",
     subtitle: "Eclipse Horizon · 2K",

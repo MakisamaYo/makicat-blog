@@ -11,7 +11,7 @@ import {
 import { getOptimizedImageUrl } from "@/lib/media";
 import type { BackgroundScene } from "@/lib/site-settings";
 
-const STORAGE_KEY = "yukilog-backdrop-scene-v1";
+const STORAGE_KEY = "yukilog-backdrop-scene-v2";
 const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v3";
 
 export const BACKDROP_THUMB_WIDTH = 320;
@@ -127,11 +127,11 @@ interface BackgroundContextValue {
 }
 
 const FALLBACK_SCENE: BackgroundScene = {
-  id: "wp-eclipse-horizon",
-  title: "流萤蚀日",
-  subtitle: "Eclipse Horizon · 2K",
-  url: "/images/wallpapers/wp-05.webp",
-  focalPoint: "56% 32%",
+  id: "bg-ice-water",
+  title: "冰晶水昼",
+  subtitle: "Blue Hour Pool · 2K",
+  url: "/images/wallpapers/wp-00-ice-water.webp",
+  focalPoint: "50% 24%",
 };
 
 const BackgroundContext = createContext<BackgroundContextValue>({
@@ -331,6 +331,7 @@ export function BackgroundProvider({
   // Restore saved scene ID & transition style on mount
   useEffect(() => {
     try {
+      window.localStorage.removeItem("yukilog-backdrop-scene-v1");
       const savedId = window.localStorage.getItem(STORAGE_KEY);
       if (savedId) {
         const idx = backgroundsRef.current.findIndex((b) => b.id === savedId);

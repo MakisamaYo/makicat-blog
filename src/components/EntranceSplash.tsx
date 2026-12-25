@@ -664,9 +664,9 @@ export function EntranceSplash() {
             }`}
           >
             <img
-              src="/images/ice-water-day.jpg"
+              src="/images/wallpapers/wp-00-ice-water.webp"
               alt=""
-              className={`h-full w-full object-cover object-[50%_26%] transition-transform duration-[1600ms] ease-out ${
+              className={`h-full w-full object-cover object-[50%_24%] transition-transform duration-[1600ms] ease-out ${
                 apertureOpen ? "scale-100" : "scale-115"
               }`}
             />

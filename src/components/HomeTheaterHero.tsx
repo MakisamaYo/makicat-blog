@@ -432,21 +432,21 @@ export function HomeTheaterHero({
           >
             <div
               key={displayScene.id}
-              className="hero-scene-caption-in relative flex flex-col items-end gap-3"
+              className="hero-scene-caption-in relative flex flex-col items-end gap-1.5"
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2">
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="hero-borderless-copy text-[15px] font-medium tracking-[0.34em] text-slate-900 sm:text-[16px] dark:text-white"
+                  className="hero-borderless-copy text-[15px] font-medium tracking-[0.2em] text-slate-900 dark:text-white"
                 >
                   {sceneMeta.jpPoem}
                 </span>
-                <span className="mt-1 h-28 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
+                <span className="mt-1 h-24 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="hero-borderless-copy font-mono text-[10px] font-medium tracking-[0.22em] text-slate-800 dark:text-sky-100"
+                className="hero-borderless-copy font-mono text-[9.5px] font-medium tracking-[0.18em] text-slate-800 dark:text-sky-100"
               >
                 {sceneMeta.coord}
               </span>
