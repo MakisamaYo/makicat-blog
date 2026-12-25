@@ -238,3 +238,121 @@ export function normalizePaperPlaneSettings(raw?: unknown): PaperPlaneSettings {
   };
 }
 
+export type DayPeriod =
+  | "dawn"
+  | "morning"
+  | "noon"
+  | "afternoon"
+  | "evening"
+  | "lateNight";
+
+export interface GreetingSettings {
+  enabled: boolean;
+  dawn: string;
+  morning: string;
+  noon: string;
+  afternoon: string;
+  evening: string;
+  lateNight: string;
+  sleepReminder: string;
+}
+
+export const DEFAULT_GREETING_SETTINGS: GreetingSettings = {
+  enabled: true,
+  dawn: "早安，晨雪微亮",
+  morning: "上午好，元气满满",
+  noon: "午安，记得好好吃饭",
+  afternoon: "下午好，来杯热可可吗",
+  evening: "晚上好，蓝调时光刚刚好",
+  lateNight: "夜深啦，该去睡觉了喵",
+  sleepReminder: "该睡觉啦",
+};
+
+export function normalizeGreetingSettings(raw?: unknown): GreetingSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_GREETING_SETTINGS };
+  }
+  const input = raw as Partial<GreetingSettings>;
+  const pick = (val: unknown, fallback: string, max = 36) =>
+    typeof val === "string" && val.trim() ? val.trim().slice(0, max) : fallback;
+  return {
+    enabled: input.enabled !== false,
+    dawn: pick(input.dawn, DEFAULT_GREETING_SETTINGS.dawn),
+    morning: pick(input.morning, DEFAULT_GREETING_SETTINGS.morning),
+    noon: pick(input.noon, DEFAULT_GREETING_SETTINGS.noon),
+    afternoon: pick(input.afternoon, DEFAULT_GREETING_SETTINGS.afternoon),
+    evening: pick(input.evening, DEFAULT_GREETING_SETTINGS.evening),
+    lateNight: pick(input.lateNight, DEFAULT_GREETING_SETTINGS.lateNight),
+    sleepReminder: pick(
+      input.sleepReminder,
+      DEFAULT_GREETING_SETTINGS.sleepReminder,
+      20
+    ),
+  };
+}
+
+export function resolveTimeGreeting(
+  hour: number,
+  settings: GreetingSettings = DEFAULT_GREETING_SETTINGS
+): {
+  period: DayPeriod;
+  greeting: string;
+  badge: string;
+  dotClass: string;
+  isLateNight: boolean;
+} {
+  if (hour >= 5 && hour < 9) {
+    return {
+      period: "dawn",
+      greeting: settings.dawn,
+      badge: "晨光",
+      dotClass: "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.95)]",
+      isLateNight: false,
+    };
+  }
+  if (hour >= 9 && hour < 12) {
+    return {
+      period: "morning",
+      greeting: settings.morning,
+      badge: "上午",
+      dotClass: "bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,0.95)]",
+      isLateNight: false,
+    };
+  }
+  if (hour >= 12 && hour < 14) {
+    return {
+      period: "noon",
+      greeting: settings.noon,
+      badge: "午安",
+      dotClass: "bg-yellow-200 shadow-[0_0_8px_rgba(254,240,138,0.95)]",
+      isLateNight: false,
+    };
+  }
+  if (hour >= 14 && hour < 18) {
+    return {
+      period: "afternoon",
+      greeting: settings.afternoon,
+      badge: "午后",
+      dotClass: "bg-orange-200 shadow-[0_0_8px_rgba(254,215,170,0.95)]",
+      isLateNight: false,
+    };
+  }
+  if (hour >= 18 && hour < 23) {
+    return {
+      period: "evening",
+      greeting: settings.evening,
+      badge: "蓝调夜",
+      dotClass: "bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.95)]",
+      isLateNight: false,
+    };
+  }
+  return {
+    period: "lateNight",
+    greeting: settings.lateNight,
+    badge: settings.sleepReminder || "该睡觉啦",
+    dotClass: "bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.95)]",
+    isLateNight: true,
+  };
+}
+
+

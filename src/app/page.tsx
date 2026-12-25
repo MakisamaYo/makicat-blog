@@ -120,6 +120,7 @@ export default async function HomePage() {
           stats={stats}
           gameUids={settings.gameUids}
           paperPlane={settings.paperPlane}
+          greetings={settings.greetings}
         />
 
       {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}

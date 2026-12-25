@@ -29,6 +29,7 @@ import {
 } from "@/lib/site-settings";
 import {
   normalizeGalleryAlbum,
+  normalizeGreetingSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
   normalizeThemePalette,
@@ -511,6 +512,10 @@ export async function POST(request: Request) {
           input.paperPlane && typeof input.paperPlane === "object"
             ? normalizePaperPlaneSettings(input.paperPlane)
             : current.paperPlane,
+        greetings:
+          input.greetings && typeof input.greetings === "object"
+            ? normalizeGreetingSettings(input.greetings)
+            : current.greetings,
         gameUids: Array.isArray(input.gameUids)
           ? input.gameUids.map((g, idx) => {
               const fb = current.gameUids[idx] || current.gameUids[0];

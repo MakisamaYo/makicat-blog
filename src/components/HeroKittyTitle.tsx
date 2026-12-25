@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  DEFAULT_GREETING_SETTINGS,
+  resolveTimeGreeting,
+  type GreetingSettings,
+} from "@/lib/site-customization";
 
 const REEL_SLIDES = [
   {
@@ -29,8 +34,12 @@ const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·*";
 
 export function HeroKittyTitle({
   variant = "default",
+  greetingConfig = DEFAULT_GREETING_SETTINGS,
+  currentHour = null,
 }: {
   variant?: "default" | "theater";
+  greetingConfig?: GreetingSettings;
+  currentHour?: number | null;
 }) {
   const isTheater = variant === "theater";
   const [reelIndex, setReelIndex] = useState(0);
@@ -127,6 +136,10 @@ export function HeroKittyTitle({
   }, []);
 
   const activeSlide = REEL_SLIDES[reelIndex];
+  const timeMood =
+    greetingConfig.enabled && currentHour !== null
+      ? resolveTimeGreeting(currentHour, greetingConfig)
+      : null;
 
   return (
     <div className={`relative select-none ${isTheater ? "mt-2" : "mt-5"}`}>
@@ -214,9 +227,12 @@ export function HeroKittyTitle({
       {/* Main Magazine / Anime Movie OP Title Lockup + Vertical Japanese Poetry */}
       <div className="flex items-start justify-between gap-4">
         <h1 className="min-w-0 flex-1">
-          {/* Row 1: Refined Airy Wide-Tracked Editorial Lead-in */}
+          {/* Row 1: Dynamic Time-of-Day Atmospheric Greeting Lead-in */}
           <span
-            className={`flex items-center gap-2.5 text-xs font-semibold tracking-[0.34em] sm:text-sm ${
+            data-testid="hero-time-greeting"
+            className={`flex flex-wrap items-center gap-2 text-xs font-semibold sm:text-sm ${
+              timeMood ? "tracking-[0.14em]" : "tracking-[0.34em]"
+            } ${
               isTheater
                 ? "hero-borderless-copy text-white"
                 : "text-slate-900 dark:text-sky-100"
@@ -228,7 +244,21 @@ export function HeroKittyTitle({
                 isTheater ? "bg-white/75" : "bg-slate-700/75 dark:bg-sky-300/70"
               }`}
             />
-            <span>欢迎来到</span>
+            {timeMood ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${timeMood.dotClass}`}
+                />
+                <span>{timeMood.greeting}</span>
+                <span aria-hidden="true" className="opacity-55">
+                  ·
+                </span>
+                <span className="opacity-92">欢迎来到</span>
+              </>
+            ) : (
+              <span>欢迎来到</span>
+            )}
             <span className="font-mono text-[11px] font-bold tracking-normal text-pink-200">
               (=^･ω･^=)
             </span>

@@ -19,7 +19,13 @@ import {
   X,
 } from "lucide-react";
 import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
-import type { PaperPlaneSettings } from "@/lib/site-customization";
+import {
+  DEFAULT_GREETING_SETTINGS,
+  normalizeGreetingSettings,
+  resolveTimeGreeting,
+  type GreetingSettings,
+  type PaperPlaneSettings,
+} from "@/lib/site-customization";
 import { useBackground } from "./BackgroundProvider";
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
@@ -44,6 +50,7 @@ interface HomeTheaterHeroProps {
   };
   gameUids: GameUidEntry[];
   paperPlane?: PaperPlaneSettings;
+  greetings?: GreetingSettings;
 }
 
 const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -152,6 +159,7 @@ function pad2(n: number) {
 }
 
 interface ClockSnap {
+  hour: number;
   timeStr: string;
   dateStr: string;
   dayProgress: number;
@@ -162,6 +170,7 @@ function computeClock(d: Date): ClockSnap {
   const m = d.getMinutes();
   const s = d.getSeconds();
   return {
+    hour: h,
     timeStr: `${pad2(h)}:${pad2(m)}:${pad2(s)}`,
     dateStr: `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${WEEKDAYS[d.getDay()] || ""}`,
     dayProgress: Math.min(100, Math.max(0, ((h * 3600 + m * 60 + s) / 86400) * 100)),
@@ -180,10 +189,14 @@ export function HomeTheaterHero({
   stats,
   gameUids,
   paperPlane,
+  greetings = DEFAULT_GREETING_SETTINGS,
 }: HomeTheaterHeroProps) {
   const { displayIndex, displayScene } = useBackground();
   const sceneMeta = resolveSceneAtmosphere(displayScene, displayIndex);
 
+  const [greetingCfg, setGreetingCfg] = useState<GreetingSettings>(() =>
+    normalizeGreetingSettings(greetings)
+  );
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
   const [uidPhase, setUidPhase] = useState<"closed" | "loading" | "open" | "exiting">("closed");
@@ -194,6 +207,31 @@ export function HomeTheaterHero({
   const poetryRef = useRef<HTMLDivElement | null>(null);
   const leftWingRef = useRef<HTMLDivElement | null>(null);
   const rightWingRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setGreetingCfg(normalizeGreetingSettings(greetings));
+  }, [greetings]);
+
+  useEffect(() => {
+    const onSettingsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ greetings?: GreetingSettings }>).detail;
+      if (detail?.greetings) {
+        setGreetingCfg(normalizeGreetingSettings(detail.greetings));
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
+    return () => {
+      window.removeEventListener(
+        "yukilog:site-settings-updated",
+        onSettingsUpdated
+      );
+    };
+  }, []);
+
+  const clockMood =
+    greetingCfg.enabled && clock !== null
+      ? resolveTimeGreeting(clock.hour, greetingCfg)
+      : null;
 
   const openUidModal = useCallback(() => {
     if (uidTimerRef.current !== null) {
@@ -468,7 +506,11 @@ export function HomeTheaterHero({
             data-testid="hero-left-plane"
             className="relative will-change-transform lg:col-span-7"
           >
-            <HeroKittyTitle variant="theater" />
+            <HeroKittyTitle
+              variant="theater"
+              greetingConfig={greetingCfg}
+              currentHour={clock ? clock.hour : null}
+            />
 
             <p className="font-wenkai hero-borderless-copy mt-4 max-w-xl text-pretty text-[15.5px] font-normal leading-[1.82] tracking-[0.03em] text-white sm:text-[16.5px]">
               {tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
@@ -616,8 +658,26 @@ export function HomeTheaterHero({
             <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               {/* Compact Live Digital Clock (Luminous High-Contrast Crystal Readout) */}
               <div className="min-w-0 shrink-0">
-                <div className="hero-clock-luminous font-mono text-[22px] font-bold leading-none tracking-wider tabular-nums">
-                  {clock ? clock.timeStr : "--:--:--"}
+                <div className="flex items-center gap-2">
+                  <div className="hero-clock-luminous font-mono text-[22px] font-bold leading-none tracking-wider tabular-nums">
+                    {clock ? clock.timeStr : "--:--:--"}
+                  </div>
+                  {clockMood && (
+                    <span
+                      data-testid="hero-clock-mood-badge"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider backdrop-blur-md ${
+                        clockMood.isLateNight
+                          ? "animate-pulse border-violet-200/75 bg-violet-500/35 text-violet-50 shadow-[0_0_16px_rgba(167,139,250,0.55)]"
+                          : "border-white/55 bg-white/22 text-white/95"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${clockMood.dotClass}`}
+                      />
+                      <span>{clockMood.badge}</span>
+                    </span>
+                  )}
                 </div>
                 <div className="hero-borderless-copy mt-1.5 flex items-center gap-2 text-[11px] font-medium text-white">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">

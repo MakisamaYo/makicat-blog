@@ -77,6 +77,9 @@ export interface BgmTrackItem {
   audioUrl?: string;
   duration?: string;
   lyrics?: string;
+  source?: "local" | "netease";
+  neteaseId?: string;
+  isVip?: boolean;
   bpm?: number;
   scale?: number[];
   chords?: number[][];
