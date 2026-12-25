@@ -438,7 +438,7 @@ export function HomeTheaterHero({
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="hero-borderless-copy text-[15px] font-bold tracking-[0.34em] text-slate-950 sm:text-[16px] dark:text-white"
+                  className="hero-borderless-copy text-[15px] font-medium tracking-[0.34em] text-slate-900 sm:text-[16px] dark:text-white"
                 >
                   {sceneMeta.jpPoem}
                 </span>
@@ -446,7 +446,7 @@ export function HomeTheaterHero({
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="hero-borderless-copy font-mono text-[10px] font-bold tracking-[0.22em] text-slate-900 dark:text-sky-100"
+                className="hero-borderless-copy font-mono text-[10px] font-medium tracking-[0.22em] text-slate-800 dark:text-sky-100"
               >
                 {sceneMeta.coord}
               </span>
@@ -467,7 +467,7 @@ export function HomeTheaterHero({
           >
             <HeroKittyTitle variant="theater" />
 
-            <p className="hero-borderless-copy mt-4 max-w-xl text-pretty text-sm font-semibold leading-relaxed tracking-[0.015em] text-slate-950 sm:text-[15px] dark:text-white">
+            <p className="font-wenkai hero-borderless-copy mt-4 max-w-xl text-pretty text-[15px] font-normal leading-[1.82] tracking-[0.03em] text-slate-900 sm:text-[16px] dark:text-sky-50">
               {tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
             </p>
 
@@ -565,23 +565,23 @@ export function HomeTheaterHero({
                   </a>
                 </div>
 
-                <p className="hero-borderless-copy mt-1.5 text-xs font-bold text-sky-950 dark:text-sky-200">
+                <p className="hero-borderless-copy mt-1.5 text-xs font-semibold text-sky-900 dark:text-sky-200">
                   {authorRole}
                 </p>
-                <p className="hero-borderless-copy mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-900 dark:text-sky-50">
+                <p className="hero-borderless-copy mt-0.5 flex items-center gap-1 text-xs font-medium text-slate-800 dark:text-sky-50">
                   <MapPin className="h-3 w-3 shrink-0" />
                   <span className="truncate">{authorLocation}</span>
                 </p>
               </div>
             </div>
 
-            {/* Row 3: Bio Copy */}
-            <p className="hero-borderless-copy mt-3.5 text-pretty text-sm font-semibold leading-relaxed tracking-[0.015em] text-slate-950 dark:text-white">
+            {/* Row 3: Bio Copy (LXGW WenKai) */}
+            <p className="font-wenkai hero-borderless-copy mt-3.5 text-pretty text-[15px] font-normal leading-[1.8] tracking-[0.03em] text-slate-900 dark:text-sky-50">
               {authorBio}
             </p>
 
             {/* Row 4: Minimalist Hairline 4-Column Stats Ledger (zero box) */}
-            <div className="mt-4 grid grid-cols-4 divide-x divide-slate-900/18 border-y border-slate-900/18 py-3 dark:divide-sky-200/20 dark:border-sky-200/20">
+            <div className="mt-4 grid grid-cols-4 divide-x divide-slate-900/16 border-y border-slate-900/16 py-3 dark:divide-sky-200/18 dark:border-sky-200/18">
               {[
                 { label: "文章", value: stats.postCount, href: "/posts" },
                 { label: "瞬间", value: stats.momentCount, href: "/moments" },
@@ -597,10 +597,10 @@ export function HomeTheaterHero({
                   href={s.href}
                   className="group py-0.5 text-center transition duration-200"
                 >
-                  <div className="hero-borderless-copy font-mono text-lg font-extrabold tracking-tight text-slate-950 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
+                  <div className="hero-borderless-copy font-mono text-lg font-bold tracking-tight text-slate-900 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
                     {s.value}
                   </div>
-                  <div className="hero-borderless-copy mt-0.5 text-[11px] font-bold text-slate-800 dark:text-sky-100">
+                  <div className="hero-borderless-copy mt-0.5 text-[11px] font-medium text-slate-800 dark:text-sky-100">
                     {s.label}
                   </div>
                 </Link>
@@ -609,27 +609,27 @@ export function HomeTheaterHero({
 
             {/* Row 5: Borderless Live Clock + Compact Prism Utility Footer */}
             <div className="mt-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              {/* Compact Live Digital Clock */}
+              {/* Compact Live Digital Clock (Luminous High-Contrast Crystal Readout) */}
               <div className="min-w-0 shrink-0">
-                <div className="bg-gradient-to-r from-slate-900 via-sky-900 to-indigo-900 bg-clip-text font-mono text-xl font-extrabold leading-none tracking-wider text-transparent drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:from-sky-200 dark:via-cyan-200 dark:to-pink-200 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+                <div className="hero-clock-luminous font-mono text-[22px] font-bold leading-none tracking-wider tabular-nums">
                   {clock ? clock.timeStr : "--:--:--"}
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-slate-900/95 drop-shadow-[0_1px_10px_rgba(255,255,255,0.95)] dark:text-sky-100/88 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.9)]">
+                <div className="hero-borderless-copy mt-1.5 flex items-center gap-2 text-[11px] font-medium text-slate-900 dark:text-sky-100">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     <Clock3 className="h-2.5 w-2.5 text-sky-500 dark:text-cyan-300" />
                     <span>{clock ? clock.dateStr : "同步中"}</span>
                   </span>
                   <Link
                     href="/focus"
-                    className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-sky-900 transition hover:text-sky-600 dark:text-sky-200 dark:hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-sky-800 transition hover:text-sky-500 dark:text-cyan-200 dark:hover:text-white"
                   >
                     <span>自习室</span>
                     <ArrowUpRight className="h-2.5 w-2.5" />
                   </Link>
                 </div>
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-900/15 dark:bg-sky-200/18">
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/40 shadow-inner dark:bg-sky-200/18">
                   <span
-                    className="block h-full rounded-full bg-gradient-to-r from-sky-400 to-pink-400 transition-all duration-700"
+                    className="block h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400 transition-all duration-700"
                     style={{ width: `${clock ? clock.dayProgress.toFixed(1) : 0}%` }}
                   />
                 </div>
