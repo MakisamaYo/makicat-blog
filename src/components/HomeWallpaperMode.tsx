@@ -6,7 +6,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  EyeOff,
   Github,
   LayoutGrid,
   Maximize2,
@@ -185,13 +184,10 @@ export function HomeWallpaperMode({
     normalizeBackdropSettings(backdropConfig)
   );
   const [showCenterTitle, setShowCenterTitle] = useState(true);
-  const [pureHidden, setPureHidden] = useState(false);
-  const [pureHintVisible, setPureHintVisible] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const phaseTimerRef = useRef<number | null>(null);
-  const hintTimerRef = useRef<number | null>(null);
   const prevOverflowRef = useRef<string>("");
   const phaseRef = useRef<WallpaperPhase>("closed");
 
@@ -278,10 +274,7 @@ export function HomeWallpaperMode({
       }, ENTER_DURATION_MS);
     } else if (phaseRef.current !== "closed") {
       clearPhaseTimer();
-      setPureHidden(false);
-      setPureHintVisible(false);
       setPickerOpen(false);
-      delete document.documentElement.dataset.wallpaperPure;
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
@@ -308,25 +301,13 @@ export function HomeWallpaperMode({
   useEffect(() => {
     return () => {
       clearPhaseTimer();
-      if (hintTimerRef.current !== null) {
-        window.clearTimeout(hintTimerRef.current);
-        hintTimerRef.current = null;
-      }
       delete document.documentElement.dataset.wallpaperMode;
-      delete document.documentElement.dataset.wallpaperPure;
       document.body.style.overflow = prevOverflowRef.current;
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
     };
   }, [clearPhaseTimer]);
-
-  useEffect(() => {
-    if (phase === "closed" || phase === "exiting") return;
-    document.documentElement.dataset.wallpaperPure = pureHidden
-      ? "true"
-      : "false";
-  }, [phase, pureHidden]);
 
   // Track browser fullscreen state
   useEffect(() => {
@@ -335,28 +316,6 @@ export function HomeWallpaperMode({
     };
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
-  }, []);
-
-  const enterPureHidden = useCallback(() => {
-    setPickerOpen(false);
-    setPureHidden(true);
-    setPureHintVisible(true);
-    if (hintTimerRef.current !== null) {
-      window.clearTimeout(hintTimerRef.current);
-    }
-    hintTimerRef.current = window.setTimeout(() => {
-      setPureHintVisible(false);
-      hintTimerRef.current = null;
-    }, 2400);
-  }, []);
-
-  const exitPureHidden = useCallback(() => {
-    setPureHidden(false);
-    setPureHintVisible(false);
-    if (hintTimerRef.current !== null) {
-      window.clearTimeout(hintTimerRef.current);
-      hintTimerRef.current = null;
-    }
   }, []);
 
   const handleCyclePrev = useCallback(
@@ -414,8 +373,6 @@ export function HomeWallpaperMode({
         e.preventDefault();
         if (pickerOpen) {
           setPickerOpen(false);
-        } else if (pureHidden) {
-          exitPureHidden();
         } else {
           handleExitMode();
         }
@@ -437,10 +394,6 @@ export function HomeWallpaperMode({
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setShowCenterTitle((v) => !v);
-      } else if (e.key === "h" || e.key === "H") {
-        e.preventDefault();
-        if (pureHidden) exitPureHidden();
-        else enterPureHidden();
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         void toggleFullscreen();
@@ -452,10 +405,7 @@ export function HomeWallpaperMode({
   }, [
     phase,
     pickerOpen,
-    pureHidden,
     isSiteSolid,
-    exitPureHidden,
-    enterPureHidden,
     handleExitMode,
     handleCycleNext,
     handleCyclePrev,
@@ -497,12 +447,9 @@ export function HomeWallpaperMode({
       data-phase={phase}
       data-font={backdropCfg.wallpaperTitleFont}
       data-subtitle-font={backdropCfg.wallpaperSubtitleFont}
-      data-pure={pureHidden ? "true" : "false"}
       onClick={() => {
         if (isExiting) return;
-        if (pureHidden) {
-          exitPureHidden();
-        } else if (pickerOpen) {
+        if (pickerOpen) {
           setPickerOpen(false);
         }
       }}
@@ -586,28 +533,8 @@ export function HomeWallpaperMode({
         </div>
       </div>
 
-      {/* Transient Whisper Toast When Entering Pure-Hidden Mode */}
-      <div
-        aria-live="polite"
-        className={`pointer-events-none fixed inset-x-0 bottom-8 z-[99] flex justify-center px-4 transition-all duration-500 ${
-          pureHintVisible && !isExiting
-            ? "translate-y-0 opacity-100"
-            : "translate-y-2 opacity-0"
-        }`}
-      >
-        <div
-          className={`rounded-full border px-4 py-1.5 text-xs font-medium tracking-wide backdrop-blur-xl ${
-            isLightSolid
-              ? "border-slate-900/12 bg-white/85 text-slate-700 shadow-lg"
-              : "border-white/20 bg-slate-950/68 text-white/92 shadow-xl"
-          }`}
-        >
-          已进入纯享模式 · 点击屏幕或按 Esc 唤回控制栏
-        </div>
-      </div>
-
       {/* Floating Compact Wallpaper Thumbnail Picker (When Site Is In Wallpaper Mode) */}
-      {!pureHidden && !isSiteSolid && !isExiting && pickerOpen && (
+      {!isSiteSolid && !isExiting && pickerOpen && (
         <div
           data-testid="wallpaper-inline-picker"
           onClick={(e) => e.stopPropagation()}
@@ -683,11 +610,7 @@ export function HomeWallpaperMode({
         }`}
       >
         <div
-          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${dockShellClass} ${
-            pureHidden
-              ? "pointer-events-none translate-y-6 opacity-0"
-              : "translate-y-0 opacity-100"
-          }`}
+          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-colors duration-300 ${dockShellClass}`}
         >
           {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
           <button
@@ -785,19 +708,8 @@ export function HomeWallpaperMode({
 
           <span aria-hidden="true" className={`h-4 w-[1px] ${dividerClass}`} />
 
-          {/* 3) Pure-Hide / Fullscreen / Exit */}
+          {/* 3) Fullscreen / Exit */}
           <div className="inline-flex items-center gap-0.5">
-            <button
-              type="button"
-              data-testid="wallpaper-pure-btn"
-              onClick={enterPureHidden}
-              title="一键纯享隐藏所有控件与雪花特效（快捷键 H）"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${idleBtnClass}`}
-            >
-              <EyeOff className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">纯享</span>
-            </button>
-
             <button
               type="button"
               data-testid="wallpaper-fullscreen-btn"

@@ -2127,8 +2127,10 @@ html[data-wallpaper-mode="exiting"] .site-chrome-shell > * {
   animation: chromePullUp 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-backdrop-fx="true"],
-html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-layer="true"] {
+html[data-wallpaper-mode="entering"] [data-backdrop-fx="true"],
+html[data-wallpaper-mode="entering"] [data-snowfall-layer="true"],
+html[data-wallpaper-mode="true"] [data-backdrop-fx="true"],
+html[data-wallpaper-mode="true"] [data-snowfall-layer="true"] {
   opacity: 0 !important;
 }
 
