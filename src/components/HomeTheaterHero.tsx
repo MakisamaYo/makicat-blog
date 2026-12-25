@@ -442,7 +442,7 @@ export function HomeTheaterHero({
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="text-[12px] font-bold tracking-[0.34em] text-slate-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.96)] dark:text-sky-50 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.95)]"
+                  className="hero-borderless-copy text-[12px] font-bold tracking-[0.34em] text-slate-950 dark:text-white"
                 >
                   {sceneMeta.jpPoem}
                 </span>
@@ -450,7 +450,7 @@ export function HomeTheaterHero({
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-900/85 drop-shadow-[0_1px_8px_rgba(255,255,255,0.95)] dark:text-sky-100/85 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.95)]"
+                className="hero-borderless-copy font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-900 dark:text-sky-100"
               >
                 {sceneMeta.coord}
               </span>
@@ -469,15 +469,15 @@ export function HomeTheaterHero({
             data-testid="hero-left-plane"
             className="relative will-change-transform lg:col-span-7"
           >
-            {/* Whisper-soft borderless readability veil (zero box, zero border) */}
+            {/* Invisible feathered radial cushion (zero box/border, preserves upper 2K subject 100%) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-full bg-white/44 blur-3xl dark:bg-slate-950/56"
+              className="hero-borderless-cushion pointer-events-none absolute -inset-x-12 -inset-y-9 -z-10"
             />
 
             <HeroKittyTitle variant="theater" />
 
-            <p className="mt-4 max-w-xl text-pretty text-sm font-medium leading-relaxed text-slate-800/95 drop-shadow-[0_1px_12px_rgba(255,255,255,0.9)] sm:text-[15px] dark:text-sky-50/90 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.88)]">
+            <p className="hero-borderless-copy mt-4 max-w-xl text-pretty text-sm font-semibold leading-relaxed tracking-[0.015em] text-slate-950 sm:text-[15px] dark:text-white">
               {tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
             </p>
 
@@ -525,15 +525,15 @@ export function HomeTheaterHero({
             data-testid="hero-right-plane"
             className="relative will-change-transform lg:col-span-5"
           >
-            {/* Whisper-soft borderless optical readability veil (zero rectangular box or edge) */}
+            {/* Invisible feathered radial cushion (zero box/border, preserves upper 2K subject 100%) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-8 -inset-y-8 -z-10 rounded-full bg-white/46 blur-3xl dark:bg-slate-950/60"
+              className="hero-borderless-cushion pointer-events-none absolute -inset-x-10 -inset-y-9 -z-10"
             />
 
             {/* Row 1: Micro-Editorial Hairline Header (mirrors left side's SCENE.01) */}
             <div className="mb-3.5 flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-800/90 dark:text-sky-300/90">
+              <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 dark:text-sky-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
                 <span>PROFILE // 01</span>
               </span>
@@ -581,10 +581,10 @@ export function HomeTheaterHero({
                   </a>
                 </div>
 
-                <p className="mt-1.5 text-xs font-bold text-sky-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:text-sky-300 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+                <p className="hero-borderless-copy mt-1.5 text-xs font-bold text-sky-950 dark:text-sky-200">
                   {authorRole}
                 </p>
-                <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-slate-800/90 drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:text-sky-100/80 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+                <p className="hero-borderless-copy mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-900 dark:text-sky-50">
                   <MapPin className="h-3 w-3 shrink-0" />
                   <span className="truncate">{authorLocation}</span>
                 </p>
@@ -592,12 +592,12 @@ export function HomeTheaterHero({
             </div>
 
             {/* Row 3: Bio Copy */}
-            <p className="mt-3.5 text-pretty text-sm font-medium leading-relaxed text-slate-900/92 drop-shadow-[0_1px_12px_rgba(255,255,255,0.92)] dark:text-sky-50/92 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.9)]">
+            <p className="hero-borderless-copy mt-3.5 text-pretty text-sm font-semibold leading-relaxed tracking-[0.015em] text-slate-950 dark:text-white">
               {authorBio}
             </p>
 
             {/* Row 4: Minimalist Hairline 4-Column Stats Ledger (zero box) */}
-            <div className="mt-4 grid grid-cols-4 divide-x divide-slate-900/12 border-y border-slate-900/12 py-3 dark:divide-sky-200/16 dark:border-sky-200/16">
+            <div className="mt-4 grid grid-cols-4 divide-x divide-slate-900/18 border-y border-slate-900/18 py-3 dark:divide-sky-200/20 dark:border-sky-200/20">
               {[
                 { label: "文章", value: stats.postCount, href: "/posts" },
                 { label: "瞬间", value: stats.momentCount, href: "/moments" },
@@ -613,10 +613,10 @@ export function HomeTheaterHero({
                   href={s.href}
                   className="group py-0.5 text-center transition duration-200"
                 >
-                  <div className="font-mono text-lg font-bold tracking-tight text-slate-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-sky-700 dark:text-sky-200 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)] dark:group-hover:text-white">
+                  <div className="hero-borderless-copy font-mono text-lg font-extrabold tracking-tight text-slate-950 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
                     {s.value}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-slate-700/90 drop-shadow-[0_1px_8px_rgba(255,255,255,0.85)] dark:text-sky-100/78 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.85)]">
+                  <div className="hero-borderless-copy mt-0.5 text-[11px] font-bold text-slate-800 dark:text-sky-100">
                     {s.label}
                   </div>
                 </Link>

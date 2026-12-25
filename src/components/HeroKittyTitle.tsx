@@ -182,15 +182,15 @@ export function HeroKittyTitle({
 
       {/* Editorial Anime OP Top Micro-Metadata Hairline Bar */}
       <div className={`${isTheater ? "mb-2.5 max-w-md" : "mb-4"} flex items-center gap-3`}>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-700/90 dark:text-sky-300/90">
+        <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 dark:text-sky-200">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
           <span>SCENE.{activeSlide.code}</span>
         </span>
         <span
           aria-hidden="true"
-          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/55 via-slate-400/25 to-transparent dark:from-sky-300/45"
+          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/65 via-slate-400/35 to-transparent dark:from-sky-300/45"
         />
-        <span className="hidden font-mono text-[10px] font-medium tracking-[0.16em] text-slate-600/85 sm:inline dark:text-sky-200/75">
+        <span className="hero-borderless-copy hidden font-mono text-[10px] font-bold tracking-[0.16em] text-slate-800 sm:inline dark:text-sky-100">
           {cipherText}
         </span>
       </div>
@@ -199,13 +199,13 @@ export function HeroKittyTitle({
       <div className="flex items-start justify-between gap-4">
         <h1 className="min-w-0 flex-1">
           {/* Row 1: Refined Airy Wide-Tracked Editorial Lead-in */}
-          <span className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.34em] text-slate-600 sm:text-sm dark:text-sky-200/80">
+          <span className="hero-borderless-copy flex items-center gap-2.5 text-xs font-bold tracking-[0.34em] text-slate-900 sm:text-sm dark:text-sky-100">
             <span
               aria-hidden="true"
-              className="inline-block h-[1px] w-6 bg-slate-500/60 dark:bg-sky-300/60"
+              className="inline-block h-[1px] w-6 bg-slate-700/75 dark:bg-sky-300/70"
             />
             <span>欢迎来到</span>
-            <span className="font-mono text-[11px] tracking-normal text-pink-500/85 dark:text-pink-300/85">
+            <span className="font-mono text-[11px] font-bold tracking-normal text-pink-600 dark:text-pink-300">
               (=^･ω･^=)
             </span>
           </span>

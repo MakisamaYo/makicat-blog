@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  Check,
-  LayoutGrid,
-  Loader2,
-  Pause,
-  Play,
-  Sparkles,
-  Wand2,
-  X,
-} from "lucide-react";
+import { Check, LayoutGrid, Loader2, Sparkles, Wand2, X } from "lucide-react";
 import { getOptimizedImageUrl } from "@/lib/media";
 import {
   BACKDROP_THUMB_QUALITY,
@@ -43,8 +34,6 @@ export function HomeBackdropPrism({
     transitionMode,
     lastUsedStyle,
     setTransitionMode,
-    autoCycle,
-    setAutoCycle,
     isSwitching,
     loadingSceneId,
     cycleNext,
@@ -419,62 +408,38 @@ export function HomeBackdropPrism({
                 </button>
               </div>
 
-              {/* Fluid Transition Style Selector + Cinema Auto-Cycle Switch */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-300/30 bg-white/45 p-2 dark:border-sky-200/15 dark:bg-slate-900/40">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-1.5 text-[10px] font-bold tracking-wider text-[var(--fg-muted)]">
-                    切景风格
-                  </span>
-                  {(
-                    [
-                      "auto",
-                      "liquid-wave",
-                      "frost-prism",
-                      "ink-bloom",
-                      "aurora-curtain",
-                    ] as BackdropTransitionMode[]
-                  ).map((mode) => {
-                    const meta = TRANSITION_STYLE_META[mode];
-                    const active = transitionMode === mode;
-                    return (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => setTransitionMode(mode)}
-                        title={meta.desc}
-                        className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
-                          active
-                            ? "ice-btn-primary shadow-sm"
-                            : "text-[var(--fg-secondary)] hover:bg-sky-500/12 hover:text-sky-700 dark:hover:text-sky-200"
-                        }`}
-                      >
-                        {meta.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setAutoCycle(!autoCycle)}
-                  title={
-                    autoCycle
-                      ? "每 26 秒自动流体切换下一张 2K 画布（点击暂停）"
-                      : "已锁定当前画布（点击开启自动流体轮播）"
-                  }
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
-                    autoCycle
-                      ? "border-emerald-400/45 bg-emerald-500/12 text-emerald-700 dark:border-emerald-300/35 dark:text-emerald-200"
-                      : "border-sky-300/35 bg-white/60 text-[var(--fg-secondary)] hover:border-sky-400 dark:bg-slate-900/60"
-                  }`}
-                >
-                  {autoCycle ? (
-                    <Pause className="h-3 w-3" />
-                  ) : (
-                    <Play className="h-3 w-3" />
-                  )}
-                  <span>{autoCycle ? "自动轮播 · 开" : "自动轮播 · 关"}</span>
-                </button>
+              {/* Fluid Transition Style Selector */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-sky-300/30 bg-white/45 p-2 dark:border-sky-200/15 dark:bg-slate-900/40">
+                <span className="px-1.5 text-[10px] font-bold tracking-wider text-[var(--fg-muted)]">
+                  切景风格
+                </span>
+                {(
+                  [
+                    "auto",
+                    "liquid-wave",
+                    "frost-prism",
+                    "ink-bloom",
+                    "aurora-curtain",
+                  ] as BackdropTransitionMode[]
+                ).map((mode) => {
+                  const meta = TRANSITION_STYLE_META[mode];
+                  const active = transitionMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setTransitionMode(mode)}
+                      title={meta.desc}
+                      className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? "ice-btn-primary shadow-sm"
+                          : "text-[var(--fg-secondary)] hover:bg-sky-500/12 hover:text-sky-700 dark:hover:text-sky-200"
+                      }`}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="mt-4 grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">

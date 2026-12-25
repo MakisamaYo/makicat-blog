@@ -13,8 +13,6 @@ import type { BackgroundScene } from "@/lib/site-settings";
 
 const STORAGE_KEY = "yukilog-backdrop-scene-v1";
 const STYLE_STORAGE_KEY = "yukilog-backdrop-style-v2";
-const AUTO_CYCLE_STORAGE_KEY = "yukilog-backdrop-autocycle-v1";
-const AUTO_CYCLE_INTERVAL_MS = 26_000;
 
 export const BACKDROP_THUMB_WIDTH = 320;
 export const BACKDROP_THUMB_QUALITY = 80;
@@ -118,8 +116,6 @@ interface BackgroundContextValue {
   transitionMode: BackdropTransitionMode;
   lastUsedStyle: BackdropTransitionStyle;
   setTransitionMode: (mode: BackdropTransitionMode) => void;
-  autoCycle: boolean;
-  setAutoCycle: (enabled: boolean) => void;
   userPinned: boolean;
   isSwitching: boolean;
   loadingSceneId: string | null;
@@ -148,8 +144,6 @@ const BackgroundContext = createContext<BackgroundContextValue>({
   transitionMode: "auto",
   lastUsedStyle: "liquid-wave",
   setTransitionMode: () => {},
-  autoCycle: true,
-  setAutoCycle: () => {},
   userPinned: false,
   isSwitching: false,
   loadingSceneId: null,
@@ -285,7 +279,6 @@ export function BackgroundProvider({
     useState<BackdropTransitionMode>("auto");
   const [lastUsedStyle, setLastUsedStyle] =
     useState<BackdropTransitionStyle>("liquid-wave");
-  const [autoCycle, setAutoCycleState] = useState(true);
   const [userPinned, setUserPinned] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
   const [loadingSceneId, setLoadingSceneId] = useState<string | null>(null);
@@ -335,16 +328,7 @@ export function BackgroundProvider({
     }
   }, []);
 
-  const setAutoCycle = useCallback((enabled: boolean) => {
-    setAutoCycleState(enabled);
-    try {
-      window.localStorage.setItem(AUTO_CYCLE_STORAGE_KEY, enabled ? "1" : "0");
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  // Restore saved scene ID, transition style & auto-cycle preference on mount
+  // Restore saved scene ID & transition style on mount
   useEffect(() => {
     try {
       const savedId = window.localStorage.getItem(STORAGE_KEY);
@@ -365,10 +349,6 @@ export function BackgroundProvider({
       if (savedStyle && savedStyle in TRANSITION_STYLE_META) {
         setTransitionModeState(savedStyle);
         transitionModeRef.current = savedStyle;
-      }
-      const savedAuto = window.localStorage.getItem(AUTO_CYCLE_STORAGE_KEY);
-      if (savedAuto === "0") {
-        setAutoCycleState(false);
       }
     } catch {
       // ignore storage errors
@@ -696,22 +676,6 @@ export function BackgroundProvider({
     [selectScene]
   );
 
-  // Serene Cinema Auto-Cycle: fluidly sweeps to the next 2K scene every 26s when tab is visible
-  useEffect(() => {
-    if (!autoCycle || backgrounds.length <= 1) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    const timer = window.setInterval(() => {
-      if (document.hidden || transitionRef.current) return;
-      cycleNext();
-    }, AUTO_CYCLE_INTERVAL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [autoCycle, backgrounds.length, activeIndex, cycleNext]);
-
   const safeIndex = Math.min(activeIndex, Math.max(0, backgrounds.length - 1));
   const activeScene = backgrounds[safeIndex] || FALLBACK_SCENE;
   const safeDisplayIndex = transition
@@ -741,8 +705,6 @@ export function BackgroundProvider({
         transitionMode,
         lastUsedStyle,
         setTransitionMode,
-        autoCycle,
-        setAutoCycle,
         userPinned,
         isSwitching,
         loadingSceneId,
