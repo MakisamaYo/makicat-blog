@@ -343,13 +343,6 @@ export function AdminConsole() {
   const [bgmCover, setBgmCover] = useState("/images/cover-acg-crystal.svg");
   const [bgmAudioUrl, setBgmAudioUrl] = useState("");
   const [bgmLyrics, setBgmLyrics] = useState("");
-  const [neteaseInput, setNeteaseInput] = useState("");
-  const [neteaseMode, setNeteaseMode] = useState<"append" | "replace_netease">(
-    "append"
-  );
-  const [neteaseLimit, setNeteaseLimit] = useState(20);
-  const [neteaseFetchLyrics, setNeteaseFetchLyrics] = useState(true);
-  const [neteaseSyncing, setNeteaseSyncing] = useState(false);
 
   // 6) Gallery Photo Editor State
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
@@ -1236,48 +1229,6 @@ export function AdminConsole() {
       );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleSyncNeteasePlaylist = async () => {
-    const raw = neteaseInput.trim();
-    if (!raw) {
-      showToast("err", "请先粘贴网易云歌单链接或歌单 ID");
-      return;
-    }
-    setNeteaseSyncing(true);
-    try {
-      const res = await fetch("/api/admin/netease-sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          playlistInput: raw,
-          mode: neteaseMode,
-          limit: neteaseLimit,
-          fetchLyrics: neteaseFetchLyrics,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        message?: string;
-        error?: string;
-        tracks?: BgmTrackItem[];
-      };
-      if (!res.ok || !data.ok) {
-        showToast("err", data.error || "同步网易云歌单失败");
-        return;
-      }
-      if (Array.isArray(data.tracks)) {
-        setBgmList(data.tracks);
-      } else {
-        await loadInventory();
-      }
-      window.dispatchEvent(new Event("yukilog:bgm-reload"));
-      showToast("ok", data.message || "网易云歌单已同步到音乐屋！", "/music");
-    } catch {
-      showToast("err", "网络异常，同步网易云歌单失败");
-    } finally {
-      setNeteaseSyncing(false);
     }
   };
 
@@ -3610,89 +3561,6 @@ export function AdminConsole() {
               <Music2 className="h-4 w-4 text-sky-500" />
               <span>云端 BGM 歌单管理 ({bgmList.length})</span>
             </h2>
-
-            {/* NetEase Cloud Music Playlist One-Click Sync */}
-            <div
-              id="admin-netease-sync"
-              className="space-y-3 rounded-2xl border border-rose-300/40 bg-gradient-to-br from-rose-50/75 via-white/70 to-sky-50/65 p-4 dark:border-rose-400/25 dark:from-rose-950/30 dark:via-slate-900/55 dark:to-sky-950/30"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-rose-500 text-[11px] font-black text-white shadow-sm">
-                    云
-                  </span>
-                  <div>
-                    <p className="text-xs font-extrabold text-[var(--fg-primary)]">
-                      网易云歌单一键同步（自动导入封面 · 歌手 · 双语 LRC 歌词）
-                    </p>
-                    <p className="text-[10px] text-[var(--fg-muted)]">
-                      免费曲目自动走同源代理接入迷你 CD 胶囊与 16 段 FFT 频谱；VIP 曲目自动标记，可点下方编辑单独补传本地 MP3。
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  value={neteaseInput}
-                  onChange={(e) => setNeteaseInput(e.target.value)}
-                  placeholder="粘贴网易云公开歌单链接或纯数字 ID（如 3778678）"
-                  className={`${INPUT_CLASS} flex-1 text-xs`}
-                />
-                <button
-                  type="button"
-                  disabled={neteaseSyncing}
-                  onClick={() => void handleSyncNeteasePlaylist()}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
-                >
-                  {neteaseSyncing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  )}
-                  <span>{neteaseSyncing ? "同步歌单中..." : "一键同步歌单"}</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={neteaseMode}
-                    onChange={(e) =>
-                      setNeteaseMode(
-                        e.target.value === "replace_netease"
-                          ? "replace_netease"
-                          : "append"
-                      )
-                    }
-                    className="rounded-lg border border-sky-300/40 bg-white/75 px-2 py-1 text-[11px] font-semibold text-[var(--fg-primary)] dark:bg-slate-900/65"
-                  >
-                    <option value="append">追加合并（保留现有歌单与本地补传）</option>
-                    <option value="replace_netease">替换上次网易云同步（保留本地自传）</option>
-                  </select>
-
-                  <select
-                    value={neteaseLimit}
-                    onChange={(e) => setNeteaseLimit(Number(e.target.value))}
-                    className="rounded-lg border border-sky-300/40 bg-white/75 px-2 py-1 text-[11px] font-semibold text-[var(--fg-primary)] dark:bg-slate-900/65"
-                  >
-                    <option value={10}>同步前 10 首</option>
-                    <option value={20}>同步前 20 首</option>
-                    <option value={30}>同步前 30 首</option>
-                  </select>
-                </div>
-
-                <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[var(--fg-secondary)]">
-                  <input
-                    type="checkbox"
-                    checked={neteaseFetchLyrics}
-                    onChange={(e) => setNeteaseFetchLyrics(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded accent-rose-500"
-                  />
-                  <span>同步双语 LRC 歌词</span>
-                </label>
-              </div>
-            </div>
             <form onSubmit={(e) => void handleSaveBgm(e)} className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
@@ -3902,29 +3770,12 @@ export function AdminConsole() {
                       className="h-9 w-9 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
-                          {b.title}
-                        </p>
-                        {b.source === "netease" && (
-                          <span className="shrink-0 rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-600 dark:text-rose-300">
-                            网易云
-                          </span>
-                        )}
-                        {b.isVip &&
-                          b.audioUrl?.startsWith("/api/netease/stream") && (
-                            <span className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300">
-                              VIP·可补传
-                            </span>
-                          )}
-                      </div>
+                      <p className="truncate text-xs font-bold text-[var(--fg-primary)]">
+                        {b.title}
+                      </p>
                       <p className="truncate text-[10px] text-[var(--fg-muted)]">
                         {b.artist} ·{" "}
-                        {b.audioUrl
-                          ? b.audioUrl.startsWith("/api/netease/stream")
-                            ? "网易云直链"
-                            : "本地音频"
-                          : "冰晶合成器"}
+                        {b.audioUrl ? "本地音频" : "冰晶合成器"}
                         {b.duration ? ` · ${b.duration}` : ""}
                         {b.lyrics?.trim() ? " · 含歌词" : ""}
                       </p>

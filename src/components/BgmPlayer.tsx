@@ -706,11 +706,7 @@ export function BgmPlayer() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onError={() => {
           setPlaying(false);
-          if (currentTrack?.audioUrl?.startsWith("/api/netease/stream")) {
-            showAudioNotice(
-              `《${currentTrack.title}》受网易云 VIP/版权限制，暂无法直链播放，可在后台补传本地 MP3`
-            );
-          } else if (currentTrack?.audioUrl) {
+          if (currentTrack?.audioUrl) {
             showAudioNotice(`《${currentTrack.title}》音频加载失败，请检查链接`);
           }
         }}
