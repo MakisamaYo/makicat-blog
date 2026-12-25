@@ -239,16 +239,14 @@ export function HeroKittyTitle({
             {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
               ref={wordmarkRef}
-              className={`font-sans tracking-tight ${
+              className={`font-sans tracking-tight text-slate-900 dark:text-white ${
                 isTheater
-                  ? "hero-borderless-copy text-4xl font-black leading-[1.06] text-white sm:text-5xl xl:text-[54px] 2xl:text-[62px]"
-                  : "text-4xl font-bold text-slate-900 sm:text-5xl dark:text-white"
+                  ? "text-4xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-5xl xl:text-[54px] 2xl:text-[62px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
+                  : "text-4xl font-bold sm:text-5xl"
               }`}
             >
               Maki{" "}
-              <span className={isTheater ? "text-cyan-300" : "text-sky-600 dark:text-sky-300"}>
-                Cat
-              </span>
+              <span className="text-sky-600 dark:text-sky-300">Cat</span>
             </span>
 
             {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
