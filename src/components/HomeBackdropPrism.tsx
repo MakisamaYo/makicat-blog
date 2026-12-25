@@ -2,15 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, LayoutGrid, Loader2, Sparkles, Wand2, X } from "lucide-react";
+import { Check, LayoutGrid, Loader2, Sparkles, X } from "lucide-react";
 import { getOptimizedImageUrl } from "@/lib/media";
 import {
   BACKDROP_THUMB_QUALITY,
   BACKDROP_THUMB_WIDTH,
   isBackdropUrlReady,
-  TRANSITION_STYLE_META,
   useBackground,
-  type BackdropTransitionMode,
 } from "./BackgroundProvider";
 import { CrystalImage } from "./CrystalImage";
 
@@ -31,9 +29,6 @@ export function HomeBackdropPrism({
     backgrounds,
     displayIndex,
     displayScene,
-    transitionMode,
-    lastUsedStyle,
-    setTransitionMode,
     isSwitching,
     loadingSceneId,
     cycleNext,
@@ -197,7 +192,7 @@ export function HomeBackdropPrism({
                 onMouseEnter={() => {
                   backgrounds.forEach((bg) => preloadScene(bg.url));
                 }}
-                title={`当前切景风格：${TRANSITION_STYLE_META[transitionMode].label}（点击打开画布选择背景与特效）`}
+                title="打开雪境画布挑选主页背景"
                 className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/62 bg-white/54 px-2 py-0.5 text-[10px] font-bold text-sky-900 backdrop-blur-md transition duration-300 hover:border-sky-400/80 hover:bg-white/82 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/52 dark:text-sky-200 dark:hover:bg-slate-900/78"
               >
                 <LayoutGrid className="h-2.5 w-2.5" />
@@ -233,7 +228,7 @@ export function HomeBackdropPrism({
             if (nextScene?.url) preloadScene(nextScene.url);
           }}
           aria-label={`点击切换下一张背景（当前：${displayScene.title}）`}
-          title={`点击切换背景 · 特效：${TRANSITION_STYLE_META[transitionMode].label}（当前：${TRANSITION_STYLE_META[lastUsedStyle].label}）· 下一张：${nextScene.title}`}
+          title={`点击切换背景 · 下一张：${nextScene.title}`}
           className="group relative mt-2 flex h-20 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/65 bg-sky-100/40 shadow-inner transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-sky-400/80 hover:shadow-[0_8px_22px_-8px_rgba(56,189,248,0.55)] active:scale-[0.97] sm:h-[78px] dark:border-sky-300/30 dark:bg-slate-900/50"
         >
           {/* Persistent Base Layer — never unmounts, zero blank flash */}
@@ -354,7 +349,7 @@ export function HomeBackdropPrism({
             onMouseEnter={() => {
               backgrounds.forEach((bg) => preloadScene(bg.url));
             }}
-            title={`当前切景风格：${TRANSITION_STYLE_META[transitionMode].label}（点击打开画布选择背景与特效）`}
+            title="打开雪境画布挑选主页背景"
             className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-300/45 bg-white/65 px-2 py-0.5 text-[10px] font-bold text-sky-700 transition duration-300 hover:border-sky-400 hover:bg-sky-500/15 active:scale-95 dark:bg-slate-900/55 dark:text-sky-200"
           >
             <LayoutGrid className="h-2.5 w-2.5" />
@@ -364,38 +359,36 @@ export function HomeBackdropPrism({
       </div>
       )}
 
-      {/* Frosted Crystal Scene Deck Modal (Portaled to body so HolographicCard never clips it) */}
+      {/* Unified Widescreen Crystal Wallpaper Gallery Modal (Clean 5×2 Grid, No Category Clutter) */}
       {mounted &&
         deckOpen &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="雪境背景棱镜画布"
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/38 p-4 backdrop-blur-sm"
+            aria-label="雪境背景画布"
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/42 p-4 backdrop-blur-sm"
             onClick={() => setDeckOpen(false)}
           >
             <div
-              className="ice-glass-strong relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white/70 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25"
+              data-testid="backdrop-gallery-modal"
+              className="ice-glass-strong relative w-full max-w-[1060px] overflow-hidden rounded-[2rem] border border-white/75 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25"
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
+                className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-300"
               />
 
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-200">
-                    <Wand2 className="h-3 w-3 text-sky-500" />
-                    <span>CRYSTAL PRISM BACKDROP</span>
-                  </div>
-                  <h3 className="mt-1.5 text-lg font-extrabold text-[var(--fg-primary)]">
-                    雪境棱镜 · 挑选主页背景画布
+              {/* Clean Minimal Header */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-baseline gap-2.5">
+                  <h3 className="text-lg font-extrabold tracking-tight text-[var(--fg-primary)]">
+                    雪境画布
                   </h3>
-                  <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                    支持 4 种流体切景风格自动轮换或自由指定；两段式秒切加载，高清原图无损升级。
-                  </p>
+                  <span className="rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-700 dark:border-cyan-300/25 dark:text-cyan-200">
+                    {displayIdx} / {displayTotal}
+                  </span>
                 </div>
 
                 <button
@@ -408,41 +401,8 @@ export function HomeBackdropPrism({
                 </button>
               </div>
 
-              {/* Fluid Transition Style Selector */}
-              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-sky-300/30 bg-white/45 p-2 dark:border-sky-200/15 dark:bg-slate-900/40">
-                <span className="px-1.5 text-[10px] font-bold tracking-wider text-[var(--fg-muted)]">
-                  切景风格
-                </span>
-                {(
-                  [
-                    "auto",
-                    "liquid-wave",
-                    "frost-prism",
-                    "ink-bloom",
-                    "aurora-curtain",
-                  ] as BackdropTransitionMode[]
-                ).map((mode) => {
-                  const meta = TRANSITION_STYLE_META[mode];
-                  const active = transitionMode === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setTransitionMode(mode)}
-                      title={meta.desc}
-                      className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
-                        active
-                          ? "ice-btn-primary shadow-sm"
-                          : "text-[var(--fg-secondary)] hover:bg-sky-500/12 hover:text-sky-700 dark:hover:text-sky-200"
-                      }`}
-                    >
-                      {meta.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-4 grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+              {/* Unified Symmetrical 5×2 Gallery Grid */}
+              <div className="mt-4 grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3.5">
                 {backgrounds.map((bg, idx) => {
                   const isCurrent = idx === displayIndex;
                   return (
@@ -451,41 +411,39 @@ export function HomeBackdropPrism({
                       type="button"
                       onClick={(e) => handlePickScene(idx, e)}
                       onMouseEnter={() => preloadScene(bg.url)}
-                      className={`group relative overflow-hidden rounded-2xl border text-left transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] ${
+                      className={`group relative overflow-hidden rounded-2xl border text-left transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:scale-[0.98] ${
                         isCurrent
-                          ? "border-sky-400 ring-2 ring-sky-400/40 shadow-[0_12px_28px_-12px_rgba(56,189,248,0.65)]"
-                          : "border-sky-300/35 hover:border-sky-400/75"
+                          ? "border-sky-400 ring-2 ring-sky-400/45 shadow-[0_12px_28px_-10px_rgba(56,189,248,0.68)]"
+                          : "border-white/55 hover:border-sky-400/75 dark:border-sky-200/16"
                       }`}
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-100/40 dark:bg-slate-900/50">
                         <CrystalImage
                           src={bg.url}
                           alt={bg.title}
-                          thumbWidth={BACKDROP_THUMB_WIDTH}
-                          quality={BACKDROP_THUMB_QUALITY}
+                          thumbWidth={480}
+                          quality={86}
                           priority
+                          objectPosition={bg.focalPoint || "50% 30%"}
                           wrapperClassName="relative h-full w-full overflow-hidden"
-                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/72 via-slate-900/15 to-transparent"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent"
                         />
-                        <span className="absolute left-2.5 top-2 rounded-full bg-slate-950/55 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-100 backdrop-blur-md">
+                        <span className="absolute left-2 top-2 rounded-full bg-slate-950/55 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-100 backdrop-blur-md">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         {isCurrent && (
-                          <span className="absolute right-2.5 top-2 inline-flex items-center gap-1 rounded-full bg-sky-500/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                            <Check className="h-3 w-3" />
-                            当前画布
+                          <span className="absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-sky-500/92 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                            <Check className="h-2.5 w-2.5" />
+                            <span>当前</span>
                           </span>
                         )}
-                        <div className="absolute inset-x-3 bottom-2.5">
-                          <p className="truncate text-sm font-bold text-white drop-shadow">
+                        <div className="absolute inset-x-2.5 bottom-2">
+                          <p className="truncate text-xs font-bold tracking-wide text-white drop-shadow sm:text-[13px]">
                             {bg.title}
-                          </p>
-                          <p className="truncate font-mono text-[10px] text-sky-100/85">
-                            {bg.subtitle}
                           </p>
                         </div>
                       </div>
@@ -494,8 +452,9 @@ export function HomeBackdropPrism({
                 })}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-300/25 pt-3 text-[11px] text-[var(--fg-muted)]">
-                <span>✨ 提示：直接点击时钟旁的棱镜取景窗可一键循环切景</span>
+              {/* Clean Footer */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sky-900/10 pt-3 text-xs text-[var(--fg-muted)] dark:border-sky-200/12">
+                <span>点击任意画布切换背景，切景自动轮换 4 种流体转场</span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -511,7 +470,7 @@ export function HomeBackdropPrism({
                   className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>棱镜切换下一张</span>
+                  <span>切换下一张</span>
                 </button>
               </div>
             </div>

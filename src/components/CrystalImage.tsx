@@ -14,6 +14,7 @@ interface CrystalImageProps {
   className?: string;
   wrapperClassName?: string;
   showSkeleton?: boolean;
+  objectPosition?: string;
 }
 
 /**
@@ -33,6 +34,7 @@ export function CrystalImage({
   className = "h-full w-full object-cover",
   wrapperClassName = "relative h-full w-full overflow-hidden",
   showSkeleton = true,
+  objectPosition,
 }: CrystalImageProps) {
   const displaySrc = getOptimizedImageUrl(src, thumbWidth, quality);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -71,6 +73,7 @@ export function CrystalImage({
         data-zoom-src={zoomable ? src : undefined}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
+        style={objectPosition ? { objectPosition } : undefined}
         className={`transition-opacity duration-500 ${
           loaded ? "opacity-100" : "opacity-0"
         } ${className}`}
