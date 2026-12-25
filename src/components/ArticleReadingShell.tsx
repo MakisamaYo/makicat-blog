@@ -7,12 +7,6 @@ type FontSizePreset = "sm" | "md" | "lg";
 
 const FONT_STORAGE_KEY = "yukilog-article-font-size";
 
-const FONT_SIZE_CLASS: Record<FontSizePreset, string> = {
-  sm: "[&_.yuki-prose]:text-[14.5px] [&_.yuki-prose]:leading-7",
-  md: "[&_.yuki-prose]:text-[15.5px] [&_.yuki-prose]:leading-8",
-  lg: "[&_.yuki-prose]:text-[17px] [&_.yuki-prose]:leading-[1.95]",
-};
-
 export function ArticleReadingShell({
   children,
   footer,
@@ -80,11 +74,12 @@ export function ArticleReadingShell({
   return (
     <article
       data-testid="article-reading-shell"
+      data-font-size={fontSize}
       className={`rounded-[2rem] p-6 transition-colors duration-300 sm:p-10 ${
         focusMode
           ? "border border-white/85 bg-white/94 shadow-[0_24px_64px_-20px_rgba(12,74,110,0.22)] backdrop-blur-xl dark:border-sky-200/20 dark:bg-slate-950/92"
           : "ice-glass"
-      } ${FONT_SIZE_CLASS[fontSize]}`}
+      }`}
     >
       {/* Compact Magazine Reading Toolbar */}
       <div className="mb-7 flex flex-wrap items-center justify-between gap-2.5 border-b border-sky-900/8 pb-4 dark:border-sky-200/10">
