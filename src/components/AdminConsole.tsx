@@ -4183,7 +4183,7 @@ export function AdminConsole() {
                       <span>首页纸飞机管理（模型样式 · 丝绸拖尾 · 速度与小纸条）</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 3 种空气动力学拖尾，以及定制接住飞机后弹出的冬日小纸条。
+                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 2 种连续丝绸/极光拖尾，以及定制接住飞机后弹出的冬日小纸条。
                     </p>
                   </div>
 
@@ -4272,68 +4272,45 @@ export function AdminConsole() {
                             />
                           </linearGradient>
                         </defs>
-                        {plane.trailStyle === "dashed" ? (
-                          <>
-                            <path
-                              d="M 14 70 Q 82 78, 174 44"
-                              stroke="url(#adminTrailGrad)"
-                              strokeWidth="5"
-                              strokeLinecap="round"
-                              opacity="0.35"
-                            />
-                            <path
-                              d="M 14 70 Q 82 78, 174 44"
-                              stroke={
-                                plane.model === "sakura" ? "#fda4af" : "#7dd3fc"
-                              }
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeDasharray="8 7"
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <path
-                              d="M 14 70 Q 82 78, 174 44"
-                              stroke="url(#adminTrailGrad)"
-                              strokeWidth={plane.trailStyle === "aurora" ? "9" : "7"}
-                              strokeLinecap="round"
-                              opacity="0.38"
-                            />
-                            <path
-                              d="M 18 70 Q 84 77, 174 44"
-                              stroke="#ffffff"
-                              strokeWidth="2.4"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M 24 62 Q 86 68, 170 36"
-                              stroke={
-                                plane.trailStyle === "aurora"
-                                  ? "#e879f9"
-                                  : plane.model === "sakura"
-                                    ? "#f472b6"
-                                    : "#67e8f9"
-                              }
-                              strokeWidth="1"
-                              strokeLinecap="round"
-                              opacity="0.65"
-                            />
-                            <path
-                              d="M 24 78 Q 88 85, 172 52"
-                              stroke={
-                                plane.trailStyle === "aurora"
-                                  ? "#67e8f9"
-                                  : plane.model === "sakura"
-                                    ? "#f472b6"
-                                    : "#38bdf8"
-                              }
-                              strokeWidth="1"
-                              strokeLinecap="round"
-                              opacity="0.65"
-                            />
-                          </>
-                        )}
+                        <path
+                          d="M 14 70 Q 82 78, 174 44"
+                          stroke="url(#adminTrailGrad)"
+                          strokeWidth={plane.trailStyle === "aurora" ? "9" : "7"}
+                          strokeLinecap="round"
+                          opacity="0.38"
+                        />
+                        <path
+                          d="M 18 70 Q 84 77, 174 44"
+                          stroke="#ffffff"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d="M 24 62 Q 86 68, 170 36"
+                          stroke={
+                            plane.trailStyle === "aurora"
+                              ? "#e879f9"
+                              : plane.model === "sakura"
+                                ? "#f472b6"
+                                : "#67e8f9"
+                          }
+                          strokeWidth="1"
+                          strokeLinecap="round"
+                          opacity="0.65"
+                        />
+                        <path
+                          d="M 24 78 Q 88 85, 172 52"
+                          stroke={
+                            plane.trailStyle === "aurora"
+                              ? "#67e8f9"
+                              : plane.model === "sakura"
+                                ? "#f472b6"
+                                : "#38bdf8"
+                          }
+                          strokeWidth="1"
+                          strokeLinecap="round"
+                          opacity="0.65"
+                        />
                       </svg>
 
                       <div
@@ -4364,11 +4341,9 @@ export function AdminConsole() {
                             : "冰晶经典折纸"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
-                        {plane.trailStyle === "dashed"
-                          ? "手绘虚线"
-                          : plane.trailStyle === "aurora"
-                            ? "极光彩带"
-                            : "丝绸双翼涡流"}
+                        {plane.trailStyle === "aurora"
+                          ? "极光彩带"
+                          : "丝绸双翼涡流"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
                         {plane.speed === "slow"
@@ -4413,11 +4388,10 @@ export function AdminConsole() {
 
                       <div>
                         <label className={LABEL_CLASS}>拖尾特效风格</label>
-                        <div className="grid grid-cols-3 gap-1.5">
+                        <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
                               { id: "ribbon", label: "丝绸涡流" },
-                              { id: "dashed", label: "信笺虚线" },
                               { id: "aurora", label: "极光彩带" },
                             ] as const
                           ).map((opt) => (
