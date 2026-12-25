@@ -438,15 +438,15 @@ export function HomeTheaterHero({
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="hero-borderless-copy text-[15px] font-medium tracking-[0.2em] text-slate-900 dark:text-white"
+                  className="hero-borderless-copy text-[15px] font-medium tracking-[0.2em] text-white"
                 >
                   {sceneMeta.jpPoem}
                 </span>
-                <span className="mt-1 h-24 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
+                <span className="mt-1 h-24 w-[1.5px] bg-gradient-to-b from-cyan-300 via-sky-200/80 to-transparent" />
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="hero-borderless-copy font-mono text-[9.5px] font-medium tracking-[0.18em] text-slate-800 dark:text-sky-100"
+                className="hero-borderless-copy font-mono text-[9.5px] font-medium tracking-[0.18em] text-sky-50/95"
               >
                 {sceneMeta.coord}
               </span>
@@ -467,7 +467,7 @@ export function HomeTheaterHero({
           >
             <HeroKittyTitle variant="theater" />
 
-            <p className="font-wenkai hero-borderless-copy mt-4 max-w-xl text-pretty text-[15px] font-normal leading-[1.82] tracking-[0.03em] text-slate-900 sm:text-[16px] dark:text-sky-50">
+            <p className="font-wenkai hero-borderless-copy mt-4 max-w-xl text-pretty text-[15.5px] font-normal leading-[1.82] tracking-[0.03em] text-white sm:text-[16.5px]">
               {tagline}。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
             </p>
 
@@ -501,7 +501,7 @@ export function HomeTheaterHero({
                 type="button"
                 onClick={scrollToFeatured}
                 aria-label="下滑浏览雪境精选"
-                className="ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-slate-700/80 transition hover:bg-white/45 hover:text-sky-700 sm:inline-flex dark:text-sky-200/75 dark:hover:bg-slate-900/45 dark:hover:text-sky-100"
+                className="hero-borderless-copy ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-white/95 transition hover:bg-white/20 hover:text-white sm:inline-flex"
               >
                 <span>下滑浏览</span>
                 <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
@@ -517,13 +517,13 @@ export function HomeTheaterHero({
           >
             {/* Row 1: Micro-Editorial Hairline Header (mirrors left side's SCENE.01) */}
             <div className="mb-3.5 flex items-center gap-2.5">
-              <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 dark:text-sky-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
+              <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.95)]" />
                 <span>PROFILE // 01</span>
               </span>
               <span
                 aria-hidden="true"
-                className="h-[1px] flex-1 bg-gradient-to-r from-sky-500/45 via-slate-500/20 to-transparent dark:from-sky-300/40"
+                className="h-[1px] flex-1 bg-gradient-to-r from-white/55 via-white/25 to-transparent"
               />
               <button
                 type="button"
@@ -543,10 +543,10 @@ export function HomeTheaterHero({
               <InteractiveAvatar size="lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <h2 className="text-2xl font-black tracking-tight text-slate-900 drop-shadow-[0_2px_14px_rgba(255,255,255,0.92)] dark:text-white dark:drop-shadow-[0_2px_16px_rgba(2,8,23,0.92)]">
+                  <h2 className="hero-borderless-copy text-2xl font-black tracking-tight text-white">
                     {authorName}
                   </h2>
-                  <span className="font-mono text-xs font-semibold text-sky-800/90 drop-shadow-[0_1px_8px_rgba(255,255,255,0.85)] dark:text-sky-300/90 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+                  <span className="hero-borderless-copy font-mono text-xs font-semibold text-cyan-200">
                     {authorHandle}
                   </span>
                 </div>
@@ -558,30 +558,30 @@ export function HomeTheaterHero({
                     rel="noopener noreferrer"
                     aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
                     title="哔哩哔哩 · 真纪Makiovo 的个人空间"
-                    className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/40 bg-white/65 px-2.5 py-0.5 text-[11px] font-semibold text-[#c92a5d] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/75 hover:bg-white/88 active:scale-[0.97] dark:border-pink-400/35 dark:bg-slate-900/58 dark:text-pink-200 dark:hover:bg-slate-900/82"
+                    className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/40 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-[#c92a5d] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/75 hover:bg-white/92 active:scale-[0.97] dark:border-pink-400/35 dark:bg-slate-900/62 dark:text-pink-200 dark:hover:bg-slate-900/85"
                   >
                     <BilibiliTvIcon className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/bili:scale-110" />
                     <span>Bilibili · 真纪Makiovo</span>
                   </a>
                 </div>
 
-                <p className="hero-borderless-copy mt-1.5 text-xs font-semibold text-sky-900 dark:text-sky-200">
+                <p className="hero-borderless-copy mt-1.5 text-xs font-semibold text-sky-100">
                   {authorRole}
                 </p>
-                <p className="hero-borderless-copy mt-0.5 flex items-center gap-1 text-xs font-medium text-slate-800 dark:text-sky-50">
-                  <MapPin className="h-3 w-3 shrink-0" />
+                <p className="hero-borderless-copy mt-0.5 flex items-center gap-1 text-xs font-medium text-white/95">
+                  <MapPin className="h-3 w-3 shrink-0 text-cyan-200" />
                   <span className="truncate">{authorLocation}</span>
                 </p>
               </div>
             </div>
 
             {/* Row 3: Bio Copy (LXGW WenKai) */}
-            <p className="font-wenkai hero-borderless-copy mt-3.5 text-pretty text-[15px] font-normal leading-[1.8] tracking-[0.03em] text-slate-900 dark:text-sky-50">
+            <p className="font-wenkai hero-borderless-copy mt-3.5 text-pretty text-[15.5px] font-normal leading-[1.82] tracking-[0.03em] text-white">
               {authorBio}
             </p>
 
             {/* Row 4: Minimalist Hairline 4-Column Stats Ledger (zero box) */}
-            <div className="mt-4 grid grid-cols-4 divide-x divide-slate-900/16 border-y border-slate-900/16 py-3 dark:divide-sky-200/18 dark:border-sky-200/18">
+            <div className="mt-4 grid grid-cols-4 divide-x divide-white/25 border-y border-white/25 py-3">
               {[
                 { label: "文章", value: stats.postCount, href: "/posts" },
                 { label: "瞬间", value: stats.momentCount, href: "/moments" },
@@ -597,10 +597,10 @@ export function HomeTheaterHero({
                   href={s.href}
                   className="group py-0.5 text-center transition duration-200"
                 >
-                  <div className="hero-borderless-copy font-mono text-lg font-bold tracking-tight text-slate-900 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-sky-700 dark:text-white dark:group-hover:text-cyan-200">
+                  <div className="hero-borderless-copy font-mono text-lg font-bold tracking-tight text-white transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-cyan-200">
                     {s.value}
                   </div>
-                  <div className="hero-borderless-copy mt-0.5 text-[11px] font-medium text-slate-800 dark:text-sky-100">
+                  <div className="hero-borderless-copy mt-0.5 text-[11px] font-medium text-sky-100/95">
                     {s.label}
                   </div>
                 </Link>
@@ -614,22 +614,22 @@ export function HomeTheaterHero({
                 <div className="hero-clock-luminous font-mono text-[22px] font-bold leading-none tracking-wider tabular-nums">
                   {clock ? clock.timeStr : "--:--:--"}
                 </div>
-                <div className="hero-borderless-copy mt-1.5 flex items-center gap-2 text-[11px] font-medium text-slate-900 dark:text-sky-100">
+                <div className="hero-borderless-copy mt-1.5 flex items-center gap-2 text-[11px] font-medium text-white">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <Clock3 className="h-2.5 w-2.5 text-sky-500 dark:text-cyan-300" />
+                    <Clock3 className="h-2.5 w-2.5 text-cyan-200" />
                     <span>{clock ? clock.dateStr : "同步中"}</span>
                   </span>
                   <Link
                     href="/focus"
-                    className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-sky-800 transition hover:text-sky-500 dark:text-cyan-200 dark:hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-cyan-200 transition hover:text-white"
                   >
                     <span>自习室</span>
                     <ArrowUpRight className="h-2.5 w-2.5" />
                   </Link>
                 </div>
-                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/40 shadow-inner dark:bg-sky-200/18">
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/30 shadow-inner">
                   <span
-                    className="block h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-400 transition-all duration-700"
+                    className="block h-full rounded-full bg-gradient-to-r from-sky-300 via-cyan-200 to-pink-300 transition-all duration-700"
                     style={{ width: `${clock ? clock.dayProgress.toFixed(1) : 0}%` }}
                   />
                 </div>
@@ -637,7 +637,7 @@ export function HomeTheaterHero({
 
               <span
                 aria-hidden="true"
-                className="hidden h-9 w-[1px] shrink-0 bg-slate-900/15 sm:block dark:bg-sky-200/18"
+                className="hidden h-9 w-[1px] shrink-0 bg-white/30 sm:block"
               />
 
               {/* Compact Crystal Prism Backdrop Switcher */}

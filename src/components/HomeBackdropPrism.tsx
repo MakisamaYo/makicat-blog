@@ -175,15 +175,15 @@ export function HomeBackdropPrism({
           {/* Compact Meta + Scene Deck Button */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-extrabold text-slate-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:text-white dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+              <span className="hero-borderless-copy text-[11px] font-bold text-white">
                 棱镜换景
               </span>
-              <span className="rounded-full border border-white/55 bg-white/48 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-sky-900 backdrop-blur-sm dark:border-sky-300/22 dark:bg-slate-900/50 dark:text-sky-200">
+              <span className="rounded-full border border-white/60 bg-white/65 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-sky-900 backdrop-blur-sm dark:border-sky-300/22 dark:bg-slate-900/55 dark:text-sky-200">
                 {displayIdx}/{displayTotal}
               </span>
             </div>
             <div className="mt-1 flex items-center gap-2">
-              <span className="max-w-[92px] truncate text-[11px] font-semibold text-slate-800/90 drop-shadow-[0_1px_10px_rgba(255,255,255,0.88)] dark:text-sky-100/80 dark:drop-shadow-[0_1px_10px_rgba(2,8,23,0.88)]">
+              <span className="hero-borderless-copy max-w-[92px] truncate text-[11px] font-medium text-sky-50">
                 {isWaitingNetwork ? "折射载入中..." : displayScene.title}
               </span>
               <button

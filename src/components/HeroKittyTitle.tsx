@@ -182,15 +182,31 @@ export function HeroKittyTitle({
 
       {/* Editorial Anime OP Top Micro-Metadata Hairline Bar */}
       <div className={`${isTheater ? "mb-2.5 max-w-md" : "mb-4"} flex items-center gap-3`}>
-        <span className="hero-borderless-copy inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-sky-900 dark:text-sky-200">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.9)] dark:bg-sky-300" />
+        <span
+          className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] ${
+            isTheater
+              ? "hero-borderless-copy text-cyan-200"
+              : "text-sky-900 dark:text-sky-200"
+          }`}
+        >
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.95)]" />
           <span>SCENE.{activeSlide.code}</span>
         </span>
         <span
           aria-hidden="true"
-          className="h-[1px] flex-1 bg-gradient-to-r from-sky-400/65 via-slate-400/35 to-transparent dark:from-sky-300/45"
+          className={`h-[1px] flex-1 ${
+            isTheater
+              ? "bg-gradient-to-r from-white/60 via-white/25 to-transparent"
+              : "bg-gradient-to-r from-sky-400/65 via-slate-400/35 to-transparent dark:from-sky-300/45"
+          }`}
         />
-        <span className="hero-borderless-copy hidden font-mono text-[10px] font-bold tracking-[0.16em] text-slate-800 sm:inline dark:text-sky-100">
+        <span
+          className={`hidden font-mono text-[10px] font-semibold tracking-[0.16em] sm:inline ${
+            isTheater
+              ? "hero-borderless-copy text-white/95"
+              : "text-slate-800 dark:text-sky-100"
+          }`}
+        >
           {cipherText}
         </span>
       </div>
@@ -199,13 +215,21 @@ export function HeroKittyTitle({
       <div className="flex items-start justify-between gap-4">
         <h1 className="min-w-0 flex-1">
           {/* Row 1: Refined Airy Wide-Tracked Editorial Lead-in */}
-          <span className="hero-borderless-copy flex items-center gap-2.5 text-xs font-bold tracking-[0.34em] text-slate-900 sm:text-sm dark:text-sky-100">
+          <span
+            className={`flex items-center gap-2.5 text-xs font-semibold tracking-[0.34em] sm:text-sm ${
+              isTheater
+                ? "hero-borderless-copy text-white"
+                : "text-slate-900 dark:text-sky-100"
+            }`}
+          >
             <span
               aria-hidden="true"
-              className="inline-block h-[1px] w-6 bg-slate-700/75 dark:bg-sky-300/70"
+              className={`inline-block h-[1px] w-6 ${
+                isTheater ? "bg-white/75" : "bg-slate-700/75 dark:bg-sky-300/70"
+              }`}
             />
             <span>欢迎来到</span>
-            <span className="font-mono text-[11px] font-bold tracking-normal text-pink-600 dark:text-pink-300">
+            <span className="font-mono text-[11px] font-bold tracking-normal text-pink-200">
               (=^･ω･^=)
             </span>
           </span>
@@ -215,14 +239,16 @@ export function HeroKittyTitle({
             {/* Crisp High-Contrast Editorial Brand Wordmark with On-Demand Water-Refraction Shader */}
             <span
               ref={wordmarkRef}
-              className={`font-sans tracking-tight text-slate-900 dark:text-white ${
+              className={`font-sans tracking-tight ${
                 isTheater
-                  ? "text-4xl font-black leading-[1.06] drop-shadow-[0_4px_24px_rgba(255,255,255,0.88)] sm:text-5xl xl:text-[54px] 2xl:text-[62px] dark:drop-shadow-[0_6px_28px_rgba(2,8,23,0.92)]"
-                  : "text-4xl font-bold sm:text-5xl"
+                  ? "hero-borderless-copy text-4xl font-black leading-[1.06] text-white sm:text-5xl xl:text-[54px] 2xl:text-[62px]"
+                  : "text-4xl font-bold text-slate-900 sm:text-5xl dark:text-white"
               }`}
             >
               Maki{" "}
-              <span className="text-sky-600 dark:text-sky-300">Cat</span>
+              <span className={isTheater ? "text-cyan-300" : "text-sky-600 dark:text-sky-300"}>
+                Cat
+              </span>
             </span>
 
             {/* True 3D Cylindrical Spatial Flip Roller (Nested radius aligns with outer card padding) */}
@@ -281,13 +307,23 @@ export function HeroKittyTitle({
                   key={slide.code}
                   className={`h-[2px] rounded-full transition-all duration-500 ${
                     active
-                      ? "w-10 bg-slate-900 dark:bg-sky-300"
-                      : "w-3 bg-slate-900/18 dark:bg-sky-200/20"
+                      ? isTheater
+                        ? "w-10 bg-white shadow-[0_0_8px_rgba(125,211,252,0.85)]"
+                        : "w-10 bg-slate-900 dark:bg-sky-300"
+                      : isTheater
+                        ? "w-3 bg-white/40"
+                        : "w-3 bg-slate-900/18 dark:bg-sky-200/20"
                   }`}
                 />
               );
             })}
-            <span className="ml-1 font-mono text-[10px] tracking-[0.14em] text-[var(--fg-muted)]">
+            <span
+              className={`ml-1 font-mono text-[10px] tracking-[0.14em] ${
+                isTheater
+                  ? "hero-borderless-copy text-white/95"
+                  : "text-[var(--fg-muted)]"
+              }`}
+            >
               {activeSlide.code} / 0{REEL_SLIDES.length}
             </span>
           </span>
