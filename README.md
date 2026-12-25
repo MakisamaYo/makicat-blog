@@ -1,103 +1,184 @@
-# ❄️ Maki Cat の小破站
-（个人博客）
-> 在飘雪的蓝调时光里，收藏生活碎片、游戏与二次元星光。这里收纳着我的日常散步、架构随笔、二次元番剧与冬夜歌单，每一页都覆着一层清透的雪花冰晶记录~
+# Maki Cat の小破站
 
-🌐 **在线访问**：[https://makicat.cn](https://makicat.cn)
-📺 **Bilibili 空间**：[真纪Makiovo](https://space.bilibili.com/12949796)
-✨ **常用 Agent Skills 仓库**：[MakisamaYo/agent-skills](https://github.com/MakisamaYo/agent-skills)
+一个基于 Next.js 15、React 19 与 Tailwind CSS 4 构建的二次元蓝调雪境风格全栈个人网站，用于记录技术文章与开源项目、生活碎碎念、AI 绘图与游戏插画、冬日歌单以及番剧与游戏足迹。
 
----
-
-## ✨ 视觉与交互亮点
-
-### 🎨 冰晶雪境美学 & 60fps 性能调校
-- **双主题冰晶毛玻璃系统**：支持 **冰晶雪昼（亮色）** 与 **极光雪夜（暗色）** 平滑切换，调校至 GPU 甜点区的 `backdrop-filter` 模糊半径与折射高光描边，兼顾通透质感与 60fps 流畅度。
-- **剧场版 3D 开场 PV & OP 主视觉**：内置纯数学投影真 3D 冰晶多面体开场 PV、日系剧场版场记分隔尺（`CUT 01–05`）、右侧分镜章节标尺、35mm 纯静态光学暗角微颗粒，以及按需启停的 SVG 水波折光与真 3D 滚轮主标题。
-- **静动双形态 ACG 背景 & 交互积雪地平线**：静止态呈现 2.5D 视差景深、星象冰晶罗盘与离屏精灵图 60fps 飘雪；底边落雪会自然堆积为交互雪坡，鼠标轻扫扬起雪粉并留下消散小猫爪印；播放音乐时星象罗盘自动觉醒为冰蓝 × 樱粉液态波浪光环。
-- **磁吸冰晶灵动顶栏 & 手机端全屏抽屉**：真实物理坐标测量的液态滑块胶囊、零偏移左翼遥测 ↔ BGM 声波变形、光标追踪折射高光、2px 阅读进度光刃，以及 390px 移动端错峰上浮磨砂抽屉。
-
-### 🪄 特色互动彩蛋
-- **八表情软萌雪龙娘看板娘（`雪龙娘`）**：基于白毛GPT小龙娘设定打造的 8 套透明高清表情立绘（待机招手 / 摸头害羞 / 听歌欢呼 / 馋嘴啃小鱼干等...），支持 **全局视线 2.5D 倾身跟随**、果冻弹性回弹、自主待机小动作，以及专属 **投喂小鱼干 🐟** 与 **任意门随机漫游** 互动。
-- **星霜魔法阵 + 魔杖星尘卡**：首页中段内嵌双环反向旋转冰星魔法阵与无粒子自动休眠的高清 Canvas 星尘画布，鼠标滑过撒落四角星芒，点击任意处原地绽放迷你六芒星法阵。
-- **冬日拍立得光影墙 & 预解码轮播**：首页拍立得光影墙与文章多封面轮播均采用 `img.decode()` 后台预解码 + 就绪门控切换，配合 `immutable` 静态强缓存，彻底告别网络慢速切换时的白屏撕裂感。
-- **雪境自习室 & 纪念车票生成器**：内置番茄钟与白噪音自习室（`/focus`），友链页支持一键生成并下载专属 **雪境特快纪念车票 PNG**（`/friends`）。
+- 在线访问：[https://makicat.cn](https://makicat.cn)
+- Bilibili 主页：[真纪Makiovo](https://space.bilibili.com/12949796)
+- Agent Skills 仓库：[MakisamaYo/agent-skills](https://github.com/MakisamaYo/agent-skills)
 
 ---
 
-## 🧩 全站模块一览
+## 一、核心功能介绍
 
-| 模块 | 路径 | 核心能力 |
+### 1. 前台页面一览
+
+| 模块 | 路由 | 功能说明 |
 | --- | --- | --- |
-| ❄️ 雪境首页 | `/` | 剧场版 OP 主视觉、实时蓝调时钟、置顶精选、拍立得、声画展厅、星霜魔法阵、最新文章与运势签筒 |
-| 📖 文章档案馆 | `/posts` | MDX 服务端直出、Shiki 语法高亮、吸顶冰晶目录、阅读进度、全文 `Ctrl/⌘ + K` 检索、投喂点赞与 Giscus 评论 |
-| ✨ 生活碎碎念 | `/moments` | 多图/视频动态流、毛玻璃灯箱预览、心情天气标签与访客评论点赞 |
-| 📷 视觉收藏相册 | `/gallery` | 策展画廊排版、高清灯箱浏览 |
-| 🎵 冬日音乐馆 | `/music` | 云端真歌单播放器、HTTP 206 断点音频流、Web Audio 三段声场 EQ、LRC 双语桌面歌词与跨页不断播 |
-| 📺 二次元角落 | `/acg` | 私藏番剧与游戏记录 |
-| 🎫 友链与留言板 | `/friends` | 友链卡片、留言板 |
-| 👤 关于我 | `/about` | 个人资料说明 |
-| 🔐 独立管理后台 | `/admin` | 前后端分离、HMAC-SHA256 HttpOnly Cookie 鉴权，覆盖文章/碎碎念/相册/音乐/ACG/友链/站点资料管理与 120MB 大媒体上传 |
+| 雪境首页 | `/` | 2K 多画布棱镜壁纸切换、动态时段问候与深夜时钟提示、可交互折纸飞机、置顶技术架构文、冬日拍立得横向胶片流、声画展厅、零 IP 每日访客日历 |
+| 文章和项目 | `/posts` | MDX 服务端直出、Shiki 代码高亮、字号调节（小 / 标准 / 大）、纯净阅读模式、吸顶目录树、站内评论点赞与 `Ctrl/Cmd + K` 全站检索 |
+| 生活碎碎念 | `/moments` | 多图 / GIF / 视频动态时间流、灯箱大图预览与访客评论互动 |
+| 视觉相册 | `/gallery` | 「全部图片 / AI绘图 / 游戏插画」三分栏筛选、3D 实体翻页画册与美术馆画框双视图、策展灯箱五色板提取与幻灯放映 |
+| 冬日音乐屋 | `/music` | 云端歌单管理、支持网易云公开歌单一键同步与同源音频流代理、Web Audio 三段声场均衡（EQ）、16 段实时 FFT 频谱、LRC 双语滚动歌词与跨页不断播 |
+| 番剧和游戏 | `/acg` | 个人追番与游戏游玩进度、评分卡片及日常刷新倒计时 |
+| 关于我 | `/about` | 个人档案、技术栈说明与可一键复制的游戏 UID 名片 |
+| 友链与留言 | `/friends` | 雪境留言贴纸墙（支持后台审核发布）、本站名片与友情链接展示 |
+| 时光归档 | `/archive` | 全站内容编年时间线归档与按分类/标签速览 |
+| 雪境自习室 | `/focus` | 番茄钟专注计时、全屏雪境时钟屏保、待办清单与 LRC 歌词校准 |
+
+### 2. 视觉与交互特性
+
+- **全站 6 套主题配色与日夜双模**：支持亮色（冰晶雪昼）与暗色（极光雪夜）切换，并在后台提供「冰晶雪蓝 / 初樱微醺粉 / 星穹紫晶雾 / 森语薄荷青 / 秋枫落日橙 / 绯夜星渊红」6 套全站主题色实时预览与一键下发。
+- **2K 壁纸棱镜系统**：内置 10 张 2K WebP 壁纸，采用「960px 预览秒切 + 2K 原图后台预解码升清」两段式加载与 4 种流体过渡效果，消除切图闪烁。
+- **动态时段问候与深夜气氛**：首页主标题与实时时钟双联动，按访客本地时间自动切换清晨、上午、中午、下午、傍晚与深夜 6 档问候语，深夜时段（23:00–04:59）自动在时钟旁亮起「该睡觉啦」提醒徽章。
+- **可定制首页折纸飞机**：提供 3 款精修后掠翼 SVG 模型（冰晶折纸 / 棱镜冰翼 / 樱雪信笺）与 4 种拖尾模式（彗星冰晶 / 花瓣风羽 / 星轨音符 / 纯净无尾），支持点击接住飞机弹出冬日小纸条。
+- **可管理交互看板娘**：支持内置 8 表情雪龙娘或上传自定义立绘，具备 2.5D 视线跟随、摸头好感度、投喂互动、任意门随机跳转与后台开关/位置/尺寸/台词自定义。
+- **可折叠迷你 CD 音乐胶囊**：右下角悬浮半透明亚克力 CD 胶囊，支持一键缩短为迷你圆盘或展开便携 CD 唱机，全站切页音乐与桌面歌词持续同步。
+- **零 IP 隐私访客统计**：不采集或持久化任何客户端 IP、地理位置或设备指纹，仅以本地匿名令牌统计实时在线人数与 366 天每日到访日历，并内置爬虫 UA 过滤。
+
+### 3. 独立管理后台（`/admin`）
+
+采用前后端分离与 HMAC-SHA256 签名 `HttpOnly` Cookie 鉴权，集中管理全站数据与外观：
+
+- **内容管理**：文章和项目（支持 MDX 实时预览、多封面轮播与快捷项目分类）、碎碎念、相册（AI绘图 / 游戏插画分类与筛选）、番剧和游戏、友情链接。
+- **评论审核**：留言墙支持先审后显、一键通过/撤回隐藏、站长身份置顶回复与删除。
+- **音乐与网易云同步**：支持单曲上传（大文件 2MB 自动分片上传，最高 100MB）、LRC 双语歌词解析，以及输入网易云公开歌单链接/ID 一键批量导入歌名、歌手、封面、时长与歌词。
+- **外观与互动配置**：全站主题配色切换、看板娘管理、首页纸飞机管理、首页时段问候配置、首页背景壁纸排序与上传、博主资料与游戏 UID 名片配置。
+- **运维与备份**：概览面板内置实时访客统计与重置功能，顶部栏提供受鉴权保护的全站 JSON 快照一键导出（`/api/admin/backup`）。
 
 ---
 
-## 🛠️ 技术栈
+## 二、技术栈
 
-- **框架与语言**：Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4
-- **内容与渲染**：MDX (`next-mdx-remote`) · Shiki 语法高亮 · 动态 OG Image (`opengraph-image.tsx`) · Canvas / Web Audio API
-- **评论与社交**：Giscus (GitHub Discussions) · RSS (`/rss.xml`) · Sitemap (`/sitemap.xml`)
-- **生产托管**：独立 Linux 服务器 · Nginx HTTPS 反向代理 · PM2 进程守护 · 磁盘持久化
-
----
-
-## 🚀 本地开发启动
-
-1. 环境要求：**Node.js 20+**（推荐 LTS v22）
-2. 安装依赖并启动：
-
-```bash
-npm install
-npm run dev
-```
-
-3. 浏览器打开 [http://localhost:3000](http://localhost:3000) 即可预览。
-4. 本地后台 `/admin` 默认管理口令可在 `.env.local` 中通过 `STUDIO_ADMIN_TOKEN` 配置。
+| 分类 | 技术选型 | 说明 |
+| --- | --- | --- |
+| 核心框架 | Next.js 15 (App Router) / React 19 / TypeScript 5.7 | 服务端直出（RSC/SSR）、动态路由接口、Sitemap/RSS 与动态 OG 生成 |
+| 样式系统 | Tailwind CSS 4 (`@tailwindcss/postcss`) | CSS 变量驱动 6 套主题配色重映射、亮暗双模与低开销单层毛玻璃体系 |
+| 内容与高亮 | `@mdx-js/mdx` / `gray-matter` / `remark-gfm` / `rehype-slug` / Shiki 3 | Markdown/MDX 解析、GFM 表格支持、目录锚点提取与服务端语法高亮 |
+| 图形与音频 | HTML5 Canvas 2D / Web Audio API / SVG | 离屏精灵图 60fps 飘雪、3D 棱镜开场投影、粒子拖尾与 16 段实时 FFT 声谱 |
+| 图标与工具 | `lucide-react` / `clsx` / `tailwind-merge` | 轻量矢量图标与样式组合 |
+| 存储与扩展 | 本地文件系统（默认） / `@netlify/blobs` / `@aws-sdk/client-s3` | 统一存储抽象层，生产环境直写本地持久化目录，零外部数据库运维成本 |
+| 生产部署 | Linux / Nginx (HTTPS 反代) / PM2 | 独立服务器托管，支持 HTTP 206 音视频断点续传与静态资源强缓存 |
 
 ---
 
-## 🐧 自托管 Linux 服务器部署参考
-
-本项目支持使用任意 Linux 服务器配合 **Nginx HTTPS + PM2** 自托管运行：
-
-1. **环境变量**：在服务器项目根目录创建 `.env.production`（已加入 `.gitignore`，不会提交到 Git）：
-   ```env
-   NEXT_PUBLIC_SITE_URL=https://your-domain.com
-   STUDIO_ADMIN_TOKEN=your-strong-random-token
-   ```
-2. **Nginx 反向代理**：将 HTTPS 流量反代至本地 Node.js 服务端口，并按需调大 `client_max_body_size` 以支持高清视频与音频上传。
-3. **构建与启动**：
-   ```bash
-   npm install
-   npm run build
-   pm2 start npm --name "your-blog" -- start
-   ```
----
-
-## 📁 目录结构
+## 三、项目结构
 
 ```text
 yukiblog/
-├── content/                  # 文章 MDX 与各板块 JSON 数据
-│   ├── posts/*.mdx           # 博客长文（含置顶建站手记）
-│   ├── moments.json          # 生活碎碎念
-│   ├── gallery.json          # 视觉相册
-│   ├── bgm.json              # 音乐歌单与歌词
-│   ├── acg.json              # 追番与游戏手账
-│   └── friends.json          # 友情链接
+├── content/                                # 站点内容与持久化数据目录（生产环境需保护）
+│   ├── posts/*.mdx                         # 文章与项目正文（MDX + Frontmatter）
+│   ├── moments.json                        # 生活碎碎念数据
+│   ├── moment-comments.json                # 评论与留言审核记录
+│   ├── gallery.json                        # 相册作品（AI绘图 / 游戏插画）
+│   ├── bgm.json                            # 音乐歌单与 LRC 歌词
+│   ├── acg.json                            # 番剧与游戏记录
+│   ├── friends.json                        # 友情链接列表
+│   └── site-settings.json                  # 站点资料、主题配色、看板娘、纸飞机、问候语与壁纸配置
 ├── public/
-│   ├── images/               # 二次元插画、头像与四表情雪龙娘立绘
-│   └── uploads/              # 后台上传的图片 / 音频 / 视频（生产环境持久保留）
+│   ├── images/                             # 站点内置静态插画、2K WebP 壁纸与雪龙娘立绘
+│   └── uploads/                            # 后台上传的图片、音频与视频文件（生产环境需保护）
 └── src/
-    ├── app/                  # Next.js 15 App Router 页面、OG 卡片与 API 路由
-    ├── components/           # 磁吸顶栏、3D PV、星霜魔法阵、雪龙娘看板娘、音乐播放器、后台控制台
-    └── lib/                  # 内容读写引擎、站点配置、音频合成、鉴权与持久化存储
+    ├── app/
+    │   ├── page.tsx                        # 雪境首页
+    │   ├── layout.tsx                      # 全局布局、SSR 主题配色与看板娘注入
+    │   ├── globals.css                     # 设计令牌、6 套主题变量、MDX 排版与动效
+    │   ├── posts/                          # 文章和项目列表页、详情页与动态 OG
+    │   ├── moments/                        # 生活碎碎念页
+    │   ├── gallery/                        # 视觉相册页
+    │   ├── music/                          # 冬日音乐屋页
+    │   ├── acg/                            # 番剧和游戏页
+    │   ├── friends/                        # 友链与留言墙页
+    │   ├── about/                          # 关于我页
+    │   ├── archive/                        # 时光归档页
+    │   ├── focus/                          # 雪境自习室页
+    │   ├── admin/                          # 独立后端管理控制台
+    │   ├── rss.xml/                        # RSS 订阅输出
+    │   └── api/
+    │       ├── admin/                      # login / logout / session / backup / netease-sync
+    │       ├── netease/stream/             # 网易云公开音频同源流代理（支持 Range）
+    │       ├── manage/                     # 后台统一 CRUD 接口
+    │       ├── publish/                    # 文章与碎碎念发布接口
+    │       ├── upload/                     # 媒体直传与 2MB 分片合并上传接口
+    │       ├── thumb/                      # 图片按需缩放与磁盘缓存接口
+    │       ├── bgm/                        # 前台歌单读取接口
+    │       ├── backgrounds/                # 前台壁纸读取接口
+    │       ├── moment-comments/            # 评论与留言提交/读取接口
+    │       ├── search/                     # 全站检索接口
+    │       ├── visitors/                   # 零 IP 匿名在线与日历统计接口
+    │       ├── views/                      # 文章阅读计数接口
+    │       └── likes/                      # 站内点赞接口
+    ├── components/                         # 导航栏、首页主视觉、纸飞机、看板娘、音乐播放器、相册、后台控制台等
+    └── lib/                                # 内容引擎、站点定制 Schema、鉴权、访客统计与统一存储层
 ```
+
+---
+
+## 四、使用与部署指南
+
+### 1. 环境要求
+
+- Node.js 20 及以上（推荐 Node.js 22 LTS）
+- npm 10 及以上
+
+### 2. 本地开发
+
+克隆仓库并安装依赖：
+
+```bash
+git clone https://github.com/MakisamaYo/makicat-blog.git
+cd makicat-blog
+npm install
+```
+
+在项目根目录创建 `.env.local`（不会提交至 Git）：
+
+```env
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+STUDIO_ADMIN_TOKEN=your-local-admin-password
+```
+
+启动开发服务器：
+
+```bash
+npm run dev
+```
+
+打开 [http://localhost:3000](http://localhost:3000) 预览前台，访问 [http://localhost:3000/admin](http://localhost:3000/admin) 并输入 `STUDIO_ADMIN_TOKEN` 进入管理后台。
+
+### 3. 常用脚本
+
+```bash
+npm run dev        # 启动 Turbopack 本地开发服务器
+npm run typecheck  # TypeScript 严格类型检查
+npm run lint       # ESLint 代码检查
+npm run build      # 构建生产版本
+npm run start      # 启动生产服务
+```
+
+### 4. Linux 服务器生产部署（Nginx + PM2）
+
+1. 在服务器项目目录创建 `.env.production`：
+
+```env
+NEXT_PUBLIC_SITE_URL=https://your-domain.com
+STUDIO_ADMIN_TOKEN=your-strong-random-token
+```
+
+2. 安装依赖、构建并使用 PM2 守护启动：
+
+```bash
+npm install
+npm run build
+pm2 start npm --name "makicat-blog" -- start
+pm2 save
+```
+
+3. 配置 Nginx HTTPS 反向代理至本地 Node.js 端口（默认 `3000`），并按需调大 `client_max_body_size`（例如 `120M`）以支持高清音视频上传。
+
+4. **后续迭代更新注意事项**：拉取新代码前请先备份 `.env.production`、`content/` 与 `public/uploads/`，拉取完成后恢复上述运行数据目录，再执行 `rm -rf .next && npm run build && pm2 restart makicat-blog`，避免覆盖线上文章、媒体与访客记录。
+
+---
+
+## 五、版权声明
+
+如无意中侵犯了某个企业或个人的知识产权，请联系 [我的 B 站](https://space.bilibili.com/12949796)，我会立刻删除以保护您的权益。
