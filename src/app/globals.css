@@ -2031,16 +2031,100 @@ html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-whisper {
 }
 
 /* =========================================================
-   Homepage Fullscreen Wallpaper & Solid-Color Showcase Mode
+   Homepage Fullscreen Wallpaper Mode: Silky Pull-Down / Pull-Up Motion
    ========================================================= */
-.site-chrome-shell {
-  transition: opacity 280ms ease;
+@keyframes chromePullDown {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100vh, 0);
+    opacity: 0;
+  }
 }
 
-html[data-wallpaper-mode="true"] .site-chrome-shell {
+@keyframes chromePullUp {
+  0% {
+    transform: translate3d(0, 100vh, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes wallpaperStageIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wallpaperStageOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -32px, 0) scale(0.975);
+  }
+}
+
+@keyframes wallpaperDockIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wallpaperDockOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+}
+
+@keyframes wallpaperSubtitleMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+html[data-wallpaper-mode="entering"] .site-chrome-shell > * {
+  pointer-events: none !important;
+  will-change: transform, opacity;
+  animation: chromePullDown 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-wallpaper-mode="true"] .site-chrome-shell > * {
+  transform: translate3d(0, 100vh, 0) !important;
   opacity: 0 !important;
   pointer-events: none !important;
   visibility: hidden !important;
+}
+
+html[data-wallpaper-mode="exiting"] .site-chrome-shell > * {
+  pointer-events: none !important;
+  will-change: transform, opacity;
+  animation: chromePullUp 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-backdrop-fx="true"],
@@ -2048,17 +2132,44 @@ html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-laye
   opacity: 0 !important;
 }
 
-@keyframes wallpaperModeEnter {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
+.wallpaper-stage-enter {
+  animation: wallpaperStageIn 580ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
 }
 
-.wallpaper-mode-enter {
-  animation: wallpaperModeEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.wallpaper-stage-exit {
+  animation: wallpaperStageOut 360ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.wallpaper-dock-enter {
+  animation: wallpaperDockIn 520ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+.wallpaper-dock-exit {
+  animation: wallpaperDockOut 300ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.wallpaper-subtitle-marquee {
+  display: inline-flex;
+  width: max-content;
+  will-change: transform;
+  animation: wallpaperSubtitleMarquee 16s linear infinite;
+}
+
+.wallpaper-subtitle-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 10%,
+    black 90%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 10%,
+    black 90%,
+    transparent 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2075,7 +2186,8 @@ html[data-wallpaper-mode="true"][data-wallpaper-pure="true"] [data-snowfall-laye
   .uid-tile-reveal,
   .uid-foil-sweep,
   .paper-plane-whisper-float,
-  .bgm-deck-enter {
+  .bgm-deck-enter,
+  .wallpaper-subtitle-marquee {
     animation: none;
   }
   .hero-scene-caption-in,

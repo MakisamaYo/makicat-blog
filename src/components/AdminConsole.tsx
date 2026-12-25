@@ -87,6 +87,7 @@ import {
   type ThemePaletteId,
 } from "@/lib/site-customization";
 import { BilibiliTvIcon } from "@/components/BilibiliTvIcon";
+import { WallpaperRollingSubtitle } from "@/components/HomeWallpaperMode";
 import { PaperPlaneSvg } from "@/components/HeroPaperPlane";
 import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
@@ -1255,17 +1256,21 @@ export function AdminConsole() {
     }
   };
 
-  const patchBackdrop = (patch: Partial<SiteBackdropSettings>) => {
+  const patchBackdrop = (
+    patch: Partial<SiteBackdropSettings>,
+    preserveRawLines = false
+  ) => {
     const cur = settings?.backdrop ?? normalizeBackdropSettings(undefined);
-    const normalized = normalizeBackdropSettings({
+    const merged: SiteBackdropSettings = {
       ...cur,
       ...patch,
-    });
+    };
+    const normalized = normalizeBackdropSettings(merged);
     setSettings((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
-        backdrop: normalized,
+        backdrop: preserveRawLines ? merged : normalized,
       };
     });
     document.documentElement.dataset.backdropMode = normalized.mode;
@@ -4154,17 +4159,12 @@ export function AdminConsole() {
                       </span>
                     </div>
 
-                    <div
-                      className={`mt-2.5 flex items-center gap-2 font-mono text-[9.5px] tracking-[0.28em] ${
-                        isSolid && isLightSolid
-                          ? "text-slate-500"
-                          : "text-white/75"
-                      }`}
-                    >
-                      <span className="h-[1px] w-4 bg-current opacity-50" />
-                      <span>冰晶水昼</span>
-                      <span className="h-[1px] w-4 bg-current opacity-50" />
-                    </div>
+                    <WallpaperRollingSubtitle
+                      lines={backdrop.wallpaperSubtitleLines || []}
+                      fontId={backdrop.wallpaperSubtitleFont || "wenkai"}
+                      isLightSurface={isSolid && isLightSolid}
+                      compact
+                    />
 
                     <div className="mt-3.5 flex items-center gap-2.5">
                       <span
@@ -4188,43 +4188,111 @@ export function AdminConsole() {
                     </div>
                   </div>
 
-                  {/* 6 Font Cards */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
-                    {WALLPAPER_FONT_PRESETS.map((font) => {
-                      const active = backdrop.wallpaperTitleFont === font.id;
-                      return (
-                        <button
-                          key={font.id}
-                          type="button"
-                          data-testid={`admin-wallpaper-font-${font.id}`}
-                          onClick={() =>
-                            patchBackdrop({ wallpaperTitleFont: font.id })
+                  {/* 6 Title Font Cards */}
+                  <div className="space-y-3 lg:col-span-7">
+                    <div>
+                      <p className="mb-2 text-xs font-bold text-[var(--fg-secondary)]">
+                        居中主标题「Maki Cat」字体
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {WALLPAPER_FONT_PRESETS.map((font) => {
+                          const active = backdrop.wallpaperTitleFont === font.id;
+                          return (
+                            <button
+                              key={font.id}
+                              type="button"
+                              data-testid={`admin-wallpaper-font-${font.id}`}
+                              onClick={() =>
+                                patchBackdrop({ wallpaperTitleFont: font.id })
+                              }
+                              className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                                active
+                                  ? "border-sky-400 bg-sky-500/12 ring-2 ring-sky-400/35"
+                                  : "border-sky-300/30 bg-white/55 hover:border-sky-400/60 dark:bg-slate-900/45"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                                  {font.name}
+                                </span>
+                                {active && (
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                                )}
+                              </div>
+                              <div
+                                className={`my-2 truncate text-lg text-[var(--fg-primary)] ${font.className}`}
+                              >
+                                Maki Cat
+                              </div>
+                              <p className="text-[10px] leading-snug text-[var(--fg-muted)]">
+                                {font.description}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Subtitle Font + Custom Rolling Lines */}
+                    <div className="space-y-2.5 rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 dark:bg-slate-900/40">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[var(--fg-secondary)]">
+                          下方滚动短句字体
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {WALLPAPER_FONT_PRESETS.map((font) => {
+                            const active =
+                              (backdrop.wallpaperSubtitleFont || "wenkai") ===
+                              font.id;
+                            return (
+                              <button
+                                key={font.id}
+                                type="button"
+                                data-testid={`admin-wallpaper-subfont-${font.id}`}
+                                onClick={() =>
+                                  patchBackdrop({
+                                    wallpaperSubtitleFont: font.id,
+                                  })
+                                }
+                                className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                                  active
+                                    ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                    : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] hover:border-sky-400/60 dark:bg-slate-900/50"
+                                }`}
+                              >
+                                {font.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>
+                          下方自定义滚动内容（一行一条，多条自动上下丝滑轮播，单条平滑横向滚动；留空使用默认冬日短句）
+                        </label>
+                        <textarea
+                          rows={3}
+                          data-testid="admin-wallpaper-subtitle-input"
+                          value={(backdrop.wallpaperSubtitleLines || []).join(
+                            "\n"
+                          )}
+                          onChange={(e) =>
+                            patchBackdrop(
+                              {
+                                wallpaperSubtitleLines:
+                                  e.target.value.split(/\r?\n/),
+                              },
+                              true
+                            )
                           }
-                          className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
-                            active
-                              ? "border-sky-400 bg-sky-500/12 ring-2 ring-sky-400/35"
-                              : "border-sky-300/30 bg-white/55 hover:border-sky-400/60 dark:bg-slate-900/45"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-extrabold text-[var(--fg-primary)]">
-                              {font.name}
-                            </span>
-                            {active && (
-                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-500" />
-                            )}
-                          </div>
-                          <div
-                            className={`my-2 truncate text-lg text-[var(--fg-primary)] ${font.className}`}
-                          >
-                            Maki Cat
-                          </div>
-                          <p className="text-[10px] leading-snug text-[var(--fg-muted)]">
-                            {font.description}
-                          </p>
-                        </button>
-                      );
-                    })}
+                          placeholder={
+                            "在飘雪的蓝调时光里，收藏生活碎片与二次元星光\n隔窗听雪，白银静谧，愿与你的每次相遇都开心喵"
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

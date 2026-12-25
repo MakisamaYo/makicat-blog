@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
@@ -17,11 +17,12 @@ import {
 import { getOptimizedImageUrl } from "@/lib/media";
 import {
   DEFAULT_BACKDROP_SETTINGS,
+  DEFAULT_WALLPAPER_SUBTITLE_LINES,
   getWallpaperFontClass,
   isLightHexColor,
   normalizeBackdropSettings,
-  SITE_SOLID_COLORS,
   type SiteBackdropSettings,
+  type WallpaperFontId,
 } from "@/lib/site-customization";
 import {
   BACKDROP_THUMB_QUALITY,
@@ -31,6 +32,130 @@ import {
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 
 const TITLE_PREF_STORAGE_KEY = "yukilog-wallpaper-center-title-v1";
+const ENTER_DURATION_MS = 620;
+const EXIT_DURATION_MS = 580;
+
+type WallpaperPhase = "closed" | "entering" | "open" | "exiting";
+
+/**
+ * Reusable Rolling Custom Subtitle Bar (Shared by Wallpaper Mode & Admin Preview)
+ * - 2+ lines: smooth vertical cinema-reel roll every 3.8s
+ * - 1 line: silky feathered horizontal marquee scroll
+ */
+export function WallpaperRollingSubtitle({
+  lines,
+  fontId,
+  isLightSurface = false,
+  compact = false,
+}: {
+  lines: string[];
+  fontId: WallpaperFontId;
+  isLightSurface?: boolean;
+  compact?: boolean;
+}) {
+  const effectiveLines = useMemo(() => {
+    const cleaned = lines.map((l) => l.trim()).filter(Boolean);
+    return cleaned.length > 0 ? cleaned : DEFAULT_WALLPAPER_SUBTITLE_LINES;
+  }, [lines]);
+
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [effectiveLines.length]);
+
+  useEffect(() => {
+    if (effectiveLines.length <= 1) return;
+    const id = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % effectiveLines.length);
+    }, 3800);
+    return () => window.clearInterval(id);
+  }, [effectiveLines.length]);
+
+  const fontClass = getWallpaperFontClass(fontId);
+  const textColorClass = isLightSurface ? "text-slate-600" : "text-white/88";
+  const lineColorClass = isLightSurface ? "bg-slate-400/50" : "bg-white/45";
+  const textShadow = isLightSurface
+    ? "none"
+    : "0 1px 10px rgba(2, 8, 23, 0.62)";
+
+  if (effectiveLines.length === 1) {
+    const singleText = effectiveLines[0];
+    return (
+      <div
+        data-testid="wallpaper-rolling-subtitle"
+        className={`flex items-center justify-center gap-3 ${
+          compact ? "mt-2.5 max-w-[260px]" : "mt-4 max-w-[min(86vw,540px)]"
+        }`}
+      >
+        <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
+        <div
+          className={`wallpaper-subtitle-mask overflow-hidden ${
+            compact ? "max-w-[190px]" : "max-w-[min(70vw,420px)]"
+          }`}
+        >
+          <div
+            className={`wallpaper-subtitle-marquee whitespace-nowrap ${fontClass} ${textColorClass} ${
+              compact ? "text-[11px]" : "text-xs sm:text-sm"
+            }`}
+            style={{ textShadow }}
+          >
+            <span className="pr-10">{singleText}</span>
+            <span aria-hidden="true" className="pr-10">
+              {singleText}
+            </span>
+          </div>
+        </div>
+        <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="wallpaper-rolling-subtitle"
+      className={`flex items-center justify-center gap-3 ${
+        compact ? "mt-2.5 w-full max-w-[280px]" : "mt-4 w-full max-w-[min(90vw,640px)]"
+      }`}
+    >
+      <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
+      <div
+        className={`relative flex-1 overflow-hidden ${
+          compact ? "h-5" : "h-7 sm:h-8"
+        }`}
+      >
+        {effectiveLines.map((line, idx) => {
+          const isCurrent = idx === activeIdx;
+          const isPrev =
+            idx ===
+            (activeIdx - 1 + effectiveLines.length) % effectiveLines.length;
+          return (
+            <span
+              key={`${idx}-${line.slice(0, 12)}`}
+              aria-hidden={!isCurrent}
+              style={{
+                transform: isCurrent
+                  ? "translate3d(0, 0%, 0)"
+                  : isPrev
+                    ? "translate3d(0, -105%, 0)"
+                    : "translate3d(0, 105%, 0)",
+                opacity: isCurrent ? 1 : 0,
+                filter: isCurrent ? "blur(0px)" : "blur(2px)",
+                textShadow,
+              }}
+              className={`absolute inset-0 flex items-center justify-center truncate px-1 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${fontClass} ${textColorClass} ${
+                compact ? "text-[11px]" : "text-xs sm:text-[15px]"
+              }`}
+            >
+              {line}
+            </span>
+          );
+        })}
+      </div>
+      <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
+    </div>
+  );
+}
 
 export function HomeWallpaperMode({
   open,
@@ -55,6 +180,7 @@ export function HomeWallpaperMode({
   } = useBackground();
 
   const [mounted, setMounted] = useState(false);
+  const [phase, setPhase] = useState<WallpaperPhase>("closed");
   const [backdropCfg, setBackdropCfg] = useState<SiteBackdropSettings>(() =>
     normalizeBackdropSettings(backdropConfig)
   );
@@ -64,8 +190,14 @@ export function HomeWallpaperMode({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const phaseTimerRef = useRef<number | null>(null);
   const hintTimerRef = useRef<number | null>(null);
   const prevOverflowRef = useRef<string>("");
+  const phaseRef = useRef<WallpaperPhase>("closed");
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   useEffect(() => {
     setMounted(true);
@@ -112,34 +244,89 @@ export function HomeWallpaperMode({
     }
   }, [mounted, showCenterTitle]);
 
-  // Sync html data attributes + body scroll lock cleanly
-  useEffect(() => {
-    if (!open) return;
-    const html = document.documentElement;
-    prevOverflowRef.current = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    html.dataset.wallpaperMode = "true";
+  const clearPhaseTimer = useCallback(() => {
+    if (phaseTimerRef.current !== null) {
+      window.clearTimeout(phaseTimerRef.current);
+      phaseTimerRef.current = null;
+    }
+  }, []);
 
+  // Drive silky 3-phase lifecycle: closed -> entering (pull-down) -> open -> exiting (pull-up) -> closed
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (open) {
+      if (phaseRef.current === "open" || phaseRef.current === "entering") return;
+      clearPhaseTimer();
+      prevOverflowRef.current = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+
+      if (prefersReduced) {
+        document.documentElement.dataset.wallpaperMode = "true";
+        setPhase("open");
+        return;
+      }
+
+      document.documentElement.dataset.wallpaperMode = "entering";
+      setPhase("entering");
+      phaseTimerRef.current = window.setTimeout(() => {
+        document.documentElement.dataset.wallpaperMode = "true";
+        setPhase("open");
+        phaseTimerRef.current = null;
+      }, ENTER_DURATION_MS);
+    } else if (phaseRef.current !== "closed") {
+      clearPhaseTimer();
+      setPureHidden(false);
+      setPureHintVisible(false);
+      setPickerOpen(false);
+      delete document.documentElement.dataset.wallpaperPure;
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
+      }
+
+      if (prefersReduced) {
+        delete document.documentElement.dataset.wallpaperMode;
+        document.body.style.overflow = prevOverflowRef.current;
+        setPhase("closed");
+        return;
+      }
+
+      document.documentElement.dataset.wallpaperMode = "exiting";
+      setPhase("exiting");
+      phaseTimerRef.current = window.setTimeout(() => {
+        delete document.documentElement.dataset.wallpaperMode;
+        document.body.style.overflow = prevOverflowRef.current;
+        setPhase("closed");
+        phaseTimerRef.current = null;
+      }, EXIT_DURATION_MS);
+    }
+  }, [open, clearPhaseTimer]);
+
+  // Cleanup on unmount
+  useEffect(() => {
     return () => {
-      delete html.dataset.wallpaperMode;
-      delete html.dataset.wallpaperPure;
-      document.body.style.overflow = prevOverflowRef.current;
+      clearPhaseTimer();
       if (hintTimerRef.current !== null) {
         window.clearTimeout(hintTimerRef.current);
         hintTimerRef.current = null;
       }
+      delete document.documentElement.dataset.wallpaperMode;
+      delete document.documentElement.dataset.wallpaperPure;
+      document.body.style.overflow = prevOverflowRef.current;
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
     };
-  }, [open]);
+  }, [clearPhaseTimer]);
 
   useEffect(() => {
-    if (!open) return;
+    if (phase === "closed" || phase === "exiting") return;
     document.documentElement.dataset.wallpaperPure = pureHidden
       ? "true"
       : "false";
-  }, [open, pureHidden]);
+  }, [phase, pureHidden]);
 
   // Track browser fullscreen state
   useEffect(() => {
@@ -149,15 +336,6 @@ export function HomeWallpaperMode({
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
-
-  // Reset transient states when closing
-  useEffect(() => {
-    if (!open) {
-      setPureHidden(false);
-      setPureHintVisible(false);
-      setPickerOpen(false);
-    }
-  }, [open]);
 
   const enterPureHidden = useCallback(() => {
     setPickerOpen(false);
@@ -212,9 +390,7 @@ export function HomeWallpaperMode({
   }, []);
 
   const handleExitMode = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
-    }
+    if (phaseRef.current === "exiting" || phaseRef.current === "closed") return;
     onClose();
   }, [onClose]);
 
@@ -222,7 +398,7 @@ export function HomeWallpaperMode({
 
   // Keyboard shortcuts while Wallpaper Mode is open
   useEffect(() => {
-    if (!open) return;
+    if (phase !== "open" && phase !== "entering") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -274,7 +450,7 @@ export function HomeWallpaperMode({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
-    open,
+    phase,
     pickerOpen,
     pureHidden,
     isSiteSolid,
@@ -286,18 +462,13 @@ export function HomeWallpaperMode({
     toggleFullscreen,
   ]);
 
-  if (!mounted || !open) return null;
+  if (!mounted || phase === "closed") return null;
 
+  const isExiting = phase === "exiting";
   const isLightSolid = isSiteSolid && isLightHexColor(backdropCfg.solidColor);
   const displayIdx = String(displayIndex + 1).padStart(2, "0");
   const displayTotal = String(backgrounds.length).padStart(2, "0");
   const titleFontClass = getWallpaperFontClass(backdropCfg.wallpaperTitleFont);
-
-  const captionLabel = isSiteSolid
-    ? SITE_SOLID_COLORS.find(
-        (c) => c.hex.toLowerCase() === backdropCfg.solidColor.toLowerCase()
-      )?.name ?? backdropCfg.solidColor.toUpperCase()
-    : displayScene.title;
 
   const dockShellClass = isLightSolid
     ? "border-slate-900/12 bg-white/84 text-slate-800 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18)]"
@@ -323,98 +494,95 @@ export function HomeWallpaperMode({
       aria-modal="true"
       aria-label="主页壁纸观赏模式"
       data-testid="wallpaper-mode-overlay"
+      data-phase={phase}
       data-font={backdropCfg.wallpaperTitleFont}
+      data-subtitle-font={backdropCfg.wallpaperSubtitleFont}
       data-pure={pureHidden ? "true" : "false"}
       onClick={() => {
+        if (isExiting) return;
         if (pureHidden) {
           exitPureHidden();
         } else if (pickerOpen) {
           setPickerOpen(false);
         }
       }}
-      className="wallpaper-mode-enter fixed inset-0 z-[95] select-none overflow-hidden"
+      className={`fixed inset-0 z-[95] select-none overflow-hidden ${
+        isExiting ? "pointer-events-none" : ""
+      }`}
     >
-      {/* Centered Sculptural "Maki Cat" Wordmark + Bilibili & GitHub Small Icon Links */}
+      {/* Centered Sculptural "Maki Cat" Wordmark + Rolling Custom Subtitle + Bilibili & GitHub Small Icons */}
       <div
         aria-hidden={!showCenterTitle}
         data-testid="wallpaper-center-title"
-        className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          showCenterTitle
-            ? "scale-100 opacity-100 blur-0"
-            : "scale-95 opacity-0 blur-[4px]"
+        className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center ${
+          isExiting ? "wallpaper-stage-exit" : "wallpaper-stage-enter"
         }`}
       >
         <div
-          className={`text-[clamp(3.25rem,9vw,6.75rem)] leading-none transition-colors duration-300 ${titleFontClass} ${
-            isLightSolid ? "text-slate-900" : "text-white"
+          className={`flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showCenterTitle
+              ? "scale-100 opacity-100 blur-0"
+              : "scale-95 opacity-0 blur-[4px]"
           }`}
-          style={{
-            textShadow: isLightSolid
-              ? "0 8px 30px rgba(15, 23, 42, 0.08)"
-              : isSiteSolid
-                ? "0 10px 42px rgba(56, 189, 248, 0.24), 0 2px 10px rgba(2, 6, 23, 0.45)"
-                : "0 8px 36px rgba(2, 8, 23, 0.52), 0 2px 10px rgba(2, 8, 23, 0.62)",
-          }}
         >
-          <span>Maki </span>
-          <span className={isLightSolid ? "text-sky-600" : "text-sky-300"}>
-            Cat
-          </span>
-        </div>
-
-        <div
-          className={`mt-4 flex items-center gap-3 font-mono text-[11px] font-semibold uppercase tracking-[0.34em] transition-colors duration-300 ${
-            isLightSolid ? "text-slate-500/90" : "text-white/80"
-          }`}
-          style={{
-            textShadow: isLightSolid
-              ? "none"
-              : "0 1px 8px rgba(2, 8, 23, 0.55)",
-          }}
-        >
-          <span
-            className={`h-[1px] w-7 ${
-              isLightSolid ? "bg-slate-400/50" : "bg-white/45"
+          <div
+            className={`text-[clamp(3.25rem,9vw,6.75rem)] leading-none transition-colors duration-300 ${titleFontClass} ${
+              isLightSolid ? "text-slate-900" : "text-white"
             }`}
+            style={{
+              textShadow: isLightSolid
+                ? "0 8px 30px rgba(15, 23, 42, 0.08)"
+                : isSiteSolid
+                  ? "0 10px 42px rgba(56, 189, 248, 0.24), 0 2px 10px rgba(2, 6, 23, 0.45)"
+                  : "0 8px 36px rgba(2, 8, 23, 0.52), 0 2px 10px rgba(2, 8, 23, 0.62)",
+            }}
+          >
+            <span>Maki </span>
+            <span className={isLightSolid ? "text-sky-600" : "text-sky-300"}>
+              Cat
+            </span>
+          </div>
+
+          {/* Rolling Custom Subtitle (Admin Editable Content & Font, No Image Title) */}
+          <WallpaperRollingSubtitle
+            lines={backdropCfg.wallpaperSubtitleLines}
+            fontId={backdropCfg.wallpaperSubtitleFont}
+            isLightSurface={isLightSolid}
           />
-          <span>{captionLabel}</span>
-          <span
-            className={`h-[1px] w-7 ${
-              isLightSolid ? "bg-slate-400/50" : "bg-white/45"
+
+          {/* Social Small Icon Row: Bilibili + GitHub */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`mt-5 flex items-center gap-3 ${
+              showCenterTitle && !isExiting
+                ? "pointer-events-auto"
+                : "pointer-events-none"
             }`}
-          />
-        </div>
-
-        {/* Social Small Icon Row: Bilibili + GitHub */}
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className={`mt-5 flex items-center gap-3 ${
-            showCenterTitle ? "pointer-events-auto" : "pointer-events-none"
-          }`}
-        >
-          <a
-            href={bilibiliUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="wallpaper-bilibili-link"
-            aria-label="访问哔哩哔哩主页"
-            title="哔哩哔哩 · 真纪Makiovo"
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#fb7299]/80 hover:text-[#fb7299] active:scale-95 ${socialIconClass}`}
           >
-            <BilibiliTvIcon className="h-[18px] w-[18px]" />
-          </a>
+            <a
+              href={bilibiliUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="wallpaper-bilibili-link"
+              aria-label="访问哔哩哔哩主页"
+              title="哔哩哔哩 · 真纪Makiovo"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#fb7299]/80 hover:text-[#fb7299] active:scale-95 ${socialIconClass}`}
+            >
+              <BilibiliTvIcon className="h-[18px] w-[18px]" />
+            </a>
 
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="wallpaper-github-link"
-            aria-label="访问 GitHub 主页"
-            title="GitHub · MakisamaYo"
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-300/85 active:scale-95 ${socialIconClass}`}
-          >
-            <Github className="h-[18px] w-[18px]" />
-          </a>
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="wallpaper-github-link"
+              aria-label="访问 GitHub 主页"
+              title="GitHub · MakisamaYo"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-300/85 active:scale-95 ${socialIconClass}`}
+            >
+              <Github className="h-[18px] w-[18px]" />
+            </a>
+          </div>
         </div>
       </div>
 
@@ -422,7 +590,7 @@ export function HomeWallpaperMode({
       <div
         aria-live="polite"
         className={`pointer-events-none fixed inset-x-0 bottom-8 z-[99] flex justify-center px-4 transition-all duration-500 ${
-          pureHintVisible
+          pureHintVisible && !isExiting
             ? "translate-y-0 opacity-100"
             : "translate-y-2 opacity-0"
         }`}
@@ -439,7 +607,7 @@ export function HomeWallpaperMode({
       </div>
 
       {/* Floating Compact Wallpaper Thumbnail Picker (When Site Is In Wallpaper Mode) */}
-      {!pureHidden && !isSiteSolid && pickerOpen && (
+      {!pureHidden && !isSiteSolid && !isExiting && pickerOpen && (
         <div
           data-testid="wallpaper-inline-picker"
           onClick={(e) => e.stopPropagation()}
@@ -510,14 +678,16 @@ export function HomeWallpaperMode({
       <div
         data-testid="wallpaper-control-dock"
         onClick={(e) => e.stopPropagation()}
-        className={`fixed inset-x-0 bottom-5 z-[98] flex justify-center px-3 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          pureHidden
-            ? "pointer-events-none translate-y-6 opacity-0"
-            : "translate-y-0 opacity-100"
+        className={`fixed inset-x-0 bottom-5 z-[98] flex justify-center px-3 ${
+          isExiting ? "wallpaper-dock-exit" : "wallpaper-dock-enter"
         }`}
       >
         <div
-          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-colors duration-300 ${dockShellClass}`}
+          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${dockShellClass} ${
+            pureHidden
+              ? "pointer-events-none translate-y-6 opacity-0"
+              : "translate-y-0 opacity-100"
+          }`}
         >
           {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
           <button

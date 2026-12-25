@@ -369,7 +369,16 @@ export interface SiteBackdropSettings {
   mode: SiteBackdropMode;
   solidColor: string;
   wallpaperTitleFont: WallpaperFontId;
+  wallpaperSubtitleFont: WallpaperFontId;
+  wallpaperSubtitleLines: string[];
 }
+
+export const DEFAULT_WALLPAPER_SUBTITLE_LINES: string[] = [
+  "在飘雪的蓝调时光里，收藏生活碎片与二次元星光",
+  "隔窗听雪，白银静谧，愿与你的每次相遇都开心喵",
+  "BLUE HOUR · SNOWFIELD ARCHIVE · MAKI CAT",
+  "把此刻的微光折进纸翼，寄给明天的自己",
+];
 
 export interface SolidColorPreset {
   name: string;
@@ -445,6 +454,8 @@ export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
   mode: "wallpaper",
   solidColor: "#0b1120",
   wallpaperTitleFont: "sans",
+  wallpaperSubtitleFont: "wenkai",
+  wallpaperSubtitleLines: [],
 };
 
 export function isLightHexColor(hex: string): boolean {
@@ -470,7 +481,7 @@ export function getWallpaperFontClass(fontId?: WallpaperFontId | null): string {
 
 export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
   if (!raw || typeof raw !== "object") {
-    return { ...DEFAULT_BACKDROP_SETTINGS };
+    return { ...DEFAULT_BACKDROP_SETTINGS, wallpaperSubtitleLines: [] };
   }
   const input = raw as Partial<SiteBackdropSettings>;
   const mode: SiteBackdropMode =
@@ -485,10 +496,23 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
   )
     ? (input.wallpaperTitleFont as WallpaperFontId)
     : DEFAULT_BACKDROP_SETTINGS.wallpaperTitleFont;
+  const wallpaperSubtitleFont: WallpaperFontId = WALLPAPER_FONT_PRESETS.some(
+    (f) => f.id === input.wallpaperSubtitleFont
+  )
+    ? (input.wallpaperSubtitleFont as WallpaperFontId)
+    : DEFAULT_BACKDROP_SETTINGS.wallpaperSubtitleFont;
+  const wallpaperSubtitleLines = Array.isArray(input.wallpaperSubtitleLines)
+    ? input.wallpaperSubtitleLines
+        .map((line) => (typeof line === "string" ? line.trim().slice(0, 80) : ""))
+        .filter(Boolean)
+        .slice(0, 12)
+    : [];
   return {
     mode,
     solidColor,
     wallpaperTitleFont,
+    wallpaperSubtitleFont,
+    wallpaperSubtitleLines,
   };
 }
 
