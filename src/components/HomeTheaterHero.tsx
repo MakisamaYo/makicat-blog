@@ -631,17 +631,18 @@ export function HomeTheaterHero({
                   </span>
                 </div>
 
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <a
                     href={bilibiliUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="hero-profile-bilibili"
                     aria-label="访问真纪Makiovo的哔哩哔哩个人空间"
-                    title="哔哩哔哩 · 真纪Makiovo"
-                    className="group/bili inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#fb7299]/45 bg-white/80 text-[#d83164] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/80 hover:bg-white active:scale-95 dark:border-pink-400/35 dark:bg-slate-900/65 dark:text-pink-300 dark:hover:bg-slate-900/90"
+                    title="哔哩哔哩 · 真纪Makiovo 的个人空间"
+                    className="group/bili inline-flex items-center gap-1.5 rounded-full border border-[#fb7299]/40 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-[#c92a5d] shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#fb7299]/75 hover:bg-white/92 active:scale-[0.97] dark:border-pink-400/35 dark:bg-slate-900/62 dark:text-pink-200 dark:hover:bg-slate-900/85"
                   >
                     <BilibiliTvIcon className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/bili:scale-110" />
+                    <span>Bilibili · 真纪Makiovo</span>
                   </a>
 
                   <a
@@ -651,9 +652,10 @@ export function HomeTheaterHero({
                     data-testid="hero-profile-github"
                     aria-label="访问 Maki Cat 的 GitHub 主页"
                     title="GitHub · MakisamaYo"
-                    className="group/gh inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-400/45 bg-white/80 text-slate-800 shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white hover:text-sky-600 active:scale-95 dark:border-sky-300/30 dark:bg-slate-900/65 dark:text-sky-100 dark:hover:bg-slate-900/90 dark:hover:text-sky-300"
+                    className="group/gh inline-flex items-center gap-1.5 rounded-full border border-slate-400/45 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-sky-400/75 hover:bg-white/92 hover:text-sky-700 active:scale-[0.97] dark:border-sky-300/30 dark:bg-slate-900/62 dark:text-sky-100 dark:hover:bg-slate-900/85 dark:hover:text-sky-200"
                   >
                     <Github className="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/gh:scale-110" />
+                    <span>GitHub · MakisamaYo</span>
                   </a>
                 </div>
 

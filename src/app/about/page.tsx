@@ -7,6 +7,7 @@ import {
   Code2,
   Database,
   Gamepad2,
+  Github,
   Layers,
   ShieldCheck,
   Sparkles,
@@ -306,6 +307,18 @@ export default async function AboutPage() {
               >
                 <BilibiliTvIcon className="h-3.5 w-3.5" />
                 Bilibili 空间
+              </a>
+              <a
+                href={settings.authorGithub || siteConfig.author.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="about-github-link"
+                aria-label="访问 Maki Cat 的 GitHub 主页"
+                title="GitHub · MakisamaYo"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-slate-900/8 px-4 py-2 text-xs font-semibold text-slate-800 transition hover:-translate-y-0.5 hover:border-sky-400/75 hover:bg-slate-900/12 dark:border-sky-300/30 dark:bg-slate-800/70 dark:text-sky-100 dark:hover:border-sky-300/65 dark:hover:bg-slate-800"
+              >
+                <Github className="h-3.5 w-3.5" />
+                GitHub 主页
               </a>
               <Link
                 href="/friends"
