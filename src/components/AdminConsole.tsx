@@ -14,6 +14,7 @@ import {
   CornerDownRight,
   Crown,
   Database,
+  Download,
   ExternalLink,
   Eye,
   Film,
@@ -250,6 +251,7 @@ export function AdminConsole() {
     null
   );
   const [visitorBusy, setVisitorBusy] = useState(false);
+  const [exportingBackup, setExportingBackup] = useState(false);
 
   // 1) Post Editor State
   const [editingPostSlug, setEditingPostSlug] = useState<string | null>(null);
@@ -450,6 +452,43 @@ export function AdminConsole() {
       setLoggingOut(false);
     }
   };
+
+  const handleExportBackup = useCallback(async () => {
+    setExportingBackup(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/admin/backup", { cache: "no-store" });
+      if (res.status === 401) {
+        router.refresh();
+        return;
+      }
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast("err", err.error || "导出全站备份失败");
+        return;
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") || "";
+      const nameMatch = cd.match(/filename="([^"]+)"/i);
+      const filename =
+        nameMatch?.[1] ||
+        `makicat-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("ok", `全站数据快照已导出：${filename}`);
+    } catch {
+      showToast("err", "导出备份时发生网络异常");
+    } finally {
+      setExportingBackup(false);
+    }
+  }, [router, showToast]);
 
   // Unified File Upload Helper (auto-chunks >2.5MB files to bypass Netlify 6MB limit)
   const uploadSingleFile = async (file: File): Promise<string | null> => {
@@ -1363,6 +1402,20 @@ export function AdminConsole() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleExportBackup()}
+              disabled={exportingBackup}
+              title="将文章、碎碎念、评论、相册、ACG、友链、歌单与到访日历一键打包导出为 JSON"
+              className="ice-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--fg-primary)] transition hover:border-emerald-400 disabled:opacity-55"
+            >
+              {exportingBackup ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-500" />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-emerald-500" />
+              )}
+              {exportingBackup ? "打包中..." : "一键备份"}
+            </button>
             <button
               type="button"
               onClick={() => void loadInventory()}
