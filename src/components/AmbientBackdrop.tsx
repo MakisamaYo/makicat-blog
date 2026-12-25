@@ -101,10 +101,10 @@ function getLocalDayPhase(): DayPhase {
 }
 
 const DAY_PHASE_VEIL: Record<DayPhase, string> = {
-  dawn: "from-sky-200/18 via-indigo-100/8 to-cyan-200/16",
-  day: "from-sky-100/10 via-transparent to-blue-200/16",
-  dusk: "from-pink-200/18 via-sky-100/8 to-indigo-200/18",
-  evening: "from-sky-900/14 via-blue-950/6 to-indigo-950/20",
+  dawn: "from-sky-200/8 via-transparent to-cyan-200/8",
+  day: "from-sky-100/5 via-transparent to-blue-200/8",
+  dusk: "from-amber-100/8 via-transparent to-indigo-200/10",
+  evening: "from-sky-900/10 via-transparent to-indigo-950/14",
 };
 
 const NOTE_GLYPHS = ["♪", "♫", "♬", "✦", "♩"];
@@ -716,20 +716,28 @@ export function AmbientBackdrop() {
 
       smoothEnergy += (rawEnergy - smoothEnergy) * 0.1;
 
-      // 2) Smooth Mouse Parallax Tracking (keeps wallpaper 1:1 unscaled for razor-sharp native pixels!)
+      // 2) Smooth 2.5D Mouse Parallax + Cinematic Slow-Breathing Drift (safe on true 2K 2560px art!)
       currMx += (targetMx - currMx) * 0.055;
       currMy += (targetMy - currMy) * 0.055;
+
+      if (stageRef.current) {
+        const driftX = Math.sin(t * 0.24) * 7.5 - currMx * 15;
+        const driftY = Math.cos(t * 0.19) * 5.0 - currMy * 9;
+        const breathScale =
+          1.04 + Math.sin(t * 0.21) * 0.012 + smoothEnergy * 0.014 * playBlend;
+        stageRef.current.style.transform = `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${breathScale.toFixed(4)})`;
+      }
 
       // 3) Modulate Luminous Edge Orbs & Music MV Perimeter Backlight
       if (leftOrbRef.current) {
         const sc = 1 + smoothEnergy * 0.34 * playBlend + Math.sin(t * 0.4) * 0.05;
-        const op = (dark ? 0.55 : 0.48) + playBlend * (0.28 + smoothEnergy * 0.25);
+        const op = (dark ? 0.36 : 0.22) + playBlend * (0.28 + smoothEnergy * 0.25);
         leftOrbRef.current.style.transform = `translate3d(${(-currMx * 22).toFixed(1)}px, ${(-currMy * 14).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
         leftOrbRef.current.style.opacity = Math.min(1, op).toFixed(3);
       }
       if (rightOrbRef.current) {
         const sc = 1 + smoothEnergy * 0.38 * playBlend + Math.cos(t * 0.36) * 0.05;
-        const op = (dark ? 0.52 : 0.46) + playBlend * (0.3 + smoothEnergy * 0.25);
+        const op = (dark ? 0.34 : 0.2) + playBlend * (0.3 + smoothEnergy * 0.25);
         rightOrbRef.current.style.transform = `translate3d(${(currMx * 20).toFixed(1)}px, ${(currMy * 12).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
         rightOrbRef.current.style.opacity = Math.min(1, op).toFixed(3);
       }
@@ -744,7 +752,7 @@ export function AmbientBackdrop() {
 
       // ===== A. DAY vs NIGHT SCENE ATMOSPHERE =====
       if (!dark) {
-        // Vivid Sunlit Pool Window God Rays (clearly visible diagonal volumetric shafts)
+        // Subtle Sunlit Window God Rays (lightly glazed so 2K artwork stays razor-sharp!)
         ctx.save();
         ctx.globalCompositeOperation = "screen";
         const rays = [
@@ -758,9 +766,9 @@ export function AmbientBackdrop() {
           const xTop = width * ray.xRatio + sway - currMx * 20;
           const xBot = xTop - height * 0.48;
           const rayAlpha =
-            0.11 +
-            0.055 * Math.sin(t * 0.72 + ray.phase) +
-            smoothEnergy * 0.1 * playBlend;
+            0.048 +
+            0.028 * Math.sin(t * 0.72 + ray.phase) +
+            smoothEnergy * 0.08 * playBlend;
 
           const grad = ctx.createLinearGradient(xTop, 0, xBot, height * 0.95);
           grad.addColorStop(0, `rgba(240, 251, 255, ${rayAlpha.toFixed(3)})`);
@@ -1498,20 +1506,22 @@ export function AmbientBackdrop() {
   }, [transition]);
 
   const baseScene = transition ? transition.fromScene : activeScene;
-  const showNightSvg = isDark && !userPinned && !transition;
-  const baseBackdropUrl = transition
-    ? activeRenderUrl
-    : activeRenderUrl;
+  const baseBackdropUrl = activeRenderUrl;
   const incomingBackdropUrl = transition ? transition.toRenderUrl : null;
+  const showNightSvg = !baseBackdropUrl && isDark && !userPinned && !transition;
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700"
     >
-      {/* 1:1 Native Pixel-Perfect Artwork Stage (Zero GPU scale() blur!) */}
-      <div ref={stageRef} className="absolute inset-0">
-        {/* Active Scene Artwork — 100% Raw Native Resolution */}
+      {/* True 2K 2.5D Living Artwork Stage (Smooth Breathing + Mouse Parallax) */}
+      <div
+        ref={stageRef}
+        className="absolute inset-0 will-change-transform"
+        style={{ transform: "scale(1.04)" }}
+      >
+        {/* Active Scene Artwork — 2K 4x-AnimeSharp Native Crisp Rendering */}
         <img
           src={baseBackdropUrl}
           alt=""
@@ -1519,13 +1529,15 @@ export function AmbientBackdrop() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover transition-[opacity,filter] duration-700"
           style={{
-            objectPosition: baseScene.focalPoint || "50% 40%",
+            objectPosition: baseScene.focalPoint || "50% 34%",
             opacity: showNightSvg ? 0 : 1,
-            filter: isDark ? "brightness(0.56) saturate(1.08) contrast(1.04)" : "none",
+            filter: isDark
+              ? "brightness(0.62) saturate(1.08) contrast(1.06)"
+              : "contrast(1.03) saturate(1.04)",
           }}
         />
 
-        {/* Default Aurora Night (极光雪夜) SVG when user has not pinned a custom wallpaper */}
+        {/* Fallback Night SVG only if no wallpaper URL exists */}
         <img
           src="/images/maki-bg-night.svg"
           alt=""
@@ -1547,10 +1559,10 @@ export function AmbientBackdrop() {
               decoding="async"
               className="h-full w-full object-cover"
               style={{
-                objectPosition: transition.toScene.focalPoint || "50% 40%",
+                objectPosition: transition.toScene.focalPoint || "50% 34%",
                 filter: isDark
-                  ? "brightness(0.56) saturate(1.08) contrast(1.04)"
-                  : "none",
+                  ? "brightness(0.62) saturate(1.08) contrast(1.06)"
+                  : "contrast(1.03) saturate(1.04)",
               }}
             />
           </div>

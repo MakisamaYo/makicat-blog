@@ -61,6 +61,51 @@ const FALLBACK_POEMS = [
 ];
 
 const SCENE_ATMOSPHERE_MAP: Record<string, Omit<SceneAtmosphere, "epCode">> = {
+  "wp-eclipse-horizon": {
+    epTag: "ECLIPSE HORIZON // 2K",
+    jpPoem: "雪原流萤，日蚀生光。",
+    coord: "35°41'N · ECLIPSE HORIZON",
+  },
+  "wp-sky-archway": {
+    epTag: "SKY ARCHWAY // 2K",
+    jpPoem: "云廊瞰城，晚风栖翼。",
+    coord: "35°41'N · SKY ARCHWAY",
+  },
+  "wp-sunlit-florist": {
+    epTag: "SUNLIT FLORIST // 2K",
+    jpPoem: "窗明花暖，拂袖生香。",
+    coord: "35°41'N · SUNLIT FLORIST",
+  },
+  "wp-snow-bunny": {
+    epTag: "SNOW BUNNY DAY // 2K",
+    jpPoem: "初雪盈袖，白兔踏霜。",
+    coord: "43°03'N · SNOW BUNNY",
+  },
+  "wp-azure-blade": {
+    epTag: "AZURE BLADE // 2K",
+    jpPoem: "圣堂微光，冰刃星芒。",
+    coord: "48°51'N · AZURE SANCTUM",
+  },
+  "wp-sunset-sanctuary": {
+    epTag: "SUNSET SANCTUARY // 2K",
+    jpPoem: "暮光垂殿，星辉曳衣。",
+    coord: "45°26'N · SUNSET COLONNADE",
+  },
+  "wp-twilight-train": {
+    epTag: "TWILIGHT TRAIN // 2K",
+    jpPoem: "电车穿暮，窗影浮光。",
+    coord: "35°39'N · TWILIGHT LINE",
+  },
+  "wp-maple-engawa": {
+    epTag: "MAPLE ENGAWA // 2K",
+    jpPoem: "红叶临檐，暖茶微甜。",
+    coord: "35°01'N · MAPLE VERANDA",
+  },
+  "wp-dawn-banner": {
+    epTag: "DAWN BANNER // 2K",
+    jpPoem: "风扬圣旗，残阳镀甲。",
+    coord: "48°51'N · CITADEL DUSK",
+  },
   "bg-crystal-sanctuary": {
     epTag: "CRYSTAL CONSERVATORY",
     jpPoem: "隔窗听雪，白银静谧。",
@@ -373,7 +418,7 @@ export function HomeTheaterHero({
             <span
               key={displayScene.id}
               data-testid="hero-ep-caption"
-              className="hero-scene-caption-in hidden font-mono text-[10px] font-bold tracking-[0.22em] text-slate-800/80 drop-shadow-[0_1px_10px_rgba(255,255,255,0.92)] sm:inline dark:text-sky-200/85 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.92)]"
+              className="hero-scene-caption-in hidden rounded-full border border-white/55 bg-white/52 px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.2em] text-slate-900 shadow-sm backdrop-blur-md sm:inline dark:border-sky-200/18 dark:bg-slate-950/52 dark:text-sky-100"
             >
               {sceneMeta.epCode} // {sceneMeta.epTag}
             </span>
@@ -387,21 +432,25 @@ export function HomeTheaterHero({
           >
             <div
               key={displayScene.id}
-              className="hero-scene-caption-in flex flex-col items-end gap-3"
+              className="hero-scene-caption-in relative flex flex-col items-end gap-3"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 -z-10 rounded-full bg-white/42 blur-2xl dark:bg-slate-950/55"
+              />
               <div className="flex items-start gap-2.5">
                 <span
                   data-testid="hero-jp-poem"
                   style={{ writingMode: "vertical-rl" }}
-                  className="text-[12px] font-semibold tracking-[0.34em] text-slate-800/85 drop-shadow-[0_2px_12px_rgba(255,255,255,0.95)] dark:text-sky-100/85 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.92)]"
+                  className="text-[12px] font-bold tracking-[0.34em] text-slate-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.96)] dark:text-sky-50 dark:drop-shadow-[0_2px_14px_rgba(2,8,23,0.95)]"
                 >
                   {sceneMeta.jpPoem}
                 </span>
-                <span className="mt-1 h-24 w-[1px] bg-gradient-to-b from-sky-400/85 via-cyan-300/65 to-transparent" />
+                <span className="mt-1 h-24 w-[1.5px] bg-gradient-to-b from-sky-500/90 via-cyan-300/75 to-transparent" />
               </div>
               <span
                 data-testid="hero-scene-coord"
-                className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-700/75 drop-shadow-[0_1px_6px_rgba(255,255,255,0.9)] dark:text-sky-200/75 dark:drop-shadow-[0_1px_6px_rgba(2,8,23,0.92)]"
+                className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-slate-900/85 drop-shadow-[0_1px_8px_rgba(255,255,255,0.95)] dark:text-sky-100/85 dark:drop-shadow-[0_1px_8px_rgba(2,8,23,0.95)]"
               >
                 {sceneMeta.coord}
               </span>
