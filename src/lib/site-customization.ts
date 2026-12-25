@@ -412,14 +412,8 @@ export interface SolidColorPreset {
 }
 
 export const SITE_SOLID_COLORS: SolidColorPreset[] = [
-  { name: "极夜墨蓝", hex: "#0b1120", tone: "dark" },
-  { name: "曜石纯黑", hex: "#09090b", tone: "dark" },
-  { name: "冰川深海", hex: "#0c2d48", tone: "dark" },
-  { name: "星穹暮紫", hex: "#1e1b4b", tone: "dark" },
-  { name: "森语松青", hex: "#0f2926", tone: "dark" },
-  { name: "初雪纯白", hex: "#f4f7fb", tone: "light" },
-  { name: "冰晶浅蓝", hex: "#e0f2fe", tone: "light" },
-  { name: "樱雾柔粉", hex: "#fdf2f8", tone: "light" },
+  { name: "纯白", hex: "#f8fafc", tone: "light" },
+  { name: "纯黑", hex: "#09090b", tone: "dark" },
 ];
 
 export interface WallpaperFontPreset {
@@ -477,7 +471,7 @@ export const WALLPAPER_FONT_PRESETS: WallpaperFontPreset[] = [
 
 export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
   mode: "wallpaper",
-  solidColor: "#0b1120",
+  solidColor: "#f8fafc",
   wallpaperTitleFont: "sans",
   wallpaperSubtitleFont: "wenkai",
   wallpaperSubtitleEffect: "wave",

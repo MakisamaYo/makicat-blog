@@ -2143,6 +2143,20 @@ html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .bg-w
   background-color: transparent !important;
 }
 
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/45,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/50,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/55,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/60,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/65,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/70,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/75,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass .bg-white\/80,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-strong .bg-white\/55,
+html[data-backdrop-mode="solid"][data-solid-tone="dark"] .ice-glass-strong .bg-white\/60 {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-900,
 html[data-backdrop-mode="solid"][data-solid-tone="dark"] article.ice-glass .text-slate-800 {
   color: #f8fafc !important;
