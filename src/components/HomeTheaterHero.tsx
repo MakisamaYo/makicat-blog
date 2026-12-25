@@ -610,7 +610,9 @@ export function HomeTheaterHero({
                 }`}
               >
                 <Maximize2 className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
-                <span>壁纸模式</span>
+                <span>
+                  {backdropState.mode === "solid" ? "纯色模式" : "壁纸模式"}
+                </span>
                 <ChevronDown
                   className={`h-3 w-3 opacity-75 transition-transform duration-300 ${
                     modeMenuPhase === "open" ? "rotate-180" : ""
@@ -618,14 +620,14 @@ export function HomeTheaterHero({
                 />
               </button>
 
-              {/* Animated 3-Category Crystal Mode Launcher (Wallpaper / Solid / Switch Wallpaper) */}
+              {/* Animated Crystal Mode Launcher (Wallpaper / Pure Wallpaper / Solid / Switch Wallpaper) */}
               {modeMenuPhase !== "closed" && (
                 <div
                   role="menu"
                   aria-label="壁纸与展示模式选择"
                   data-testid="hero-wallpaper-mode-menu"
                   data-phase={modeMenuPhase}
-                  className={`ice-glass-strong absolute left-0 top-full z-50 mt-2.5 w-[272px] overflow-hidden rounded-3xl border border-white/75 p-2 shadow-[0_24px_60px_-16px_rgba(14,116,144,0.42)] backdrop-blur-2xl dark:border-sky-300/25 ${
+                  className={`ice-glass-strong absolute left-0 top-full z-50 mt-2.5 w-[278px] overflow-hidden rounded-3xl border border-white/75 p-2 shadow-[0_24px_60px_-16px_rgba(14,116,144,0.42)] backdrop-blur-2xl dark:border-sky-300/25 ${
                     modeMenuPhase === "exiting"
                       ? "wallpaper-menu-exit pointer-events-none"
                       : "wallpaper-menu-enter"
@@ -637,21 +639,25 @@ export function HomeTheaterHero({
                   />
 
                   <div className="space-y-1">
-                    {/* Category 1: Wallpaper Pure Mode */}
+                    {/* Category 1: Default 2K Wallpaper Mode (Normal Homepage Look) */}
                     <button
                       type="button"
                       role="menuitem"
-                      data-testid="hero-mode-wallpaper"
-                      style={{ animationDelay: "20ms" }}
+                      data-testid="hero-mode-default-wallpaper"
+                      style={{ animationDelay: "15ms" }}
                       onClick={() => {
-                        if (backdropState.mode === "solid") {
+                        if (backdropState.mode !== "wallpaper") {
                           applyQuickBackdrop({ mode: "wallpaper" });
                         }
-                        closeModeMenu(() => setWallpaperModeOpen(true));
+                        closeModeMenu();
                       }}
-                      className="wallpaper-menu-item-in group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition duration-200 hover:bg-sky-500/12 active:scale-[0.98]"
+                      className={`wallpaper-menu-item-in group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition duration-200 active:scale-[0.98] ${
+                        backdropState.mode === "wallpaper"
+                          ? "bg-sky-500/12 ring-1 ring-sky-400/35"
+                          : "hover:bg-sky-500/10"
+                      }`}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/25 text-sky-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-cyan-300">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-blue-400/25 text-sky-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-sky-300">
                         <ImageIcon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -659,7 +665,47 @@ export function HomeTheaterHero({
                           <span className="text-xs font-extrabold text-[var(--fg-primary)]">
                             壁纸模式
                           </span>
-                          <span className="rounded-full bg-sky-500/14 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-700 dark:text-sky-200">
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold ${
+                              backdropState.mode === "wallpaper"
+                                ? "bg-sky-500 text-white"
+                                : "bg-sky-500/14 text-sky-700 dark:text-sky-200"
+                            }`}
+                          >
+                            {backdropState.mode === "wallpaper"
+                              ? "当前默认"
+                              : "切回壁纸"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[10.5px] text-[var(--fg-muted)]">
+                          2K 动态雪境壁纸与通透无框首屏主页
+                        </p>
+                      </div>
+                    </button>
+
+                    {/* Category 2: Pure Fullscreen Wallpaper Mode */}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="hero-mode-wallpaper"
+                      style={{ animationDelay: "50ms" }}
+                      onClick={() => {
+                        if (backdropState.mode === "solid") {
+                          applyQuickBackdrop({ mode: "wallpaper" });
+                        }
+                        closeModeMenu(() => setWallpaperModeOpen(true));
+                      }}
+                      className="wallpaper-menu-item-in group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition duration-200 hover:bg-cyan-500/12 active:scale-[0.98]"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-sky-400/25 text-cyan-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-cyan-300">
+                        <Maximize2 className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                            纯享壁纸模式
+                          </span>
+                          <span className="rounded-full bg-cyan-500/14 px-1.5 py-0.5 text-[9.5px] font-bold text-cyan-700 dark:text-cyan-200">
                             全屏纯享
                           </span>
                         </div>
@@ -669,9 +715,9 @@ export function HomeTheaterHero({
                       </div>
                     </button>
 
-                    {/* Category 2: Solid-Color Mode (Site Backdrop + Body) */}
+                    {/* Category 3: Solid-Color Mode (Site Backdrop + Body) */}
                     <div
-                      style={{ animationDelay: "65ms" }}
+                      style={{ animationDelay: "85ms" }}
                       className={`wallpaper-menu-item-in rounded-2xl transition duration-200 ${
                         backdropState.mode === "solid"
                           ? "bg-indigo-500/10 ring-1 ring-indigo-400/35"
@@ -683,13 +729,8 @@ export function HomeTheaterHero({
                         role="menuitem"
                         data-testid="hero-mode-solid"
                         onClick={() => {
-                          const nextMode =
-                            backdropState.mode === "solid"
-                              ? "wallpaper"
-                              : "solid";
-                          applyQuickBackdrop({ mode: nextMode });
-                          if (nextMode === "wallpaper") {
-                            closeModeMenu();
+                          if (backdropState.mode !== "solid") {
+                            applyQuickBackdrop({ mode: "solid" });
                           }
                         }}
                         className="group flex w-full items-center gap-3 px-3 py-2.5 text-left active:scale-[0.98]"
@@ -710,12 +751,12 @@ export function HomeTheaterHero({
                               }`}
                             >
                               {backdropState.mode === "solid"
-                                ? "已开启 · 点此关闭"
+                                ? "当前启用"
                                 : "极简纯色"}
                             </span>
                           </div>
                           <p className="mt-0.5 truncate text-[10.5px] text-[var(--fg-muted)]">
-                            壁纸与主页主体一键切为极简纯色风格
+                            壁纸与主页主体一键切为极简纯色卡片
                           </p>
                         </div>
                       </button>
