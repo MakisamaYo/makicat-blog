@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Github,
   LayoutGrid,
   Maximize2,
@@ -375,6 +377,7 @@ export function HomeWallpaperMode({
     normalizeBackdropSettings(backdropConfig)
   );
   const [showCenterTitle, setShowCenterTitle] = useState(true);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -490,6 +493,7 @@ export function HomeWallpaperMode({
     } else if (phaseRef.current !== "closed") {
       clearTimers();
       setPickerOpen(false);
+      setDockCollapsed(false);
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
@@ -611,6 +615,10 @@ export function HomeWallpaperMode({
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setShowCenterTitle((v) => !v);
+      } else if (e.key === "h" || e.key === "H") {
+        e.preventDefault();
+        setPickerOpen(false);
+        setDockCollapsed((v) => !v);
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         void toggleFullscreen();
@@ -754,7 +762,7 @@ export function HomeWallpaperMode({
       </div>
 
       {/* Floating Compact Wallpaper Thumbnail Picker (When Site Is In Wallpaper Mode) */}
-      {!isSiteSolid && !isExiting && pickerOpen && (
+      {!isSiteSolid && !isExiting && !dockCollapsed && pickerOpen && (
         <div
           data-testid="wallpaper-inline-picker"
           onClick={(e) => e.stopPropagation()}
@@ -821,16 +829,22 @@ export function HomeWallpaperMode({
         </div>
       )}
 
-      {/* Sleek Floating Bottom Control Dock */}
+      {/* Sleek Collapsible Floating Bottom Control Dock */}
       <div
         data-testid="wallpaper-control-dock"
+        data-collapsed={dockCollapsed ? "true" : "false"}
         onClick={(e) => e.stopPropagation()}
-        className={`fixed inset-x-0 bottom-5 z-[98] flex justify-center px-3 ${
+        className={`pointer-events-none fixed inset-x-0 bottom-5 z-[98] flex flex-col items-center justify-end px-3 ${
           isExiting ? "wallpaper-dock-exit" : "wallpaper-dock-enter"
         }`}
       >
+        {/* Full Expanded Control Bar */}
         <div
-          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-colors duration-300 ${dockShellClass}`}
+          className={`flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-2 py-1.5 backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${dockShellClass} ${
+            dockCollapsed
+              ? "pointer-events-none translate-y-5 scale-90 opacity-0"
+              : "pointer-events-auto translate-y-0 scale-100 opacity-100"
+          }`}
         >
           {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
           <button
@@ -928,7 +942,7 @@ export function HomeWallpaperMode({
 
           <span aria-hidden="true" className={`h-4 w-[1px] ${dividerClass}`} />
 
-          {/* 3) Fullscreen / Exit */}
+          {/* 3) Fullscreen / Collapse / Exit */}
           <div className="inline-flex items-center gap-0.5">
             <button
               type="button"
@@ -949,6 +963,20 @@ export function HomeWallpaperMode({
 
             <button
               type="button"
+              data-testid="wallpaper-dock-collapse"
+              onClick={() => {
+                setPickerOpen(false);
+                setDockCollapsed(true);
+              }}
+              title="收起底部控制栏（快捷键 H）"
+              aria-label="收起底部控制栏"
+              className={`inline-flex items-center justify-center rounded-full p-1.5 transition ${idleBtnClass}`}
+            >
+              <ChevronDown className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
               data-testid="wallpaper-exit-btn"
               onClick={handleExitMode}
               title="退出壁纸模式返回主页（Esc）"
@@ -963,6 +991,23 @@ export function HomeWallpaperMode({
             </button>
           </div>
         </div>
+
+        {/* Ultra-Minimal Collapsed Pull-Tab Pill (Hugging Bottom Edge) */}
+        <button
+          type="button"
+          data-testid="wallpaper-dock-expand"
+          onClick={() => setDockCollapsed(false)}
+          title="展开壁纸模式控制栏（快捷键 H）"
+          aria-label="展开壁纸模式控制栏"
+          className={`absolute bottom-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:opacity-100 active:scale-95 ${dockShellClass} ${
+            dockCollapsed
+              ? "pointer-events-auto translate-y-0 scale-100 opacity-65"
+              : "pointer-events-none translate-y-3 scale-90 opacity-0"
+          }`}
+        >
+          <ChevronUp className="h-3.5 w-3.5" />
+          <span>展开</span>
+        </button>
       </div>
     </div>,
     document.body
