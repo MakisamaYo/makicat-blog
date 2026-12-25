@@ -4180,10 +4180,10 @@ export function AdminConsole() {
                   <div>
                     <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
                       <Send className="h-4 w-4 text-sky-500" />
-                      <span>首页纸飞机管理（模型样式 · 丝绸拖尾 · 速度与小纸条）</span>
+                      <span>首页纸飞机管理（模型样式 · 创意拖尾 · 速度与小纸条）</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 2 种连续丝绸/极光拖尾，以及定制接住飞机后弹出的冬日小纸条。
+                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 3 种创意粒子拖尾（彗星冰晶 / 花瓣风羽 / 星轨音符），以及定制接住飞机后弹出的冬日小纸条。
                     </p>
                   </div>
 
@@ -4228,7 +4228,7 @@ export function AdminConsole() {
                         plane.enabled ? "opacity-100" : "opacity-30 grayscale"
                       }`}
                     >
-                      {/* Stylized Miniature Contrail Preview */}
+                      {/* Stylized Miniature Creative Contrail Preview */}
                       <svg
                         viewBox="0 0 260 90"
                         className="pointer-events-none absolute inset-0 h-full w-full"
@@ -4246,9 +4246,9 @@ export function AdminConsole() {
                             <stop
                               offset="0%"
                               stopColor={
-                                plane.trailStyle === "aurora"
+                                plane.trailStyle === "stardust"
                                   ? "#c084fc"
-                                  : plane.model === "sakura"
+                                  : plane.trailStyle === "petals"
                                     ? "#f9a8d4"
                                     : "#38bdf8"
                               }
@@ -4257,34 +4257,82 @@ export function AdminConsole() {
                             <stop
                               offset="55%"
                               stopColor={
-                                plane.trailStyle === "aurora"
+                                plane.trailStyle === "stardust"
                                   ? "#67e8f9"
-                                  : plane.model === "sakura"
+                                  : plane.trailStyle === "petals"
                                     ? "#fbcfe8"
                                     : "#bae6fd"
                               }
-                              stopOpacity="0.6"
+                              stopOpacity="0.62"
                             />
                             <stop
                               offset="100%"
                               stopColor="#ffffff"
-                              stopOpacity="0.95"
+                              stopOpacity="0.96"
                             />
                           </linearGradient>
                         </defs>
-                        <path
-                          d="M 14 70 Q 82 78, 174 44"
-                          stroke="url(#adminTrailGrad)"
-                          strokeWidth={plane.trailStyle === "aurora" ? "9" : "7.5"}
-                          strokeLinecap="round"
-                          opacity="0.42"
-                        />
-                        <path
-                          d="M 18 70 Q 84 77, 174 44"
-                          stroke="#ffffff"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
+
+                        {plane.trailStyle === "petals" ? (
+                          <>
+                            {/* Airy wind breeze + drifting sakura/snow petals */}
+                            <path
+                              d="M 18 70 Q 88 76, 174 44"
+                              stroke="url(#adminTrailGrad)"
+                              strokeWidth="3.2"
+                              strokeLinecap="round"
+                              opacity="0.48"
+                            />
+                            <ellipse cx="44" cy="70" rx="5.5" ry="3.2" transform="rotate(-24 44 70)" fill="#fbcfe8" opacity="0.88" />
+                            <ellipse cx="76" cy="61" rx="4.8" ry="2.6" transform="rotate(28 76 61)" fill="#ffffff" opacity="0.92" />
+                            <ellipse cx="104" cy="72" rx="5.2" ry="3" transform="rotate(-18 104 72)" fill="#f9a8d4" opacity="0.9" />
+                            <ellipse cx="132" cy="54" rx="4.5" ry="2.5" transform="rotate(20 132 54)" fill="#e0f2fe" opacity="0.94" />
+                            <ellipse cx="152" cy="62" rx="4.2" ry="2.4" transform="rotate(-32 152 62)" fill="#fbcfe8" opacity="0.95" />
+                            <circle cx="92" cy="66" r="1.8" fill="#ffffff" opacity="0.8" />
+                          </>
+                        ) : plane.trailStyle === "stardust" ? (
+                          <>
+                            {/* Constellation starlight filament + gold nodes + tiny musical notes */}
+                            <path
+                              d="M 16 70 Q 86 77, 174 44"
+                              stroke="url(#adminTrailGrad)"
+                              strokeWidth="6.5"
+                              strokeLinecap="round"
+                              opacity="0.4"
+                            />
+                            <path
+                              d="M 20 70 Q 86 77, 174 44"
+                              stroke="#ffffff"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              opacity="0.86"
+                            />
+                            <circle cx="52" cy="71" r="2.2" fill="#fef08a" opacity="0.9" />
+                            <circle cx="98" cy="67" r="2.6" fill="#67e8f9" opacity="0.95" />
+                            <circle cx="144" cy="55" r="2.4" fill="#fef08a" opacity="0.95" />
+                            <text x="68" y="59" fill="#fef08a" fontSize="13" opacity="0.92">♪</text>
+                            <text x="118" y="48" fill="#f9a8d4" fontSize="11" opacity="0.92">✦</text>
+                            <text x="148" y="72" fill="#67e8f9" fontSize="12" opacity="0.88">♪</text>
+                          </>
+                        ) : (
+                          <>
+                            {/* Shinkai Comet Plume: true tapered ice wedge + crystal shards */}
+                            <path
+                              d="M 12 71 Q 88 79, 174 37 L 176 49 Q 88 83, 12 71 Z"
+                              fill="url(#adminTrailGrad)"
+                              opacity="0.52"
+                            />
+                            <path
+                              d="M 38 71 Q 102 74, 175 41.5 L 175.5 45.5 Q 102 76, 38 71 Z"
+                              fill="#ffffff"
+                              opacity="0.92"
+                            />
+                            <path d="M88 57 L89.2 60.8 L93 62 L89.2 63.2 L88 67 L86.8 63.2 L83 62 L86.8 60.8 Z" fill="#ffffff" opacity="0.95" />
+                            <path d="M132 45 L132.9 47.6 L135.5 48.5 L132.9 49.4 L132 52 L131.1 49.4 L128.5 48.5 L131.1 47.6 Z" fill="#bae6fd" opacity="0.92" />
+                            <circle cx="62" cy="75" r="1.8" fill="#e0f2fe" opacity="0.82" />
+                            <circle cx="116" cy="68" r="2.2" fill="#ffffff" opacity="0.85" />
+                          </>
+                        )}
                       </svg>
 
                       <div
@@ -4315,9 +4363,11 @@ export function AdminConsole() {
                             : "冰晶经典折纸"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
-                        {plane.trailStyle === "aurora"
-                          ? "极光彩带"
-                          : "丝绸流光"}
+                        {plane.trailStyle === "petals"
+                          ? "花瓣风羽尾"
+                          : plane.trailStyle === "stardust"
+                            ? "星轨音符尾"
+                            : "彗星冰晶尾"}
                       </span>
                       <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
                         {plane.speed === "slow"
@@ -4361,12 +4411,13 @@ export function AdminConsole() {
                       </div>
 
                       <div>
-                        <label className={LABEL_CLASS}>拖尾特效风格</label>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <label className={LABEL_CLASS}>创意拖尾特效</label>
+                        <div className="grid grid-cols-3 gap-1.5">
                           {(
                             [
-                              { id: "ribbon", label: "丝绸流光" },
-                              { id: "aurora", label: "极光彩带" },
+                              { id: "comet", label: "彗星冰晶" },
+                              { id: "petals", label: "花瓣风羽" },
+                              { id: "stardust", label: "星轨音符" },
                             ] as const
                           ).map((opt) => (
                             <button

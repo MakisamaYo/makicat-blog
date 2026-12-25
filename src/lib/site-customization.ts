@@ -161,7 +161,7 @@ export function normalizeMascotSettings(raw?: unknown): MascotSettings {
 }
 
 export type PaperPlaneModel = "origami" | "crystal" | "sakura";
-export type PaperPlaneTrailStyle = "ribbon" | "aurora";
+export type PaperPlaneTrailStyle = "comet" | "petals" | "stardust";
 export type PaperPlaneSpeed = "slow" | "normal" | "fast";
 export type PaperPlaneScale = "sm" | "md" | "lg";
 
@@ -187,7 +187,7 @@ export const DEFAULT_PAPER_PLANE_MESSAGES: string[] = [
 export const DEFAULT_PAPER_PLANE_SETTINGS: PaperPlaneSettings = {
   enabled: true,
   model: "origami",
-  trailStyle: "ribbon",
+  trailStyle: "comet",
   speed: "normal",
   scale: "md",
   intervalSeconds: 10,
@@ -203,8 +203,13 @@ export function normalizePaperPlaneSettings(raw?: unknown): PaperPlaneSettings {
     input.model === "crystal" || input.model === "sakura"
       ? input.model
       : "origami";
+  const rawTrail = String(input.trailStyle || "");
   const trailStyle: PaperPlaneTrailStyle =
-    input.trailStyle === "aurora" ? "aurora" : "ribbon";
+    rawTrail === "petals"
+      ? "petals"
+      : rawTrail === "stardust" || rawTrail === "aurora"
+        ? "stardust"
+        : "comet";
   const speed: PaperPlaneSpeed =
     input.speed === "slow" || input.speed === "fast" ? input.speed : "normal";
   const scale: PaperPlaneScale =

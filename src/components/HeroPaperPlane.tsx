@@ -29,8 +29,9 @@ interface SparkleMote {
   maxAge: number;
   rot: number;
   vRot: number;
-  kind: "diamond" | "dot";
-  tint: "ice" | "cyan" | "pink" | "violet";
+  wobblePhase: number;
+  kind: "diamond" | "dot" | "snowflake" | "petal" | "note" | "ring";
+  tint: "ice" | "cyan" | "pink" | "violet" | "gold";
 }
 
 interface CaughtWhisper {
@@ -377,7 +378,7 @@ function drawFourPointStar(
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.beginPath();
-  const inner = r * 0.28;
+  const inner = r * 0.24;
   for (let i = 0; i < 8; i++) {
     const rad = i % 2 === 0 ? r : inner;
     const ang = (i * Math.PI) / 4;
@@ -388,6 +389,79 @@ function drawFourPointStar(
   }
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
+}
+
+function drawCrystalSnowflake(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.lineWidth = Math.max(0.75, r * 0.16);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const ang = (i * Math.PI) / 3;
+    const cx = Math.cos(ang) * r;
+    const cy = Math.sin(ang) * r;
+    ctx.moveTo(-cx, -cy);
+    ctx.lineTo(cx, cy);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTumblingPetal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  flipScale: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(1, Math.max(0.28, Math.abs(flipScale)));
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.bezierCurveTo(r * 0.95, -r * 0.45, r * 0.72, r * 0.78, 0, r);
+  ctx.bezierCurveTo(-r * 0.72, r * 0.78, -r * 0.95, -r * 0.45, 0, -r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTinyNote(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot * 0.25);
+  // Note head
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.25, r * 0.45, r * 0.42, r * 0.3, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  // Stem & flag
+  ctx.lineWidth = Math.max(1.0, r * 0.18);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(r * 0.12, r * 0.38);
+  ctx.lineTo(r * 0.12, -r * 0.85);
+  ctx.quadraticCurveTo(r * 0.85, -r * 0.65, r * 0.65, -r * 0.12);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -529,30 +603,71 @@ export function HeroPaperPlane({
     };
 
     const spawnMote = (x: number, y: number, burst = false) => {
-      if (sparkles.length > 90) return;
+      if (sparkles.length > 120) return;
       const style = configRef.current.trailStyle;
       const model = configRef.current.model;
-      const tints: SparkleMote["tint"][] =
-        model === "sakura"
-          ? ["ice", "pink", "pink"]
-          : style === "aurora"
-            ? ["ice", "cyan", "pink", "violet"]
-            : ["ice", "cyan", "violet"];
+
       const angle = burst
         ? Math.random() * Math.PI * 2
-        : Math.PI + (Math.random() - 0.5) * 1.05;
-      const speed = burst ? 28 + Math.random() * 76 : 8 + Math.random() * 20;
+        : Math.PI + (Math.random() - 0.5) * (style === "petals" ? 1.5 : 1.0);
+      const speed = burst
+        ? 30 + Math.random() * 78
+        : style === "petals"
+          ? 10 + Math.random() * 24
+          : 7 + Math.random() * 18;
+
+      let kind: SparkleMote["kind"] = "diamond";
+      let tints: SparkleMote["tint"][] = ["ice", "cyan", "violet"];
+      let size = burst ? 3.2 + Math.random() * 3.8 : 2.2 + Math.random() * 2.8;
+      let maxAge = burst ? 0.85 + Math.random() * 0.6 : 1.25 + Math.random() * 0.9;
+
+      if (style === "petals") {
+        const r = Math.random();
+        kind = r < 0.68 ? "petal" : r < 0.9 ? "snowflake" : "dot";
+        tints =
+          model === "sakura"
+            ? ["pink", "pink", "ice"]
+            : ["ice", "pink", "cyan"];
+        size = burst ? 4.4 + Math.random() * 3.4 : 3.6 + Math.random() * 3.2;
+        maxAge = 1.6 + Math.random() * 1.1;
+      } else if (style === "stardust") {
+        const r = Math.random();
+        kind = r < 0.34 ? "note" : r < 0.72 ? "diamond" : r < 0.88 ? "ring" : "dot";
+        tints = ["gold", "cyan", "violet", "pink", "ice"];
+        size =
+          kind === "note"
+            ? 5.2 + Math.random() * 2.2
+            : 2.6 + Math.random() * 3.2;
+        maxAge = 1.4 + Math.random() * 0.95;
+      } else {
+        // "comet" — Shinkai-style icy comet shards & snowflakes
+        const r = Math.random();
+        kind = r < 0.48 ? "diamond" : r < 0.78 ? "snowflake" : r < 0.9 ? "ring" : "dot";
+        tints =
+          model === "sakura"
+            ? ["ice", "pink", "gold"]
+            : ["ice", "cyan", "violet"];
+        size =
+          kind === "snowflake"
+            ? 3.8 + Math.random() * 2.8
+            : 2.4 + Math.random() * 3.2;
+        maxAge = 1.2 + Math.random() * 0.85;
+      }
+
       sparkles.push({
-        x: x + (Math.random() - 0.5) * (burst ? 10 : 8),
-        y: y + (Math.random() - 0.5) * (burst ? 10 : 8),
+        x: x + (Math.random() - 0.5) * (burst ? 12 : 10),
+        y: y + (Math.random() - 0.5) * (burst ? 12 : 10),
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed + (burst ? -8 : 7),
-        size: burst ? 2.8 + Math.random() * 3.8 : 1.7 + Math.random() * 2.5,
+        vy:
+          Math.sin(angle) * speed +
+          (burst ? -8 : style === "stardust" ? -8 : 6),
+        size,
         age: 0,
-        maxAge: burst ? 0.78 + Math.random() * 0.65 : 1.0 + Math.random() * 0.8,
-        rot: Math.random() * Math.PI,
-        vRot: (Math.random() - 0.5) * 3.0,
-        kind: Math.random() < (burst ? 0.72 : 0.52) ? "diamond" : "dot",
+        maxAge,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * (style === "petals" ? 3.8 : 2.6),
+        wobblePhase: Math.random() * Math.PI * 2,
+        kind,
         tint: tints[Math.floor(Math.random() * tints.length)],
       });
     };
@@ -678,7 +793,12 @@ export function HeroPaperPlane({
         const nx = -sinA;
         const ny = cosA;
 
-        const maxTrailAge = curCfg.trailStyle === "aurora" ? 2.85 : 2.55;
+        const maxTrailAge =
+          curCfg.trailStyle === "petals"
+            ? 1.9
+            : curCfg.trailStyle === "stardust"
+              ? 2.75
+              : 2.5;
         const distFromLast = Math.hypot(tailX - lastTrailX, tailY - lastTrailY);
         if (lastTrailX === -9999) {
           totalArcLen = 0;
@@ -711,9 +831,14 @@ export function HeroPaperPlane({
           lastTrailY = tailY;
         }
 
-        const sparklePeriod = curCfg.trailStyle === "aurora" ? 0.052 : 0.078;
+        const sparklePeriod =
+          curCfg.trailStyle === "petals"
+            ? 0.055
+            : curCfg.trailStyle === "stardust"
+              ? 0.06
+              : 0.068;
         sparkleAcc += dt;
-        if (sparkleAcc >= sparklePeriod && edgeFade > 0.28) {
+        if (sparkleAcc >= sparklePeriod && edgeFade > 0.25) {
           sparkleAcc = 0;
           spawnMote(tailX, tailY, false);
         }
@@ -738,7 +863,7 @@ export function HeroPaperPlane({
         }
       }
 
-      // Draw upgraded silky aerodynamic contrails (2 continuous styles: ribbon & aurora)
+      // Draw 3 creative anime contrail styles (comet / petals / stardust)
       if (trail.length >= 3) {
         ctx.save();
         ctx.lineCap = "round";
@@ -747,85 +872,133 @@ export function HeroPaperPlane({
         const isSakuraModel = curCfg.model === "sakura";
         const trailStyle = curCfg.trailStyle;
 
-        const strokeSmoothSegment = (
-          idx: number,
-          offsetDist: number
-        ) => {
+        const strokeSmoothSegment = (idx: number) => {
           const p0 = trail[idx - 1];
           const p1 = trail[idx];
           const p2 = trail[idx + 1];
-          const x0 = (p0.x + p1.x) * 0.5 + ((p0.nx + p1.nx) * 0.5) * offsetDist;
-          const y0 = (p0.y + p1.y) * 0.5 + ((p0.ny + p1.ny) * 0.5) * offsetDist;
-          const cx = p1.x + p1.nx * offsetDist;
-          const cy = p1.y + p1.ny * offsetDist;
-          const x1 = (p1.x + p2.x) * 0.5 + ((p1.nx + p2.nx) * 0.5) * offsetDist;
-          const y1 = (p1.y + p2.y) * 0.5 + ((p1.ny + p2.ny) * 0.5) * offsetDist;
+          const x0 = (p0.x + p1.x) * 0.5;
+          const y0 = (p0.y + p1.y) * 0.5;
+          const x1 = (p1.x + p2.x) * 0.5;
+          const y1 = (p1.y + p2.y) * 0.5;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(cx, cy, x1, y1);
+          ctx.quadraticCurveTo(p1.x, p1.y, x1, y1);
           ctx.stroke();
         };
 
-        if (trailStyle === "aurora") {
-          // 1) Iridescent aurora glow ribbon
+        if (trailStyle === "comet") {
+          // Style 1: "彗星冰晶尾" — Shinkai-style luminous tapered comet plume polygon + crystal core
+          const buildPlumePoly = (maxHalfW: number, flarePower: number) => {
+            ctx.beginPath();
+            for (let i = 0; i < trail.length; i++) {
+              const p = trail[i];
+              const life = Math.max(0, 1 - p.age / p.maxAge);
+              const hw = Math.pow(life, flarePower) * maxHalfW;
+              const px = p.x + p.nx * hw;
+              const py = p.y + p.ny * hw;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            for (let i = trail.length - 1; i >= 0; i--) {
+              const p = trail[i];
+              const life = Math.max(0, 1 - p.age / p.maxAge);
+              const hw = Math.pow(life, flarePower) * maxHalfW;
+              ctx.lineTo(p.x - p.nx * hw, p.y - p.ny * hw);
+            }
+            ctx.closePath();
+          };
+
+          const head = trail[trail.length - 1];
+          const tailEnd = trail[0];
+
+          // Outer atmospheric comet mist plume
+          const outerGrad = ctx.createLinearGradient(
+            tailEnd.x,
+            tailEnd.y,
+            head.x,
+            head.y
+          );
+          if (isSakuraModel) {
+            outerGrad.addColorStop(0, "rgba(251, 207, 232, 0)");
+            outerGrad.addColorStop(0.55, "rgba(244, 114, 182, 0.24)");
+            outerGrad.addColorStop(1, "rgba(255, 241, 242, 0.52)");
+          } else {
+            outerGrad.addColorStop(0, "rgba(125, 211, 252, 0)");
+            outerGrad.addColorStop(
+              0.5,
+              isDark ? "rgba(56, 189, 248, 0.28)" : "rgba(186, 230, 253, 0.38)"
+            );
+            outerGrad.addColorStop(1, "rgba(255, 255, 255, 0.62)");
+          }
+          buildPlumePoly(8.5 * baseScale, 1.45);
+          ctx.fillStyle = outerGrad;
+          ctx.fill();
+
+          // Sharp pearlescent comet needle core
+          const coreGrad = ctx.createLinearGradient(
+            tailEnd.x,
+            tailEnd.y,
+            head.x,
+            head.y
+          );
+          coreGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+          coreGrad.addColorStop(0.65, "rgba(224, 242, 254, 0.58)");
+          coreGrad.addColorStop(1, "rgba(255, 255, 255, 0.96)");
+          buildPlumePoly(2.4 * baseScale, 1.9);
+          ctx.fillStyle = coreGrad;
+          ctx.fill();
+        } else if (trailStyle === "petals") {
+          // Style 2: "花瓣风羽尾" — Whisper-airy wind draft ribbon carrying fluttering blossoms & snow
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * (isDark ? 0.42 : 0.46);
+            const alpha = life * life * (isDark ? 0.22 : 0.28);
             if (alpha <= 0.008) continue;
 
-            const hue = (195 + p1.s * 0.24) % 360;
-            ctx.lineWidth = 2.0 + life * 8.4 * baseScale;
-            ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 92%, ${isDark ? 72 : 66}%, ${alpha.toFixed(3)})`;
-            strokeSmoothSegment(i, 0);
-          }
-
-          // 2) Bright pearlescent inner beam
-          for (let i = 1; i < trail.length - 1; i++) {
-            const p1 = trail[i];
-            const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = Math.pow(life, 1.25) * 0.88;
-            if (alpha <= 0.012) continue;
-
-            ctx.lineWidth = 0.7 + life * 2.4 * baseScale;
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-            strokeSmoothSegment(i, 0);
+            ctx.lineWidth = 1.0 + life * 4.2 * baseScale;
+            ctx.strokeStyle = isSakuraModel
+              ? `rgba(255, 228, 230, ${alpha.toFixed(3)})`
+              : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            strokeSmoothSegment(i);
           }
         } else {
-          // "ribbon" — Clean single tapered vapor halo + pearlescent silk core
+          // Style 3: "星轨音符尾" — Shimmering constellation starlight ribbon + glowing nodes
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = life * life * (isDark ? 0.3 : 0.38);
+            const alpha = life * life * (isDark ? 0.36 : 0.4);
             if (alpha <= 0.008) continue;
 
-            ctx.lineWidth = 1.6 + life * 7.6 * baseScale;
-            ctx.strokeStyle = isSakuraModel
-              ? `rgba(251, 207, 232, ${alpha.toFixed(3)})`
-              : isDark
-                ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
-                : `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`;
-            strokeSmoothSegment(i, 0);
+            const hue = (205 + p1.s * 0.28) % 360;
+            ctx.lineWidth = 1.2 + life * 5.6 * baseScale;
+            ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 88%, ${isDark ? 76 : 70}%, ${alpha.toFixed(3)})`;
+            strokeSmoothSegment(i);
           }
 
           for (let i = 1; i < trail.length - 1; i++) {
             const p1 = trail[i];
             const life = Math.max(0, 1 - p1.age / p1.maxAge);
-            const alpha = Math.pow(life, 1.35) * (isDark ? 0.88 : 0.82);
-            if (alpha <= 0.012) continue;
+            const alpha = Math.pow(life, 1.4) * 0.78;
+            if (alpha <= 0.015) continue;
 
-            ctx.lineWidth = 0.6 + life * 2.5 * baseScale;
-            ctx.strokeStyle = isSakuraModel
-              ? `rgba(255, 241, 242, ${alpha.toFixed(3)})`
-              : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-            strokeSmoothSegment(i, 0);
+            ctx.lineWidth = 0.5 + life * 1.6 * baseScale;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            strokeSmoothSegment(i);
+
+            // Constellation glowing star-nodes along the orbital path
+            if (i % 12 === 0 && life > 0.22) {
+              ctx.beginPath();
+              ctx.arc(p1.x, p1.y, 1.4 + life * 1.8, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(254, 249, 195, ${(life * 0.85).toFixed(3)})`;
+              ctx.fill();
+            }
           }
         }
 
         ctx.restore();
       }
 
-      // Age, move & draw frost sparkle motes
+      // Age, move & draw custom wake particles (snowflakes, tumbling petals, notes, starlight)
       for (let i = sparkles.length - 1; i >= 0; i--) {
         const m = sparkles[i];
         m.age += dt;
@@ -833,33 +1006,77 @@ export function HeroPaperPlane({
           sparkles.splice(i, 1);
           continue;
         }
-        m.x += m.vx * dt;
-        m.y += m.vy * dt;
-        m.vx *= 0.982;
-        m.vy += 11 * dt;
+
+        // Gentle aerodynamic flutter physics per particle kind
+        if (m.kind === "petal") {
+          m.x += (m.vx + Math.sin(m.age * 4.2 + m.wobblePhase) * 18) * dt;
+          m.y += (m.vy + 14) * dt;
+          m.vx *= 0.975;
+        } else if (m.kind === "note") {
+          m.x += (m.vx + Math.sin(m.age * 3.4 + m.wobblePhase) * 9) * dt;
+          m.y += (m.vy - 10) * dt;
+          m.vx *= 0.98;
+        } else {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.vx *= 0.982;
+          m.vy += 9 * dt;
+        }
         m.rot += m.vRot * dt;
 
         const life = 1 - m.age / m.maxAge;
-        const alpha = Math.sin(life * Math.PI) * (isDark ? 0.94 : 0.88);
+        const alpha = Math.sin(life * Math.PI) * (isDark ? 0.95 : 0.9);
         if (alpha <= 0.01) continue;
 
-        if (m.tint === "ice") {
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-        } else if (m.tint === "cyan") {
-          ctx.fillStyle = isDark
+        let colorStr = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        if (m.tint === "cyan") {
+          colorStr = isDark
             ? `rgba(103, 232, 249, ${alpha.toFixed(3)})`
             : `rgba(14, 165, 233, ${alpha.toFixed(3)})`;
         } else if (m.tint === "pink") {
-          ctx.fillStyle = isDark
-            ? `rgba(249, 168, 212, ${alpha.toFixed(3)})`
+          colorStr = isDark
+            ? `rgba(251, 207, 232, ${alpha.toFixed(3)})`
             : `rgba(244, 114, 182, ${alpha.toFixed(3)})`;
-        } else {
-          ctx.fillStyle = isDark
+        } else if (m.tint === "violet") {
+          colorStr = isDark
             ? `rgba(196, 181, 253, ${alpha.toFixed(3)})`
             : `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
+        } else if (m.tint === "gold") {
+          colorStr = isDark
+            ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+            : `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
         }
 
-        if (m.kind === "diamond") {
+        ctx.fillStyle = colorStr;
+        ctx.strokeStyle = colorStr;
+
+        if (m.kind === "snowflake") {
+          drawCrystalSnowflake(
+            ctx,
+            m.x,
+            m.y,
+            m.size * (0.7 + life * 0.4),
+            m.rot
+          );
+        } else if (m.kind === "petal") {
+          drawTumblingPetal(
+            ctx,
+            m.x,
+            m.y,
+            m.size * (0.75 + life * 0.35),
+            m.rot,
+            Math.cos(m.age * 4.5 + m.wobblePhase)
+          );
+        } else if (m.kind === "note") {
+          drawTinyNote(ctx, m.x, m.y, m.size * (0.8 + life * 0.25), m.rot);
+        } else if (m.kind === "ring") {
+          ctx.save();
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.size * (0.55 + (1 - life) * 0.9), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (m.kind === "diamond") {
           drawFourPointStar(ctx, m.x, m.y, m.size * (0.65 + life * 0.45), m.rot);
         } else {
           ctx.beginPath();

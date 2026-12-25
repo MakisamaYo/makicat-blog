@@ -504,10 +504,12 @@ export function HomeTheaterHero({
                 type="button"
                 onClick={scrollToFeatured}
                 aria-label="下滑浏览雪境精选"
-                className="hero-borderless-copy ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold tracking-wider text-white/95 transition hover:bg-white/20 hover:text-white sm:inline-flex"
+                className="group/scroll ml-auto hidden items-center gap-2 rounded-full border border-white/70 bg-white/30 py-1.5 pl-3.5 pr-1.5 text-xs font-bold tracking-[0.12em] text-white shadow-[0_10px_28px_-8px_rgba(14,165,233,0.52)] backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white/45 active:scale-95 sm:inline-flex dark:border-sky-200/35 dark:bg-slate-900/55 dark:text-sky-100 dark:hover:border-sky-200/65 dark:hover:bg-slate-900/75"
               >
-                <span>下滑浏览</span>
-                <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
+                <span className="hero-borderless-copy">下滑浏览</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-sky-600 shadow-sm transition-transform duration-300 group-hover/scroll:translate-y-0.5 dark:bg-sky-400/25 dark:text-cyan-200">
+                  <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
+                </span>
               </button>
             </div>
           </div>
