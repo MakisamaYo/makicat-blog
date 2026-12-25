@@ -119,6 +119,7 @@ export default async function HomePage() {
           bilibiliUrl={siteConfig.author.bilibili}
           stats={stats}
           gameUids={settings.gameUids}
+          paperPlane={settings.paperPlane}
         />
 
       {/* Invisible Feathered Snowdrift Cat-Paw Trail Zone */}

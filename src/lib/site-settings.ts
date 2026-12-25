@@ -2,9 +2,12 @@ import { siteConfig } from "@/lib/site-config";
 import { readJsonCollection, writeJsonCollection } from "@/lib/store";
 import {
   DEFAULT_MASCOT_SETTINGS,
+  DEFAULT_PAPER_PLANE_SETTINGS,
   normalizeMascotSettings,
+  normalizePaperPlaneSettings,
   normalizeThemePalette,
   type MascotSettings,
+  type PaperPlaneSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
 
@@ -40,6 +43,7 @@ export interface SiteSettings {
   authorGithub: string;
   themePalette: ThemePaletteId;
   mascot: MascotSettings;
+  paperPlane: PaperPlaneSettings;
   gameUids: GameUidEntry[];
   backgrounds: BackgroundScene[];
 }
@@ -174,6 +178,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     authorGithub: siteConfig.author.github,
     themePalette: "glacier",
     mascot: { ...DEFAULT_MASCOT_SETTINGS, customLines: [] },
+    paperPlane: { ...DEFAULT_PAPER_PLANE_SETTINGS, messages: [] },
     gameUids: siteConfig.gameUids.map((item) => ({ ...item })),
     backgrounds: DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item })),
   };
@@ -199,6 +204,7 @@ export async function getSiteSettingsAsync(): Promise<SiteSettings> {
     authorGithub: stored.authorGithub?.trim() || defaults.authorGithub,
     themePalette: normalizeThemePalette(stored.themePalette),
     mascot: normalizeMascotSettings(stored.mascot),
+    paperPlane: normalizePaperPlaneSettings(stored.paperPlane),
     gameUids:
       Array.isArray(stored.gameUids) && stored.gameUids.length > 0
         ? stored.gameUids.map((entry, idx) => {

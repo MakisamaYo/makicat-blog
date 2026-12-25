@@ -62,14 +62,18 @@ import type {
 } from "@/lib/site-settings";
 import {
   DEFAULT_MASCOT_SETTINGS,
+  DEFAULT_PAPER_PLANE_SETTINGS,
   GALLERY_ALBUMS,
   normalizeGalleryAlbum,
   normalizeMascotSettings,
+  normalizePaperPlaneSettings,
   SITE_THEME_PALETTES,
   type GalleryAlbum,
   type MascotSettings,
+  type PaperPlaneSettings,
   type ThemePaletteId,
 } from "@/lib/site-customization";
+import { PaperPlaneSvg } from "@/components/HeroPaperPlane";
 import type { VisitorSummary } from "@/lib/visitor-types";
 import { getOptimizedImageUrl } from "@/lib/media";
 import { CrystalImage } from "@/components/CrystalImage";
@@ -1210,17 +1214,35 @@ export function AdminConsole() {
           detail: {
             themePalette: savedSettings.themePalette,
             mascot: savedSettings.mascot,
+            paperPlane: savedSettings.paperPlane,
           },
         })
       );
       showToast(
         "ok",
-        data.message || "主题配色、看板娘、壁纸与站点配置已全站同步生效！",
+        data.message || "主题配色、看板娘、纸飞机、壁纸与站点配置已全站同步生效！",
         "/"
       );
     } finally {
       setSaving(false);
     }
+  };
+
+  const updatePaperPlaneField = <K extends keyof PaperPlaneSettings>(
+    field: K,
+    value: PaperPlaneSettings[K]
+  ) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const cur = prev.paperPlane ?? normalizePaperPlaneSettings(undefined);
+      return {
+        ...prev,
+        paperPlane: {
+          ...cur,
+          [field]: value,
+        },
+      };
+    });
   };
 
   const updateThemePalette = (nextPalette: ThemePaletteId) => {
@@ -4137,6 +4159,381 @@ export function AdminConsole() {
                           )
                         }
                         placeholder={"示例：\n今天也要元气满满哦～\n别老戳我呆毛啦！"}
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 3) Hero Paper Plane Manager */}
+          {(() => {
+            const plane = settings.paperPlane || DEFAULT_PAPER_PLANE_SETTINGS;
+            return (
+              <div
+                id="admin-paper-plane-section"
+                className="ice-glass space-y-4 rounded-[2rem] p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                      <Send className="h-4 w-4 text-sky-500" />
+                      <span>首页纸飞机管理（模型样式 · 丝绸拖尾 · 速度与小纸条）</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      控制首页空中掠过的折纸飞机：支持一键开关、切换 3 款精修模型与 3 种空气动力学拖尾，以及定制接住飞机后弹出的冬日小纸条。
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updatePaperPlaneField("enabled", !plane.enabled)
+                    }
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                      plane.enabled
+                        ? "border-emerald-400/55 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "border-slate-400/40 bg-slate-500/12 text-[var(--fg-muted)]"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        plane.enabled ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    <span>
+                      {plane.enabled
+                        ? "首页飞行中（点击关闭）"
+                        : "已关闭纸飞机（点击开启）"}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  {/* Live Paper Plane + Contrail Preview Stage */}
+                  <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-sky-300/35 bg-gradient-to-br from-[#0f294d] via-[#1c4678] to-[#2e6aa4] p-4 text-white lg:col-span-4">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-sky-100 backdrop-blur-sm">
+                        FLIGHT PREVIEW · {plane.enabled ? "ON" : "OFF"}
+                      </span>
+                      <span className="font-mono text-[10px] text-sky-200/80">
+                        {plane.intervalSeconds}s / 趟
+                      </span>
+                    </div>
+
+                    <div
+                      className={`relative my-6 flex h-28 items-center justify-center transition-opacity ${
+                        plane.enabled ? "opacity-100" : "opacity-30 grayscale"
+                      }`}
+                    >
+                      {/* Stylized Miniature Contrail Preview */}
+                      <svg
+                        viewBox="0 0 260 90"
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                        fill="none"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="adminTrailGrad"
+                            x1="12"
+                            y1="72"
+                            x2="178"
+                            y2="42"
+                            gradientUnits="userSpaceOnUse"
+                          >
+                            <stop
+                              offset="0%"
+                              stopColor={
+                                plane.trailStyle === "aurora"
+                                  ? "#c084fc"
+                                  : plane.model === "sakura"
+                                    ? "#f9a8d4"
+                                    : "#38bdf8"
+                              }
+                              stopOpacity="0"
+                            />
+                            <stop
+                              offset="55%"
+                              stopColor={
+                                plane.trailStyle === "aurora"
+                                  ? "#67e8f9"
+                                  : plane.model === "sakura"
+                                    ? "#fbcfe8"
+                                    : "#bae6fd"
+                              }
+                              stopOpacity="0.6"
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="#ffffff"
+                              stopOpacity="0.95"
+                            />
+                          </linearGradient>
+                        </defs>
+                        {plane.trailStyle === "dashed" ? (
+                          <>
+                            <path
+                              d="M 14 70 Q 82 78, 174 44"
+                              stroke="url(#adminTrailGrad)"
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                              opacity="0.35"
+                            />
+                            <path
+                              d="M 14 70 Q 82 78, 174 44"
+                              stroke={
+                                plane.model === "sakura" ? "#fda4af" : "#7dd3fc"
+                              }
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeDasharray="8 7"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <path
+                              d="M 14 70 Q 82 78, 174 44"
+                              stroke="url(#adminTrailGrad)"
+                              strokeWidth={plane.trailStyle === "aurora" ? "9" : "7"}
+                              strokeLinecap="round"
+                              opacity="0.38"
+                            />
+                            <path
+                              d="M 18 70 Q 84 77, 174 44"
+                              stroke="#ffffff"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 24 62 Q 86 68, 170 36"
+                              stroke={
+                                plane.trailStyle === "aurora"
+                                  ? "#e879f9"
+                                  : plane.model === "sakura"
+                                    ? "#f472b6"
+                                    : "#67e8f9"
+                              }
+                              strokeWidth="1"
+                              strokeLinecap="round"
+                              opacity="0.65"
+                            />
+                            <path
+                              d="M 24 78 Q 88 85, 172 52"
+                              stroke={
+                                plane.trailStyle === "aurora"
+                                  ? "#67e8f9"
+                                  : plane.model === "sakura"
+                                    ? "#f472b6"
+                                    : "#38bdf8"
+                              }
+                              strokeWidth="1"
+                              strokeLinecap="round"
+                              opacity="0.65"
+                            />
+                          </>
+                        )}
+                      </svg>
+
+                      <div
+                        className="relative z-10 translate-x-10 -translate-y-1 -rotate-[12deg] transition-transform duration-300"
+                        style={{
+                          transform: `translate(40px, -4px) rotate(-12deg) scale(${
+                            plane.scale === "sm"
+                              ? 0.88
+                              : plane.scale === "lg"
+                                ? 1.18
+                                : 1.02
+                          })`,
+                        }}
+                      >
+                        <PaperPlaneSvg
+                          model={plane.model}
+                          className="h-12 w-[78px]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold text-sky-100/90">
+                      <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
+                        {plane.model === "crystal"
+                          ? "棱镜冰晶翼"
+                          : plane.model === "sakura"
+                            ? "樱雪信笺机"
+                            : "冰晶经典折纸"}
+                      </span>
+                      <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
+                        {plane.trailStyle === "dashed"
+                          ? "手绘虚线"
+                          : plane.trailStyle === "aurora"
+                            ? "极光彩带"
+                            : "丝绸双翼涡流"}
+                      </span>
+                      <span className="rounded-lg bg-white/15 px-2 py-0.5 backdrop-blur-sm">
+                        {plane.speed === "slow"
+                          ? "悠缓"
+                          : plane.speed === "fast"
+                            ? "疾风"
+                            : "标准速度"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Paper Plane Controls */}
+                  <div className="space-y-3.5 lg:col-span-8">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={LABEL_CLASS}>纸飞机模型</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { id: "origami", label: "冰晶折纸" },
+                              { id: "crystal", label: "棱镜冰翼" },
+                              { id: "sakura", label: "樱雪信笺" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updatePaperPlaneField("model", opt.id)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                plane.model === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>拖尾特效风格</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { id: "ribbon", label: "丝绸涡流" },
+                              { id: "dashed", label: "信笺虚线" },
+                              { id: "aurora", label: "极光彩带" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updatePaperPlaneField("trailStyle", opt.id)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                plane.trailStyle === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div>
+                        <label className={LABEL_CLASS}>飞行速度</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { id: "slow", label: "悠缓" },
+                              { id: "normal", label: "标准" },
+                              { id: "fast", label: "疾风" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updatePaperPlaneField("speed", opt.id)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                plane.speed === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>机体尺寸</label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { id: "sm", label: "精巧" },
+                              { id: "md", label: "标准" },
+                              { id: "lg", label: "醒目" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updatePaperPlaneField("scale", opt.id)
+                              }
+                              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                                plane.scale === opt.id
+                                  ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                  : "border-sky-300/35 bg-white/55 text-[var(--fg-secondary)] dark:bg-slate-900/45"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={LABEL_CLASS}>
+                          起飞间隔（{plane.intervalSeconds} 秒）
+                        </label>
+                        <div className="flex h-[34px] items-center gap-2 rounded-xl border border-sky-300/35 bg-white/55 px-3 dark:bg-slate-900/45">
+                          <input
+                            type="range"
+                            min={4}
+                            max={30}
+                            step={1}
+                            value={plane.intervalSeconds}
+                            onChange={(e) =>
+                              updatePaperPlaneField(
+                                "intervalSeconds",
+                                Number(e.target.value)
+                              )
+                            }
+                            className="w-full accent-sky-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>
+                        点击接住后弹出的小纸条台词（一行一条，留空使用内置 6 条冬日来信）
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={plane.messages.join("\n")}
+                        onChange={(e) =>
+                          updatePaperPlaneField(
+                            "messages",
+                            e.target.value.split(/\r?\n/)
+                          )
+                        }
+                        placeholder={"示例：\n折一架蓝调纸飞机，飞向下一站星光 ✦\n捕捉到一封冬日来信 · 今日幸运值 +1"}
                         className={INPUT_CLASS}
                       />
                     </div>

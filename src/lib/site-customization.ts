@@ -159,3 +159,77 @@ export function normalizeMascotSettings(raw?: unknown): MascotSettings {
     customLines,
   };
 }
+
+export type PaperPlaneModel = "origami" | "crystal" | "sakura";
+export type PaperPlaneTrailStyle = "ribbon" | "dashed" | "aurora";
+export type PaperPlaneSpeed = "slow" | "normal" | "fast";
+export type PaperPlaneScale = "sm" | "md" | "lg";
+
+export interface PaperPlaneSettings {
+  enabled: boolean;
+  model: PaperPlaneModel;
+  trailStyle: PaperPlaneTrailStyle;
+  speed: PaperPlaneSpeed;
+  scale: PaperPlaneScale;
+  intervalSeconds: number;
+  messages: string[];
+}
+
+export const DEFAULT_PAPER_PLANE_MESSAGES: string[] = [
+  "折一架蓝调纸飞机，飞向下一站星光 ✦",
+  "愿今夜的初雪，替你捎去温柔好心情 ❄",
+  "捕捉到一封冬日来信 · 今日幸运值 +1",
+  "风起时，记得抬头看看雪境的天空 ✧",
+  "Maki Cat 的秘密纸条：今天也要开心喵~",
+  "把此刻的微光折进纸翼，寄给明天的自己",
+];
+
+export const DEFAULT_PAPER_PLANE_SETTINGS: PaperPlaneSettings = {
+  enabled: true,
+  model: "origami",
+  trailStyle: "ribbon",
+  speed: "normal",
+  scale: "md",
+  intervalSeconds: 10,
+  messages: [],
+};
+
+export function normalizePaperPlaneSettings(raw?: unknown): PaperPlaneSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_PAPER_PLANE_SETTINGS, messages: [] };
+  }
+  const input = raw as Partial<PaperPlaneSettings>;
+  const model: PaperPlaneModel =
+    input.model === "crystal" || input.model === "sakura"
+      ? input.model
+      : "origami";
+  const trailStyle: PaperPlaneTrailStyle =
+    input.trailStyle === "dashed" || input.trailStyle === "aurora"
+      ? input.trailStyle
+      : "ribbon";
+  const speed: PaperPlaneSpeed =
+    input.speed === "slow" || input.speed === "fast" ? input.speed : "normal";
+  const scale: PaperPlaneScale =
+    input.scale === "sm" || input.scale === "lg" ? input.scale : "md";
+  const rawInterval = Number(input.intervalSeconds);
+  const intervalSeconds = Number.isFinite(rawInterval)
+    ? Math.max(4, Math.min(30, Math.round(rawInterval)))
+    : DEFAULT_PAPER_PLANE_SETTINGS.intervalSeconds;
+  const messages = Array.isArray(input.messages)
+    ? input.messages
+        .map((m) => (typeof m === "string" ? m.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 20)
+    : [];
+
+  return {
+    enabled: input.enabled !== false,
+    model,
+    trailStyle,
+    speed,
+    scale,
+    intervalSeconds,
+    messages,
+  };
+}
+

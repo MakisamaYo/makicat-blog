@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
+import type { PaperPlaneSettings } from "@/lib/site-customization";
 import { useBackground } from "./BackgroundProvider";
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 import { HeroKittyTitle } from "./HeroKittyTitle";
@@ -42,6 +43,7 @@ interface HomeTheaterHeroProps {
     totalWords: number;
   };
   gameUids: GameUidEntry[];
+  paperPlane?: PaperPlaneSettings;
 }
 
 const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -177,6 +179,7 @@ export function HomeTheaterHero({
   bilibiliUrl,
   stats,
   gameUids,
+  paperPlane,
 }: HomeTheaterHeroProps) {
   const { displayIndex, displayScene } = useBackground();
   const sceneMeta = resolveSceneAtmosphere(displayScene, displayIndex);
@@ -403,7 +406,7 @@ export function HomeTheaterHero({
         className="relative flex min-h-[clamp(440px,calc(100svh-15rem),780px)] scroll-mt-28 flex-col justify-between pb-2 [@media(min-height:980px)]:min-h-[clamp(520px,calc(100svh-10.5rem),780px)]"
       >
         {/* Origami Snow-Letter Paper Plane gliding left → right across the open Hero sky */}
-        <HeroPaperPlane />
+        <HeroPaperPlane initialConfig={paperPlane} />
 
         {/* 1) Top Row: Crisp Ice-Frosted Mood Pill + Scene-Linked Vertical Anime Poster Poetry */}
         <div className="relative z-20 flex items-start justify-between gap-4">

@@ -30,6 +30,7 @@ import {
 import {
   normalizeGalleryAlbum,
   normalizeMascotSettings,
+  normalizePaperPlaneSettings,
   normalizeThemePalette,
 } from "@/lib/site-customization";
 import {
@@ -506,6 +507,10 @@ export async function POST(request: Request) {
           input.mascot && typeof input.mascot === "object"
             ? normalizeMascotSettings(input.mascot)
             : current.mascot,
+        paperPlane:
+          input.paperPlane && typeof input.paperPlane === "object"
+            ? normalizePaperPlaneSettings(input.paperPlane)
+            : current.paperPlane,
         gameUids: Array.isArray(input.gameUids)
           ? input.gameUids.map((g, idx) => {
               const fb = current.gameUids[idx] || current.gameUids[0];
