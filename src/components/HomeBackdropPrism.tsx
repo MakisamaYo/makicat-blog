@@ -36,10 +36,25 @@ export function HomeBackdropPrism({
     preloadScene,
   } = useBackground();
 
-  const [deckOpen, setDeckOpen] = useState(false);
+  const [deckPhase, setDeckPhase] = useState<"closed" | "open" | "exiting">("closed");
   const [shutterTick, setShutterTick] = useState(0);
   const [spinDeg, setSpinDeg] = useState(0);
   const [mounted, setMounted] = useState(false);
+
+  const openDeck = () => {
+    backgrounds.forEach((bg) => preloadScene(bg.url));
+    setDeckPhase("open");
+  };
+
+  const closeDeck = () => {
+    setDeckPhase((curr) => {
+      if (curr !== "open") return curr;
+      window.setTimeout(() => {
+        setDeckPhase("closed");
+      }, 210);
+      return "exiting";
+    });
+  };
 
   // Dual-layer zero-blink thumbnail crossfade state
   const currentThumbUrl = getOptimizedImageUrl(
@@ -65,13 +80,24 @@ export function HomeBackdropPrism({
   }, [currentThumbUrl, shownThumbUrl]);
 
   useEffect(() => {
-    if (!deckOpen) return;
+    const onOpenDeck = () => {
+      backgrounds.forEach((bg) => preloadScene(bg.url));
+      setDeckPhase("open");
+    };
+    window.addEventListener("yukilog:open-backdrop-deck", onOpenDeck);
+    return () => {
+      window.removeEventListener("yukilog:open-backdrop-deck", onOpenDeck);
+    };
+  }, [backgrounds, preloadScene]);
+
+  useEffect(() => {
+    if (deckPhase !== "open") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDeckOpen(false);
+      if (e.key === "Escape") closeDeck();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deckOpen]);
+  }, [deckPhase]);
 
   const nextScene =
     backgrounds.length > 1
@@ -99,7 +125,7 @@ export function HomeBackdropPrism({
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
     });
-    setDeckOpen(false);
+    closeDeck();
   };
 
   const displayIdx = String(displayIndex + 1).padStart(2, "0");
@@ -188,7 +214,7 @@ export function HomeBackdropPrism({
               </span>
               <button
                 type="button"
-                onClick={() => setDeckOpen(true)}
+                onClick={openDeck}
                 onMouseEnter={() => {
                   backgrounds.forEach((bg) => preloadScene(bg.url));
                 }}
@@ -345,7 +371,7 @@ export function HomeBackdropPrism({
 
           <button
             type="button"
-            onClick={() => setDeckOpen(true)}
+            onClick={openDeck}
             onMouseEnter={() => {
               backgrounds.forEach((bg) => preloadScene(bg.url));
             }}
@@ -359,20 +385,26 @@ export function HomeBackdropPrism({
       </div>
       )}
 
-      {/* Unified Widescreen Crystal Wallpaper Gallery Modal (Clean 5×2 Grid, No Category Clutter) */}
+      {/* Unified Widescreen Crystal Wallpaper Gallery Modal (Clean 5×2 Grid, Smooth Enter & Exit) */}
       {mounted &&
-        deckOpen &&
+        deckPhase !== "closed" &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-label="雪境背景画布"
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/42 p-4 backdrop-blur-sm"
-            onClick={() => setDeckOpen(false)}
+            className={`fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/42 p-4 backdrop-blur-sm ${
+              deckPhase === "exiting"
+                ? "deck-backdrop-exit pointer-events-none"
+                : "deck-backdrop-enter"
+            }`}
+            onClick={closeDeck}
           >
             <div
               data-testid="backdrop-gallery-modal"
-              className="ice-glass-strong relative w-full max-w-[1060px] overflow-hidden rounded-[2rem] border border-white/75 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25"
+              className={`ice-glass-strong relative w-full max-w-[1060px] overflow-hidden rounded-[2rem] border border-white/75 p-5 shadow-[0_28px_72px_-20px_rgba(14,116,144,0.55)] sm:p-6 dark:border-sky-300/25 ${
+                deckPhase === "exiting" ? "deck-panel-exit" : "deck-panel-enter"
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
@@ -393,7 +425,7 @@ export function HomeBackdropPrism({
 
                 <button
                   type="button"
-                  onClick={() => setDeckOpen(false)}
+                  onClick={closeDeck}
                   aria-label="关闭画布选择器"
                   className="rounded-full border border-sky-300/40 bg-white/60 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-[var(--fg-primary)] dark:bg-slate-900/60"
                 >
@@ -459,10 +491,12 @@ export function HomeBackdropPrism({
                   <button
                     type="button"
                     onClick={() => {
-                      setDeckOpen(false);
-                      window.dispatchEvent(
-                        new CustomEvent("yukilog:open-wallpaper-mode")
-                      );
+                      closeDeck();
+                      window.setTimeout(() => {
+                        window.dispatchEvent(
+                          new CustomEvent("yukilog:open-wallpaper-mode")
+                        );
+                      }, 160);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/50 bg-white/72 px-3 py-1.5 text-xs font-bold text-sky-800 transition hover:border-sky-400 hover:bg-white dark:border-sky-300/25 dark:bg-slate-900/65 dark:text-sky-200 dark:hover:bg-slate-900/90"
                   >
@@ -479,7 +513,7 @@ export function HomeBackdropPrism({
                         x: rect.left + rect.width / 2,
                         y: rect.top + rect.height / 2,
                       });
-                      setDeckOpen(false);
+                      closeDeck();
                     }}
                     className="ice-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
                   >

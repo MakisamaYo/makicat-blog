@@ -365,13 +365,38 @@ export type WallpaperFontId =
   | "italic"
   | "mono";
 
+export type WallpaperSubtitleEffect = "wave" | "typewriter" | "flip";
+
 export interface SiteBackdropSettings {
   mode: SiteBackdropMode;
   solidColor: string;
   wallpaperTitleFont: WallpaperFontId;
   wallpaperSubtitleFont: WallpaperFontId;
+  wallpaperSubtitleEffect: WallpaperSubtitleEffect;
   wallpaperSubtitleLines: string[];
 }
+
+export const WALLPAPER_SUBTITLE_EFFECTS: Array<{
+  id: WallpaperSubtitleEffect;
+  name: string;
+  desc: string;
+}> = [
+  {
+    id: "wave",
+    name: "星霜逐字浮现",
+    desc: "剧场版逐字雾化升起 + 冰晶流光扫影",
+  },
+  {
+    id: "typewriter",
+    name: "蓝调流光打字机",
+    desc: "逐字敲出文案 + 呼吸青光光标 + 丝滑退格",
+  },
+  {
+    id: "flip",
+    name: "3D 剧场卷轴",
+    desc: "立体纵深透视翻转切换 + 底部进度细条",
+  },
+];
 
 export const DEFAULT_WALLPAPER_SUBTITLE_LINES: string[] = [
   "在飘雪的蓝调时光里，收藏生活碎片与二次元星光",
@@ -455,6 +480,7 @@ export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
   solidColor: "#0b1120",
   wallpaperTitleFont: "sans",
   wallpaperSubtitleFont: "wenkai",
+  wallpaperSubtitleEffect: "wave",
   wallpaperSubtitleLines: [],
 };
 
@@ -501,6 +527,11 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
   )
     ? (input.wallpaperSubtitleFont as WallpaperFontId)
     : DEFAULT_BACKDROP_SETTINGS.wallpaperSubtitleFont;
+  const wallpaperSubtitleEffect: WallpaperSubtitleEffect =
+    input.wallpaperSubtitleEffect === "typewriter" ||
+    input.wallpaperSubtitleEffect === "flip"
+      ? input.wallpaperSubtitleEffect
+      : "wave";
   const wallpaperSubtitleLines = Array.isArray(input.wallpaperSubtitleLines)
     ? input.wallpaperSubtitleLines
         .map((line) => (typeof line === "string" ? line.trim().slice(0, 80) : ""))
@@ -512,6 +543,7 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
     solidColor,
     wallpaperTitleFont,
     wallpaperSubtitleFont,
+    wallpaperSubtitleEffect,
     wallpaperSubtitleLines,
   };
 }

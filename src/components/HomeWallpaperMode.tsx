@@ -22,6 +22,7 @@ import {
   normalizeBackdropSettings,
   type SiteBackdropSettings,
   type WallpaperFontId,
+  type WallpaperSubtitleEffect,
 } from "@/lib/site-customization";
 import {
   BACKDROP_THUMB_QUALITY,
@@ -31,26 +32,33 @@ import {
 import { BilibiliTvIcon } from "./BilibiliTvIcon";
 
 const TITLE_PREF_STORAGE_KEY = "yukilog-wallpaper-center-title-v1";
-const ENTER_DURATION_MS = 620;
-const EXIT_DURATION_MS = 580;
+const ENTER_DURATION_MS = 540;
+const EXIT_DURATION_MS = 500;
+const SUBTITLE_INTERVAL_MS = 4600;
 
 type WallpaperPhase = "closed" | "entering" | "open" | "exiting";
 
 /**
- * Reusable Rolling Custom Subtitle Bar (Shared by Wallpaper Mode & Admin Preview)
- * - 2+ lines: smooth vertical cinema-reel roll every 3.8s
- * - 1 line: silky feathered horizontal marquee scroll
+ * Creative Anime-Theater Kinetic Subtitle Stage
+ * - "wave": Staggered per-character optical snow-mist wave + prismatic shimmer beam + crystal timeline
+ * - "typewriter": Luminous typing reveal + breathing cyan cursor + silky backspace loop
+ * - "flip": 3D perspective cinema reel cylinder roll
+ * Clicking the subtitle smoothly skips to the next line.
  */
 export function WallpaperRollingSubtitle({
   lines,
   fontId,
+  effect = "wave",
   isLightSurface = false,
   compact = false,
+  interactive = false,
 }: {
   lines: string[];
   fontId: WallpaperFontId;
+  effect?: WallpaperSubtitleEffect;
   isLightSurface?: boolean;
   compact?: boolean;
+  interactive?: boolean;
 }) {
   const effectiveLines = useMemo(() => {
     const cleaned = lines.map((l) => l.trim()).filter(Boolean);
@@ -58,100 +66,283 @@ export function WallpaperRollingSubtitle({
   }, [lines]);
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [cycleKey, setCycleKey] = useState(0);
+  const [typedCount, setTypedCount] = useState(0);
 
   useEffect(() => {
     setActiveIdx(0);
-  }, [effectiveLines.length]);
+    setCycleKey((k) => k + 1);
+  }, [effectiveLines.length, effect]);
 
+  // Wave & Flip automatic cadence (works for both 1 line shimmer re-trigger & multi-line cycling)
   useEffect(() => {
-    if (effectiveLines.length <= 1) return;
+    if (effect === "typewriter") return;
     const id = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % effectiveLines.length);
-    }, 3800);
+      setActiveIdx((prev) =>
+        effectiveLines.length > 1 ? (prev + 1) % effectiveLines.length : 0
+      );
+      setCycleKey((k) => k + 1);
+    }, SUBTITLE_INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [effectiveLines.length]);
+  }, [effectiveLines.length, effect]);
+
+  // Typewriter kinetic loop (type in -> pause -> smooth delete -> next line)
+  useEffect(() => {
+    if (effect !== "typewriter") return;
+    const text = effectiveLines[activeIdx % effectiveLines.length] || "";
+    const chars = Array.from(text);
+    let idx = 0;
+    let mode: "typing" | "holding" | "deleting" = "typing";
+    let holdTicks = 0;
+    setTypedCount(0);
+
+    const timer = window.setInterval(() => {
+      if (mode === "typing") {
+        idx += 1;
+        setTypedCount(idx);
+        if (idx >= chars.length) {
+          mode = "holding";
+          holdTicks = 0;
+        }
+      } else if (mode === "holding") {
+        holdTicks += 1;
+        if (holdTicks >= 26) {
+          mode = "deleting";
+        }
+      } else {
+        idx = Math.max(0, idx - 2);
+        setTypedCount(idx);
+        if (idx <= 0) {
+          mode = "typing";
+          setActiveIdx((prev) =>
+            effectiveLines.length > 1 ? (prev + 1) % effectiveLines.length : 0
+          );
+          setCycleKey((k) => k + 1);
+        }
+      }
+    }, 78);
+
+    return () => window.clearInterval(timer);
+  }, [effect, activeIdx, effectiveLines]);
+
+  const currentLine = effectiveLines[activeIdx % effectiveLines.length] || "";
+  const currentChars = useMemo(() => Array.from(currentLine), [currentLine]);
 
   const fontClass = getWallpaperFontClass(fontId);
-  const textColorClass = isLightSurface ? "text-slate-600" : "text-white/88";
-  const lineColorClass = isLightSurface ? "bg-slate-400/50" : "bg-white/45";
+  const textColorClass = isLightSurface ? "text-slate-700" : "text-white/95";
+  const ornamentClass = isLightSurface ? "text-sky-500/75" : "text-sky-300/85";
+  const lineGradLeft = isLightSurface
+    ? "from-transparent via-slate-400/50 to-sky-500/70"
+    : "from-transparent via-white/35 to-sky-300/80";
+  const lineGradRight = isLightSurface
+    ? "from-sky-500/70 via-slate-400/50 to-transparent"
+    : "from-sky-300/80 via-white/35 to-transparent";
   const textShadow = isLightSurface
-    ? "none"
-    : "0 1px 10px rgba(2, 8, 23, 0.62)";
+    ? "0 1px 6px rgba(15, 23, 42, 0.08)"
+    : "0 2px 14px rgba(2, 8, 23, 0.68), 0 0 22px rgba(125, 211, 252, 0.28)";
 
-  if (effectiveLines.length === 1) {
-    const singleText = effectiveLines[0];
-    return (
-      <div
-        data-testid="wallpaper-rolling-subtitle"
-        className={`flex items-center justify-center gap-3 ${
-          compact ? "mt-2.5 max-w-[260px]" : "mt-4 max-w-[min(86vw,540px)]"
-        }`}
-      >
-        <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
-        <div
-          className={`wallpaper-subtitle-mask overflow-hidden ${
-            compact ? "max-w-[190px]" : "max-w-[min(70vw,420px)]"
-          }`}
-        >
-          <div
-            className={`wallpaper-subtitle-marquee whitespace-nowrap ${fontClass} ${textColorClass} ${
-              compact ? "text-[11px]" : "text-xs sm:text-sm"
-            }`}
-            style={{ textShadow }}
-          >
-            <span className="pr-10">{singleText}</span>
-            <span aria-hidden="true" className="pr-10">
-              {singleText}
-            </span>
-          </div>
-        </div>
-        <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
-      </div>
-    );
-  }
+  const handleAdvance = () => {
+    if (!interactive || effectiveLines.length <= 1) return;
+    setActiveIdx((prev) => (prev + 1) % effectiveLines.length);
+    setCycleKey((k) => k + 1);
+  };
 
   return (
     <div
       data-testid="wallpaper-rolling-subtitle"
-      className={`flex items-center justify-center gap-3 ${
-        compact ? "mt-2.5 w-full max-w-[280px]" : "mt-4 w-full max-w-[min(90vw,640px)]"
+      data-effect={effect}
+      onClick={(e) => {
+        if (!interactive) return;
+        e.stopPropagation();
+        handleAdvance();
+      }}
+      title={
+        interactive && effectiveLines.length > 1
+          ? "点击切换下一句短句"
+          : undefined
+      }
+      className={`flex flex-col items-center ${
+        interactive && effectiveLines.length > 1
+          ? "pointer-events-auto cursor-pointer"
+          : ""
+      } ${
+        compact
+          ? "mt-2.5 w-full max-w-[300px]"
+          : "mt-4 w-full max-w-[min(92vw,720px)]"
       }`}
     >
-      <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
-      <div
-        className={`relative flex-1 overflow-hidden ${
-          compact ? "h-5" : "h-7 sm:h-8"
-        }`}
-      >
-        {effectiveLines.map((line, idx) => {
-          const isCurrent = idx === activeIdx;
-          const isPrev =
-            idx ===
-            (activeIdx - 1 + effectiveLines.length) % effectiveLines.length;
-          return (
-            <span
-              key={`${idx}-${line.slice(0, 12)}`}
-              aria-hidden={!isCurrent}
-              style={{
-                transform: isCurrent
-                  ? "translate3d(0, 0%, 0)"
-                  : isPrev
-                    ? "translate3d(0, -105%, 0)"
-                    : "translate3d(0, 105%, 0)",
-                opacity: isCurrent ? 1 : 0,
-                filter: isCurrent ? "blur(0px)" : "blur(2px)",
-                textShadow,
-              }}
-              className={`absolute inset-0 flex items-center justify-center truncate px-1 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${fontClass} ${textColorClass} ${
-                compact ? "text-[11px]" : "text-xs sm:text-[15px]"
+      {/* Main Kinetic Display Row with Luminous Crystal Diamond Hairlines */}
+      <div className="flex w-full items-center justify-center gap-2.5 sm:gap-3.5">
+        <span
+          aria-hidden="true"
+          className="flex shrink-0 items-center gap-1.5"
+        >
+          <span
+            className={`h-[1px] bg-gradient-to-r ${lineGradLeft} ${
+              compact ? "w-5" : "w-8 sm:w-14"
+            }`}
+          />
+          <span
+            className={`text-[9px] leading-none ${ornamentClass}`}
+          >
+            ✦
+          </span>
+        </span>
+
+        {/* Kinetic Aperture */}
+        <div
+          className={`relative overflow-hidden px-2 ${
+            compact ? "min-h-[22px] max-w-[215px]" : "min-h-[30px] max-w-[min(74vw,560px)] sm:min-h-[34px]"
+          }`}
+          style={effect === "flip" ? { perspective: "680px" } : undefined}
+        >
+          {effect === "wave" && (
+            <div
+              key={`${activeIdx}-${cycleKey}`}
+              className={`relative inline-flex flex-wrap items-center justify-center leading-relaxed ${fontClass} ${textColorClass} ${
+                compact ? "text-[11px]" : "text-xs sm:text-[15.5px]"
+              }`}
+              style={{ textShadow }}
+            >
+              {currentChars.map((ch, i) => (
+                <span
+                  key={i}
+                  className="subtitle-char-wave"
+                  style={{
+                    animationDelay: `${Math.min(i * 28, 720)}ms`,
+                  }}
+                >
+                  {ch === " " ? "\u00A0" : ch}
+                </span>
+              ))}
+              {/* Subtle Prismatic Light Sheen Sweep */}
+              <span
+                aria-hidden="true"
+                className="subtitle-shimmer-beam pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-transparent via-white/55 to-transparent mix-blend-overlay"
+              />
+            </div>
+          )}
+
+          {effect === "typewriter" && (
+            <div
+              className={`inline-flex items-center justify-center leading-relaxed ${fontClass} ${textColorClass} ${
+                compact ? "text-[11px]" : "text-xs sm:text-[15.5px]"
+              }`}
+              style={{ textShadow }}
+            >
+              <span>{currentChars.slice(0, typedCount).join("")}</span>
+              <span
+                aria-hidden="true"
+                className={`subtitle-cursor-blink ml-1 inline-block rounded-full ${
+                  compact ? "h-3 w-[1.5px]" : "h-4 w-[2px]"
+                } ${
+                  isLightSurface
+                    ? "bg-sky-600 shadow-[0_0_8px_rgba(2,132,199,0.55)]"
+                    : "bg-sky-300 shadow-[0_0_10px_rgba(125,211,252,0.95)]"
+                }`}
+              />
+            </div>
+          )}
+
+          {effect === "flip" && (
+            <div
+              className={`relative w-full ${
+                compact ? "h-5 min-w-[180px]" : "h-7 min-w-[260px] sm:h-8 sm:min-w-[420px]"
               }`}
             >
-              {line}
-            </span>
-          );
-        })}
+              {effectiveLines.map((line, idx) => {
+                const isCurrent = idx === activeIdx;
+                const isPrev =
+                  idx ===
+                  (activeIdx - 1 + effectiveLines.length) %
+                    effectiveLines.length;
+                return (
+                  <span
+                    key={`${idx}-${line.slice(0, 12)}`}
+                    aria-hidden={!isCurrent}
+                    style={{
+                      transform: isCurrent
+                        ? "rotateX(0deg) translate3d(0, 0%, 0)"
+                        : isPrev
+                          ? "rotateX(75deg) translate3d(0, -90%, 0)"
+                          : "rotateX(-75deg) translate3d(0, 90%, 0)",
+                      opacity: isCurrent ? 1 : 0,
+                      textShadow,
+                    }}
+                    className={`absolute inset-0 flex items-center justify-center truncate px-1 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${fontClass} ${textColorClass} ${
+                      compact ? "text-[11px]" : "text-xs sm:text-[15.5px]"
+                    }`}
+                  >
+                    {line}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="flex shrink-0 items-center gap-1.5"
+        >
+          <span
+            className={`text-[9px] leading-none ${ornamentClass}`}
+          >
+            ✦
+          </span>
+          <span
+            className={`h-[1px] bg-gradient-to-r ${lineGradRight} ${
+              compact ? "w-5" : "w-8 sm:w-14"
+            }`}
+          />
+        </span>
       </div>
-      <span className={`h-[1px] shrink-0 ${compact ? "w-4" : "w-7"} ${lineColorClass}`} />
+
+      {/* Whisper-Thin Crystal Progress Pips (Shown When 2+ Lines Exist) */}
+      {effectiveLines.length > 1 && (
+        <div
+          aria-hidden="true"
+          className={`flex items-center gap-1.5 ${compact ? "mt-2" : "mt-3"}`}
+        >
+          {effectiveLines.map((_, idx) => {
+            const isCurrent = idx === activeIdx;
+            return (
+              <span
+                key={idx}
+                className={`relative overflow-hidden rounded-full transition-all duration-400 ${
+                  isCurrent
+                    ? compact
+                      ? "h-[2.5px] w-6"
+                      : "h-[3px] w-8"
+                    : compact
+                      ? "h-[2.5px] w-1.5"
+                      : "h-[3px] w-1.5"
+                } ${
+                  isLightSurface ? "bg-slate-400/30" : "bg-white/25"
+                }`}
+              >
+                {isCurrent && effect !== "typewriter" && (
+                  <span
+                    key={`${activeIdx}-${cycleKey}`}
+                    className={`subtitle-progress-bar absolute inset-0 rounded-full ${
+                      isLightSurface
+                        ? "bg-gradient-to-r from-sky-500 to-cyan-400"
+                        : "bg-gradient-to-r from-sky-300 via-white to-pink-200"
+                    }`}
+                  />
+                )}
+                {isCurrent && effect === "typewriter" && (
+                  <span
+                    className={`absolute inset-0 rounded-full ${
+                      isLightSurface ? "bg-sky-500" : "bg-sky-300"
+                    }`}
+                  />
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -188,7 +379,9 @@ export function HomeWallpaperMode({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const phaseTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
   const prevOverflowRef = useRef<string>("");
+  const prevPaddingRightRef = useRef<string>("");
   const phaseRef = useRef<WallpaperPhase>("closed");
 
   useEffect(() => {
@@ -240,14 +433,23 @@ export function HomeWallpaperMode({
     }
   }, [mounted, showCenterTitle]);
 
-  const clearPhaseTimer = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (phaseTimerRef.current !== null) {
       window.clearTimeout(phaseTimerRef.current);
       phaseTimerRef.current = null;
     }
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
   }, []);
 
-  // Drive silky 3-phase lifecycle: closed -> entering (pull-down) -> open -> exiting (pull-up) -> closed
+  const restoreScrollLock = useCallback(() => {
+    document.body.style.overflow = prevOverflowRef.current;
+    document.body.style.paddingRight = prevPaddingRightRef.current;
+  }, []);
+
+  // Zero-reflow silky 3-phase lifecycle: closed -> entering (pull-down) -> open -> exiting (pull-up) -> closed
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -255,8 +457,18 @@ export function HomeWallpaperMode({
 
     if (open) {
       if (phaseRef.current === "open" || phaseRef.current === "entering") return;
-      clearPhaseTimer();
+      clearTimers();
+
+      // Compensate Windows scrollbar width BEFORE locking overflow so zero 15px layout jump happens!
+      const scrollbarW = Math.max(
+        0,
+        window.innerWidth - document.documentElement.clientWidth
+      );
       prevOverflowRef.current = document.body.style.overflow;
+      prevPaddingRightRef.current = document.body.style.paddingRight;
+      if (scrollbarW > 0) {
+        document.body.style.paddingRight = `${scrollbarW}px`;
+      }
       document.body.style.overflow = "hidden";
 
       if (prefersReduced) {
@@ -265,15 +477,18 @@ export function HomeWallpaperMode({
         return;
       }
 
-      document.documentElement.dataset.wallpaperMode = "entering";
-      setPhase("entering");
-      phaseTimerRef.current = window.setTimeout(() => {
-        document.documentElement.dataset.wallpaperMode = "true";
-        setPhase("open");
-        phaseTimerRef.current = null;
-      }, ENTER_DURATION_MS);
+      // Sync to animation frame for butter-smooth Frame-1 GPU compositing
+      rafRef.current = window.requestAnimationFrame(() => {
+        document.documentElement.dataset.wallpaperMode = "entering";
+        setPhase("entering");
+        phaseTimerRef.current = window.setTimeout(() => {
+          document.documentElement.dataset.wallpaperMode = "true";
+          setPhase("open");
+          phaseTimerRef.current = null;
+        }, ENTER_DURATION_MS);
+      });
     } else if (phaseRef.current !== "closed") {
-      clearPhaseTimer();
+      clearTimers();
       setPickerOpen(false);
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
@@ -281,33 +496,35 @@ export function HomeWallpaperMode({
 
       if (prefersReduced) {
         delete document.documentElement.dataset.wallpaperMode;
-        document.body.style.overflow = prevOverflowRef.current;
+        restoreScrollLock();
         setPhase("closed");
         return;
       }
 
-      document.documentElement.dataset.wallpaperMode = "exiting";
-      setPhase("exiting");
-      phaseTimerRef.current = window.setTimeout(() => {
-        delete document.documentElement.dataset.wallpaperMode;
-        document.body.style.overflow = prevOverflowRef.current;
-        setPhase("closed");
-        phaseTimerRef.current = null;
-      }, EXIT_DURATION_MS);
+      rafRef.current = window.requestAnimationFrame(() => {
+        document.documentElement.dataset.wallpaperMode = "exiting";
+        setPhase("exiting");
+        phaseTimerRef.current = window.setTimeout(() => {
+          delete document.documentElement.dataset.wallpaperMode;
+          restoreScrollLock();
+          setPhase("closed");
+          phaseTimerRef.current = null;
+        }, EXIT_DURATION_MS);
+      });
     }
-  }, [open, clearPhaseTimer]);
+  }, [open, clearTimers, restoreScrollLock]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      clearPhaseTimer();
+      clearTimers();
       delete document.documentElement.dataset.wallpaperMode;
-      document.body.style.overflow = prevOverflowRef.current;
+      restoreScrollLock();
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
     };
-  }, [clearPhaseTimer]);
+  }, [clearTimers, restoreScrollLock]);
 
   // Track browser fullscreen state
   useEffect(() => {
@@ -447,6 +664,7 @@ export function HomeWallpaperMode({
       data-phase={phase}
       data-font={backdropCfg.wallpaperTitleFont}
       data-subtitle-font={backdropCfg.wallpaperSubtitleFont}
+      data-subtitle-effect={backdropCfg.wallpaperSubtitleEffect}
       onClick={() => {
         if (isExiting) return;
         if (pickerOpen) {
@@ -457,7 +675,7 @@ export function HomeWallpaperMode({
         isExiting ? "pointer-events-none" : ""
       }`}
     >
-      {/* Centered Sculptural "Maki Cat" Wordmark + Rolling Custom Subtitle + Bilibili & GitHub Small Icons */}
+      {/* Centered Sculptural "Maki Cat" Wordmark + Creative Kinetic Subtitle + Bilibili & GitHub Small Icons */}
       <div
         aria-hidden={!showCenterTitle}
         data-testid="wallpaper-center-title"
@@ -466,7 +684,7 @@ export function HomeWallpaperMode({
         }`}
       >
         <div
-          className={`flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`flex flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             showCenterTitle
               ? "scale-100 opacity-100 blur-0"
               : "scale-95 opacity-0 blur-[4px]"
@@ -490,11 +708,13 @@ export function HomeWallpaperMode({
             </span>
           </div>
 
-          {/* Rolling Custom Subtitle (Admin Editable Content & Font, No Image Title) */}
+          {/* Creative Kinetic Custom Subtitle (Admin Editable Content, Font & Animation Style) */}
           <WallpaperRollingSubtitle
             lines={backdropCfg.wallpaperSubtitleLines}
             fontId={backdropCfg.wallpaperSubtitleFont}
+            effect={backdropCfg.wallpaperSubtitleEffect}
             isLightSurface={isLightSolid}
+            interactive={showCenterTitle && !isExiting}
           />
 
           {/* Social Small Icon Row: Bilibili + GitHub */}
@@ -538,7 +758,7 @@ export function HomeWallpaperMode({
         <div
           data-testid="wallpaper-inline-picker"
           onClick={(e) => e.stopPropagation()}
-          className="fixed inset-x-0 bottom-[84px] z-[98] mx-auto flex max-w-[820px] justify-center px-3 sm:bottom-[82px]"
+          className="deck-panel-enter fixed inset-x-0 bottom-[84px] z-[98] mx-auto flex max-w-[820px] justify-center px-3 sm:bottom-[82px]"
         >
           <div className="w-full overflow-hidden rounded-3xl border border-white/22 bg-slate-950/76 p-3 text-white shadow-[0_24px_64px_-16px_rgba(2,6,23,0.85)] backdrop-blur-2xl">
             <div className="mb-2 flex items-center justify-between px-1 text-[11px] font-bold text-white/80">

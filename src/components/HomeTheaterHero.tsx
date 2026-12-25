@@ -9,12 +9,16 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  ChevronDown,
   Clock3,
   Copy,
   Gamepad2,
   Github,
+  Image as ImageIcon,
+  LayoutGrid,
   MapPin,
   Maximize2,
+  Palette,
   Snowflake,
   Sparkles,
   Tv,
@@ -24,8 +28,11 @@ import type { BackgroundScene, GameUidEntry } from "@/lib/site-settings";
 import {
   DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
+  isLightHexColor,
+  normalizeBackdropSettings,
   normalizeGreetingSettings,
   resolveTimeGreeting,
+  SITE_SOLID_COLORS,
   type GreetingSettings,
   type PaperPlaneSettings,
   type SiteBackdropSettings,
@@ -209,10 +216,18 @@ export function HomeTheaterHero({
   const [clock, setClock] = useState<ClockSnap | null>(null);
   const [mounted, setMounted] = useState(false);
   const [wallpaperModeOpen, setWallpaperModeOpen] = useState(false);
+  const [modeMenuPhase, setModeMenuPhase] = useState<
+    "closed" | "open" | "exiting"
+  >("closed");
+  const [backdropState, setBackdropState] = useState<SiteBackdropSettings>(() =>
+    normalizeBackdropSettings(backdrop)
+  );
   const [uidPhase, setUidPhase] = useState<"closed" | "loading" | "open" | "exiting">("closed");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const uidTimerRef = useRef<number | null>(null);
+  const modeMenuTimerRef = useRef<number | null>(null);
+  const modeMenuWrapRef = useRef<HTMLDivElement | null>(null);
   const topMetaRef = useRef<HTMLDivElement | null>(null);
   const poetryRef = useRef<HTMLDivElement | null>(null);
   const leftWingRef = useRef<HTMLDivElement | null>(null);
@@ -223,10 +238,22 @@ export function HomeTheaterHero({
   }, [greetings]);
 
   useEffect(() => {
+    setBackdropState(normalizeBackdropSettings(backdrop));
+  }, [backdrop]);
+
+  useEffect(() => {
     const onSettingsUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<{ greetings?: GreetingSettings }>).detail;
+      const detail = (
+        e as CustomEvent<{
+          greetings?: GreetingSettings;
+          backdrop?: SiteBackdropSettings;
+        }>
+      ).detail;
       if (detail?.greetings) {
         setGreetingCfg(normalizeGreetingSettings(detail.greetings));
+      }
+      if (detail?.backdrop) {
+        setBackdropState(normalizeBackdropSettings(detail.backdrop));
       }
     };
     window.addEventListener("yukilog:site-settings-updated", onSettingsUpdated);
@@ -237,6 +264,85 @@ export function HomeTheaterHero({
       );
     };
   }, []);
+
+  const closeModeMenu = useCallback((afterClosed?: () => void) => {
+    if (modeMenuTimerRef.current !== null) {
+      window.clearTimeout(modeMenuTimerRef.current);
+      modeMenuTimerRef.current = null;
+    }
+    setModeMenuPhase((curr) => {
+      if (curr === "closed") {
+        if (afterClosed) afterClosed();
+        return curr;
+      }
+      modeMenuTimerRef.current = window.setTimeout(() => {
+        setModeMenuPhase("closed");
+        modeMenuTimerRef.current = null;
+        if (afterClosed) afterClosed();
+      }, 190);
+      return "exiting";
+    });
+  }, []);
+
+  const toggleModeMenu = useCallback(() => {
+    if (modeMenuPhase === "open") {
+      closeModeMenu();
+    } else {
+      if (modeMenuTimerRef.current !== null) {
+        window.clearTimeout(modeMenuTimerRef.current);
+        modeMenuTimerRef.current = null;
+      }
+      setModeMenuPhase("open");
+    }
+  }, [modeMenuPhase, closeModeMenu]);
+
+  const applyQuickBackdrop = useCallback(
+    (patch: Partial<SiteBackdropSettings>) => {
+      const next = normalizeBackdropSettings({
+        ...backdropState,
+        ...patch,
+      });
+      setBackdropState(next);
+      document.documentElement.dataset.backdropMode = next.mode;
+      document.documentElement.dataset.solidTone = isLightHexColor(
+        next.solidColor
+      )
+        ? "light"
+        : "dark";
+      document.documentElement.style.setProperty(
+        "--site-solid-bg",
+        next.solidColor
+      );
+      window.dispatchEvent(
+        new CustomEvent("yukilog:site-settings-updated", {
+          detail: { backdrop: next },
+        })
+      );
+    },
+    [backdropState]
+  );
+
+  // Dismiss 3-category mode menu on outside click or Escape
+  useEffect(() => {
+    if (modeMenuPhase !== "open") return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        modeMenuWrapRef.current &&
+        !modeMenuWrapRef.current.contains(e.target as Node)
+      ) {
+        closeModeMenu();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModeMenu();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modeMenuPhase, closeModeMenu]);
 
   const clockMood =
     greetingCfg.enabled && clock !== null
@@ -290,6 +396,9 @@ export function HomeTheaterHero({
     return () => {
       if (uidTimerRef.current !== null) {
         window.clearTimeout(uidTimerRef.current);
+      }
+      if (modeMenuTimerRef.current !== null) {
+        window.clearTimeout(modeMenuTimerRef.current);
       }
     };
   }, []);
@@ -486,16 +595,205 @@ export function HomeTheaterHero({
             >
               {String(displayIndex + 1).padStart(2, "0")} · {displayScene.title}
             </span>
-            <button
-              type="button"
-              data-testid="hero-wallpaper-mode-btn"
-              onClick={() => setWallpaperModeOpen(true)}
-              title="进入主页纯享壁纸模式（支持居中 Maki Cat 与自定义滚动短句）"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/65 bg-white/58 px-3 py-1.5 text-[11px] font-bold tracking-wider text-slate-900 shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/80 hover:bg-white/85 active:scale-95 dark:border-sky-200/22 dark:bg-slate-900/58 dark:text-sky-100 dark:hover:bg-slate-900/82"
-            >
-              <Maximize2 className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
-              <span>壁纸模式</span>
-            </button>
+            <div ref={modeMenuWrapRef} className="relative">
+              <button
+                type="button"
+                data-testid="hero-wallpaper-mode-btn"
+                aria-expanded={modeMenuPhase === "open"}
+                aria-haspopup="menu"
+                onClick={toggleModeMenu}
+                title="壁纸模式 · 纯色模式 · 切换壁纸"
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold tracking-wider shadow-sm backdrop-blur-md transition duration-200 hover:-translate-y-0.5 active:scale-95 ${
+                  modeMenuPhase === "open"
+                    ? "border-sky-400 bg-white/90 text-sky-800 shadow-[0_8px_24px_-8px_rgba(14,165,233,0.45)] dark:border-cyan-300/70 dark:bg-slate-900/90 dark:text-cyan-200"
+                    : "border-white/65 bg-white/58 text-slate-900 hover:border-sky-400/80 hover:bg-white/85 dark:border-sky-200/22 dark:bg-slate-900/58 dark:text-sky-100 dark:hover:bg-slate-900/82"
+                }`}
+              >
+                <Maximize2 className="h-3 w-3 text-sky-500 dark:text-cyan-300" />
+                <span>壁纸模式</span>
+                <ChevronDown
+                  className={`h-3 w-3 opacity-75 transition-transform duration-300 ${
+                    modeMenuPhase === "open" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* Animated 3-Category Crystal Mode Launcher (Wallpaper / Solid / Switch Wallpaper) */}
+              {modeMenuPhase !== "closed" && (
+                <div
+                  role="menu"
+                  aria-label="壁纸与展示模式选择"
+                  data-testid="hero-wallpaper-mode-menu"
+                  data-phase={modeMenuPhase}
+                  className={`ice-glass-strong absolute left-0 top-full z-50 mt-2.5 w-[272px] overflow-hidden rounded-3xl border border-white/75 p-2 shadow-[0_24px_60px_-16px_rgba(14,116,144,0.42)] backdrop-blur-2xl dark:border-sky-300/25 ${
+                    modeMenuPhase === "exiting"
+                      ? "wallpaper-menu-exit pointer-events-none"
+                      : "wallpaper-menu-enter"
+                  }`}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-sky-400 via-cyan-300 to-pink-300"
+                  />
+
+                  <div className="space-y-1">
+                    {/* Category 1: Wallpaper Pure Mode */}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="hero-mode-wallpaper"
+                      style={{ animationDelay: "20ms" }}
+                      onClick={() => {
+                        if (backdropState.mode === "solid") {
+                          applyQuickBackdrop({ mode: "wallpaper" });
+                        }
+                        closeModeMenu(() => setWallpaperModeOpen(true));
+                      }}
+                      className="wallpaper-menu-item-in group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition duration-200 hover:bg-sky-500/12 active:scale-[0.98]"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/25 text-sky-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-cyan-300">
+                        <ImageIcon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                            壁纸模式
+                          </span>
+                          <span className="rounded-full bg-sky-500/14 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-700 dark:text-sky-200">
+                            全屏纯享
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[10.5px] text-[var(--fg-muted)]">
+                          下拉隐藏主页，居中展示 Maki Cat 与星霜短句
+                        </p>
+                      </div>
+                    </button>
+
+                    {/* Category 2: Solid-Color Mode (Site Backdrop + Body) */}
+                    <div
+                      style={{ animationDelay: "65ms" }}
+                      className={`wallpaper-menu-item-in rounded-2xl transition duration-200 ${
+                        backdropState.mode === "solid"
+                          ? "bg-indigo-500/10 ring-1 ring-indigo-400/35"
+                          : "hover:bg-indigo-500/10"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="hero-mode-solid"
+                        onClick={() => {
+                          const nextMode =
+                            backdropState.mode === "solid"
+                              ? "wallpaper"
+                              : "solid";
+                          applyQuickBackdrop({ mode: nextMode });
+                          if (nextMode === "wallpaper") {
+                            closeModeMenu();
+                          }
+                        }}
+                        className="group flex w-full items-center gap-3 px-3 py-2.5 text-left active:scale-[0.98]"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-400/25 text-indigo-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-indigo-300">
+                          <Palette className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                              纯色模式
+                            </span>
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold ${
+                                backdropState.mode === "solid"
+                                  ? "bg-indigo-500 text-white"
+                                  : "bg-indigo-500/14 text-indigo-700 dark:text-indigo-200"
+                              }`}
+                            >
+                              {backdropState.mode === "solid"
+                                ? "已开启 · 点此关闭"
+                                : "极简纯色"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[10.5px] text-[var(--fg-muted)]">
+                            壁纸与主页主体一键切为极简纯色风格
+                          </p>
+                        </div>
+                      </button>
+
+                      {backdropState.mode === "solid" && (
+                        <div
+                          data-testid="hero-mode-solid-swatches"
+                          className="flex flex-wrap items-center gap-1.5 border-t border-indigo-400/15 px-3 pb-2.5 pt-2"
+                        >
+                          {SITE_SOLID_COLORS.map((preset) => {
+                            const selected =
+                              backdropState.solidColor.toLowerCase() ===
+                              preset.hex.toLowerCase();
+                            return (
+                              <button
+                                key={preset.hex}
+                                type="button"
+                                title={preset.name}
+                                aria-label={`切换纯色：${preset.name}`}
+                                onClick={() =>
+                                  applyQuickBackdrop({
+                                    mode: "solid",
+                                    solidColor: preset.hex,
+                                  })
+                                }
+                                style={{ backgroundColor: preset.hex }}
+                                className={`h-5 w-5 rounded-full border transition-transform hover:scale-110 ${
+                                  selected
+                                    ? "scale-110 border-sky-400 ring-2 ring-sky-400/50"
+                                    : "border-slate-400/45"
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Category 3: Switch Wallpaper (5x2 Crystal Gallery Modal) */}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="hero-mode-switch-wallpaper"
+                      style={{ animationDelay: "110ms" }}
+                      onClick={() => {
+                        if (backdropState.mode === "solid") {
+                          applyQuickBackdrop({ mode: "wallpaper" });
+                        }
+                        closeModeMenu(() => {
+                          window.dispatchEvent(
+                            new CustomEvent("yukilog:open-backdrop-deck")
+                          );
+                        });
+                      }}
+                      className="wallpaper-menu-item-in group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition duration-200 hover:bg-pink-500/10 active:scale-[0.98]"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500/18 to-sky-400/22 text-pink-600 shadow-inner transition-transform duration-300 group-hover:scale-105 dark:text-pink-300">
+                        <LayoutGrid className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                            切换壁纸
+                          </span>
+                          <span className="font-mono text-[10px] font-bold text-[var(--fg-muted)]">
+                            {String(displayIndex + 1).padStart(2, "0")} ·{" "}
+                            {displayScene.title}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[10.5px] text-[var(--fg-muted)]">
+                          打开 5×2 雪境画布挑选 2K 动态壁纸
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div
@@ -764,7 +1062,7 @@ export function HomeTheaterHero({
       {/* Fullscreen Homepage Wallpaper Showcase Mode */}
       <HomeWallpaperMode
         open={wallpaperModeOpen}
-        backdropConfig={backdrop}
+        backdropConfig={backdropState}
         bilibiliUrl={bilibiliUrl}
         githubUrl={githubUrl}
         onClose={() => setWallpaperModeOpen(false)}

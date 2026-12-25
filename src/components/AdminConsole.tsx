@@ -79,6 +79,7 @@ import {
   SITE_SOLID_COLORS,
   SITE_THEME_PALETTES,
   WALLPAPER_FONT_PRESETS,
+  WALLPAPER_SUBTITLE_EFFECTS,
   type GalleryAlbum,
   type GreetingSettings,
   type MascotSettings,
@@ -4162,6 +4163,7 @@ export function AdminConsole() {
                     <WallpaperRollingSubtitle
                       lines={backdrop.wallpaperSubtitleLines || []}
                       fontId={backdrop.wallpaperSubtitleFont || "wenkai"}
+                      effect={backdrop.wallpaperSubtitleEffect || "wave"}
                       isLightSurface={isSolid && isLightSolid}
                       compact
                     />
@@ -4268,8 +4270,45 @@ export function AdminConsole() {
                       </div>
 
                       <div>
+                        <span className="mb-1.5 block text-xs font-bold text-[var(--fg-secondary)]">
+                          下方短句创意动效
+                        </span>
+                        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                          {WALLPAPER_SUBTITLE_EFFECTS.map((ef) => {
+                            const active =
+                              (backdrop.wallpaperSubtitleEffect || "wave") ===
+                              ef.id;
+                            return (
+                              <button
+                                key={ef.id}
+                                type="button"
+                                data-testid={`admin-wallpaper-subeffect-${ef.id}`}
+                                onClick={() =>
+                                  patchBackdrop({
+                                    wallpaperSubtitleEffect: ef.id,
+                                  })
+                                }
+                                className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                                  active
+                                    ? "border-sky-400 bg-sky-500/16 text-sky-700 ring-1 ring-sky-400/35 dark:text-sky-200"
+                                    : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] hover:border-sky-400/60 dark:bg-slate-900/50"
+                                }`}
+                              >
+                                <div className="text-[11px] font-extrabold">
+                                  {ef.name}
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
+                                  {ef.desc}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
                         <label className={LABEL_CLASS}>
-                          下方自定义滚动内容（一行一条，多条自动上下丝滑轮播，单条平滑横向滚动；留空使用默认冬日短句）
+                          下方自定义滚动内容（一行一条，多条自动轮播切换，点击短句也可手动切下一句；留空使用默认冬日短句）
                         </label>
                         <textarea
                           rows={3}
