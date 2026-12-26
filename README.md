@@ -6,6 +6,8 @@
 - Bilibili 主页：[真纪Makiovo](https://space.bilibili.com/12949796)
 - Agent Skills 仓库：[MakisamaYo/agent-skills](https://github.com/MakisamaYo/agent-skills)
 
+> **开源与部署说明**：本仓库仅公开网站前后端源代码与基础示例数据，**不包含作者的线上服务器配置、域名托管环境、后台管理口令及私人运行数据**。站长不提供公共后台或免费托管服务；如需自行搭建同款站点，请参照下方指南自行准备服务器与域名，或使用 Vercel / Netlify / Zeabur 等第三方云平台免费额度进行独立部署。
+
 ---
 
 ## 一、核心功能介绍
@@ -155,9 +157,23 @@ npm run build      # 构建生产版本
 npm run start      # 启动生产服务
 ```
 
-### 4. Linux 服务器生产部署（Nginx + PM2）
+### 4. 没有服务器和域名如何自行搭建（第三方云平台方案）
 
-1. 在服务器项目目录创建 `.env.production`：
+如果你暂时没有购买自己的 VPS 服务器和独立域名，可以 Fork 本仓库后，自行使用支持 Next.js 的云平台免费额度 + 平台自带二级域名部署：
+
+1. **Netlify（推荐，支持内置对象持久化）**
+   - Fork 仓库并在 Netlify 导入构建，构建命令 `npm run build`。
+   - 在平台环境变量中配置 `STUDIO_ADMIN_TOKEN`（自行设置复杂口令）与 `NEXT_PUBLIC_SITE_URL`（填写平台分配的 `https://xxx.netlify.app` 域名）。
+   - 项目内置 `@netlify/blobs` 适配层，可直接在线保存文章、碎碎念、相册与媒体上传。
+2. **Vercel / Zeabur / Render 等平台**
+   - Fork 仓库并导入项目，使用平台分配的免费二级域名访问，并务必配置自己的 `STUDIO_ADMIN_TOKEN`。
+   - 注意：Serverless 平台的本地磁盘通常为只读/临时存储；如需在后台在线写作与上传媒体，请参照 `.env.example` 自行申请并配置免费云服务（GitHub Contents API Token 持久化文本内容 + Cloudflare R2 / S3 存储图片音视频 + Upstash Redis 存储点赞与评论）。
+3. **纯本地运行**
+   - 若仅作本地学习或离线体验，直接按「本地开发」步骤运行即可，所有内容与媒体默认保存在本地 `content/` 与 `public/uploads/` 目录。
+
+### 5. 自有 Linux 服务器生产部署（Nginx + PM2）
+
+1. 在服务器项目目录创建 `.env.production`（请务必使用强随机口令，切勿提交到公开仓库）：
 
 ```env
 NEXT_PUBLIC_SITE_URL=https://your-domain.com
@@ -173,7 +189,7 @@ pm2 start npm --name "makicat-blog" -- start
 pm2 save
 ```
 
-3. 配置 Nginx HTTPS 反向代理至本地 Node.js 端口（默认 `3000`），并按需调大 `client_max_body_size`（例如 `120M`）以支持高清音视频上传。
+3. 配置 Nginx HTTPS 反向代理至本地 Node.js 端口（默认 `3000`），按需设置 `client_max_body_size`（例如 `120M`）以支持高清音视频上传，并建议在 Nginx 层配合基础限流规则与定期备份 `content/`、`public/uploads/` 及 `.env.production`。
 
 4. **后续迭代更新注意事项**：拉取新代码前请先备份 `.env.production`、`content/` 与 `public/uploads/`，拉取完成后恢复上述运行数据目录，再执行 `rm -rf .next && npm run build && pm2 restart makicat-blog`，避免覆盖线上文章、媒体与访客记录。
 

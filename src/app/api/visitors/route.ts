@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyAdminRequest } from "@/lib/auth";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 import {
   isBotUserAgent,
   readVisitorSummaryAsync,
@@ -23,6 +24,19 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const clientKey = getClientRateLimitKey(request);
+    const rate = checkRateLimit("visitors-post", clientKey, 24, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      const summary = await readVisitorSummaryAsync();
+      return NextResponse.json(
+        { ok: true, summary, throttled: true },
+        {
+          status: 200,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
+    }
+
     const userAgent = request.headers.get("user-agent") || "";
     const body = (await request.json().catch(() => ({}))) as {
       action?: string;

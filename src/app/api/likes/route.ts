@@ -2,10 +2,12 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { isUpstashConfigured, kvGet, kvIncrBy, kvSet } from "@/lib/kv";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const LIKES_FILE = path.join(process.cwd(), "content", ".likes.json");
+const MAX_LOCAL_KEYS = 500;
 const memoryFallback = new Map<string, number>();
 
 function readLikesStore(): Record<string, number> {
@@ -44,7 +46,9 @@ function defaultCountForKey(key: string): number {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const key = (searchParams.get("key") || "").replace(/[^a-zA-Z0-9-_:]/g, "");
+  const key = (searchParams.get("key") || "")
+    .replace(/[^a-zA-Z0-9-_:]/g, "")
+    .slice(0, 64);
   if (!key) {
     return NextResponse.json({ error: "Missing key" }, { status: 400 });
   }
@@ -63,8 +67,22 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const clientKey = getClientRateLimitKey(request);
+    const rate = checkRateLimit("likes-post", clientKey, 30, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "点赞太快啦，请稍后再试" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const body = (await request.json()) as { key?: string };
-    const key = (body.key || "").replace(/[^a-zA-Z0-9-_:]/g, "");
+    const key = (body.key || "")
+      .replace(/[^a-zA-Z0-9-_:]/g, "")
+      .slice(0, 64);
     if (!key) {
       return NextResponse.json({ error: "Missing key" }, { status: 400 });
     }
@@ -84,6 +102,12 @@ export async function POST(request: Request) {
     }
 
     const store = readLikesStore();
+    if (!(key in store) && Object.keys(store).length >= MAX_LOCAL_KEYS) {
+      return NextResponse.json(
+        { error: "Storage capacity limit reached" },
+        { status: 429 }
+      );
+    }
     const current = store[key] ?? defaultCountForKey(key);
     const nextCount = current + 1;
     store[key] = nextCount;

@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 import {
   detectStorageProvider,
   readJsonCollection,
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 const BLOB_KEY = "views-v1";
 const LOCAL_FILENAME = ".views.json";
 const LOCAL_PATH = path.join(process.cwd(), "content", LOCAL_FILENAME);
+const MAX_LOCAL_KEYS = 500;
 const memoryMap = new Map<string, number>();
 
 function seedBaseline(key: string): number {
@@ -54,7 +56,9 @@ async function saveMap(data: Record<string, number>): Promise<void> {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const key = (searchParams.get("key") || "").replace(/[^a-zA-Z0-9-_:]/g, "");
+  const key = (searchParams.get("key") || "")
+    .replace(/[^a-zA-Z0-9-_:]/g, "")
+    .slice(0, 64);
   if (!key) {
     return NextResponse.json({ error: "Missing key" }, { status: 400 });
   }
@@ -65,12 +69,32 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const clientKey = getClientRateLimitKey(request);
+    const rate = checkRateLimit("views-post", clientKey, 40, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many requests" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const body = (await request.json()) as { key?: string };
-    const key = (body.key || "").replace(/[^a-zA-Z0-9-_:]/g, "");
+    const key = (body.key || "")
+      .replace(/[^a-zA-Z0-9-_:]/g, "")
+      .slice(0, 64);
     if (!key) {
       return NextResponse.json({ error: "Missing key" }, { status: 400 });
     }
     const map = await loadMap();
+    if (!(key in map) && Object.keys(map).length >= MAX_LOCAL_KEYS) {
+      return NextResponse.json(
+        { ok: false, error: "Storage capacity limit reached" },
+        { status: 429 }
+      );
+    }
     const current = map[key] ?? seedBaseline(key);
     const next = current + 1;
     map[key] = next;

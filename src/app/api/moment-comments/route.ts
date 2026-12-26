@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/auth";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 import {
   ALLOWED_COMMENT_AVATARS,
   ALLOWED_NOTE_TONES,
@@ -59,7 +60,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "提交无效" }, { status: 400 });
     }
 
-    const momentId = (body.momentId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const momentId = (body.momentId || "")
+      .replace(/[^a-zA-Z0-9_-]/g, "")
+      .slice(0, 64);
     const content = (body.content || "").trim();
     const rawAuthor = (body.author || "").trim();
     const replyTo = (body.replyTo || "").trim().slice(0, 24) || undefined;
@@ -108,6 +111,40 @@ export async function POST(request: Request) {
     }
 
     const isAuthor = verifyAdminRequest(request);
+    if (!isAuthor) {
+      const clientKey = getClientRateLimitKey(request);
+      const ipLimit = checkRateLimit(
+        "comment-post-ip",
+        clientKey,
+        6,
+        10 * 60 * 1000
+      );
+      if (!ipLimit.allowed) {
+        return NextResponse.json(
+          { error: "留言太快啦，请稍等几分钟再发哦" },
+          {
+            status: 429,
+            headers: { "Retry-After": String(ipLimit.retryAfterSec) },
+          }
+        );
+      }
+      const globalLimit = checkRateLimit(
+        "comment-post-global",
+        "all",
+        30,
+        60 * 1000
+      );
+      if (!globalLimit.allowed) {
+        return NextResponse.json(
+          { error: "当前留言人数较多，请稍后再试" },
+          {
+            status: 429,
+            headers: { "Retry-After": String(globalLimit.retryAfterSec) },
+          }
+        );
+      }
+    }
+
     const isPostComment = momentId.startsWith("post-");
     const needsModeration = !isAuthor && !isPostComment;
 
@@ -139,6 +176,12 @@ export async function POST(request: Request) {
 
     const store = await readMomentCommentsMapAsync();
     const list = Array.isArray(store[momentId]) ? [...store[momentId]] : [];
+    if (!isAuthor && list.length >= 300) {
+      return NextResponse.json(
+        { error: "该条内容留言数量已达上限" },
+        { status: 429 }
+      );
+    }
     list.push(newComment);
     store[momentId] = list;
 
@@ -170,6 +213,23 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const clientKey = getClientRateLimitKey(request);
+    const likeLimit = checkRateLimit(
+      "comment-like-ip",
+      clientKey,
+      30,
+      5 * 60 * 1000
+    );
+    if (!likeLimit.allowed) {
+      return NextResponse.json(
+        { error: "操作过于频繁，请稍后再试" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(likeLimit.retryAfterSec) },
+        }
+      );
+    }
+
     const body = (await request.json()) as {
       momentId?: string;
       commentId?: string;
