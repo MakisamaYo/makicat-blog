@@ -22,6 +22,7 @@ import {
   getWallpaperFontClass,
   isLightHexColor,
   normalizeBackdropSettings,
+  splitWallpaperTitle,
   type SiteBackdropSettings,
   type WallpaperFontId,
   type WallpaperSubtitleEffect,
@@ -645,6 +646,7 @@ export const HomeWallpaperMode = memo(function HomeWallpaperMode({
   const displayIdx = String(displayIndex + 1).padStart(2, "0");
   const displayTotal = String(backgrounds.length).padStart(2, "0");
   const titleFontClass = getWallpaperFontClass(backdropCfg.wallpaperTitleFont);
+  const titleParts = splitWallpaperTitle(backdropCfg.wallpaperTitleText);
 
   const dockShellClass = isLightSolid
     ? "border-slate-900/14 bg-white/90 text-slate-800 shadow-[0_18px_46px_-14px_rgba(15,23,42,0.18)]"
@@ -704,6 +706,7 @@ export const HomeWallpaperMode = memo(function HomeWallpaperMode({
           }`}
         >
           <div
+            data-testid="wallpaper-center-wordmark"
             className={`text-[clamp(3.25rem,9vw,6.75rem)] leading-none transition-colors duration-300 ${titleFontClass} ${
               isLightSolid ? "text-slate-900" : "text-white"
             }`}
@@ -715,10 +718,12 @@ export const HomeWallpaperMode = memo(function HomeWallpaperMode({
                   : "0 8px 36px rgba(2, 8, 23, 0.52), 0 2px 10px rgba(2, 8, 23, 0.62)",
             }}
           >
-            <span>Maki </span>
-            <span className={isLightSolid ? "text-sky-600" : "text-sky-300"}>
-              Cat
-            </span>
+            <span>{titleParts.primary}</span>
+            {titleParts.accent && (
+              <span className={isLightSolid ? "text-sky-600" : "text-sky-300"}>
+                {titleParts.accent}
+              </span>
+            )}
           </div>
 
           {/* Creative Kinetic Custom Subtitle (Admin Editable Content, Font & Animation Style) */}
@@ -856,13 +861,13 @@ export const HomeWallpaperMode = memo(function HomeWallpaperMode({
               : "pointer-events-auto visible translate-y-0 scale-100 opacity-100"
           }`}
         >
-          {/* 1) Centered "Maki Cat" Toggle (ON / OFF) */}
+          {/* 1) Centered Title Toggle (ON / OFF) */}
           <button
             type="button"
             data-testid="wallpaper-toggle-title"
             aria-pressed={showCenterTitle}
             onClick={() => setShowCenterTitle((v) => !v)}
-            title="开启或关闭屏幕中央 Maki Cat 字标与社交图标（快捷键 M）"
+            title={`开启或关闭屏幕中央「${titleParts.full}」字标与社交图标（快捷键 M）`}
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
               showCenterTitle
                 ? isLightSolid
@@ -871,8 +876,8 @@ export const HomeWallpaperMode = memo(function HomeWallpaperMode({
                 : idleBtnClass
             }`}
           >
-            <Type className="h-3.5 w-3.5" />
-            <span>Maki Cat</span>
+            <Type className="h-3.5 w-3.5 shrink-0" />
+            <span className="max-w-[110px] truncate">{titleParts.full}</span>
             <span
               className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
                 showCenterTitle

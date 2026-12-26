@@ -78,6 +78,7 @@ import {
   normalizePaperPlaneSettings,
   SITE_SOLID_COLORS,
   SITE_THEME_PALETTES,
+  splitWallpaperTitle,
   WALLPAPER_FONT_PRESETS,
   WALLPAPER_SUBTITLE_EFFECTS,
   type GalleryAlbum,
@@ -4424,6 +4425,9 @@ export function AdminConsole() {
             const previewFontClass = getWallpaperFontClass(
               backdrop.wallpaperTitleFont
             );
+            const titlePreview = splitWallpaperTitle(
+              backdrop.wallpaperTitleText
+            );
             return (
               <div
                 id="admin-backdrop-section"
@@ -4436,7 +4440,7 @@ export function AdminConsole() {
                       <span>全站纯色模式 & 壁纸模式字体配置</span>
                     </h2>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      可一键将全站壁纸与卡片主体切换为极简纯色风格（点击即时预览），并自定义主页壁纸模式下居中「Maki Cat」字标的显示字体，点底部保存按钮后全站永久生效。
+                      可一键将全站壁纸与卡片主体切换为极简纯色风格（点击即时预览），并自定义主页壁纸模式下居中主标题文案、字体与下方滚动短句，点底部保存按钮后全站永久生效。
                     </p>
                   </div>
                   <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-200">
@@ -4600,20 +4604,22 @@ export function AdminConsole() {
 
                     <div
                       data-testid="admin-wallpaper-font-preview"
-                      className={`mt-3 text-4xl leading-none transition-all duration-300 ${previewFontClass} ${
+                      className={`mt-3 max-w-full break-words text-4xl leading-none transition-all duration-300 ${previewFontClass} ${
                         isSolid && isLightSolid ? "text-slate-900" : "text-white"
                       }`}
                     >
-                      <span>Maki </span>
-                      <span
-                        className={
-                          isSolid && isLightSolid
-                            ? "text-sky-600"
-                            : "text-sky-300"
-                        }
-                      >
-                        Cat
-                      </span>
+                      <span>{titlePreview.primary}</span>
+                      {titlePreview.accent && (
+                        <span
+                          className={
+                            isSolid && isLightSolid
+                              ? "text-sky-600"
+                              : "text-sky-300"
+                          }
+                        >
+                          {titlePreview.accent}
+                        </span>
+                      )}
                     </div>
 
                     <WallpaperRollingSubtitle
@@ -4646,11 +4652,31 @@ export function AdminConsole() {
                     </div>
                   </div>
 
-                  {/* 6 Title Font Cards */}
+                  {/* Title Text Input + 6 Title Font Cards */}
                   <div className="space-y-3 lg:col-span-7">
+                    <div className="rounded-2xl border border-sky-300/30 bg-white/45 p-3.5 dark:bg-slate-900/40">
+                      <label className={LABEL_CLASS}>
+                        居中主标题自定义文案（留空默认 Maki Cat；空格分隔时末尾词自动高亮冰蓝色）
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={36}
+                        data-testid="admin-wallpaper-title-input"
+                        value={backdrop.wallpaperTitleText ?? ""}
+                        onChange={(e) =>
+                          patchBackdrop(
+                            { wallpaperTitleText: e.target.value },
+                            true
+                          )
+                        }
+                        placeholder="Maki Cat"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+
                     <div>
                       <p className="mb-2 text-xs font-bold text-[var(--fg-secondary)]">
-                        居中主标题「Maki Cat」字体
+                        居中主标题字体
                       </p>
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                         {WALLPAPER_FONT_PRESETS.map((font) => {
@@ -4680,7 +4706,7 @@ export function AdminConsole() {
                               <div
                                 className={`my-2 truncate text-lg text-[var(--fg-primary)] ${font.className}`}
                               >
-                                Maki Cat
+                                {titlePreview.full}
                               </div>
                               <p className="text-[10px] leading-snug text-[var(--fg-muted)]">
                                 {font.description}

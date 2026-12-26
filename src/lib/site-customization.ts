@@ -370,6 +370,7 @@ export type WallpaperSubtitleEffect = "wave" | "typewriter" | "flip";
 export interface SiteBackdropSettings {
   mode: SiteBackdropMode;
   solidColor: string;
+  wallpaperTitleText: string;
   wallpaperTitleFont: WallpaperFontId;
   wallpaperSubtitleFont: WallpaperFontId;
   wallpaperSubtitleEffect: WallpaperSubtitleEffect;
@@ -469,14 +470,37 @@ export const WALLPAPER_FONT_PRESETS: WallpaperFontPreset[] = [
   },
 ];
 
+export const DEFAULT_WALLPAPER_TITLE_TEXT = "Maki Cat";
+
 export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
   mode: "wallpaper",
   solidColor: "#f8fafc",
+  wallpaperTitleText: DEFAULT_WALLPAPER_TITLE_TEXT,
   wallpaperTitleFont: "sans",
   wallpaperSubtitleFont: "wenkai",
   wallpaperSubtitleEffect: "wave",
   wallpaperSubtitleLines: [],
 };
+
+export function splitWallpaperTitle(raw?: string | null): {
+  full: string;
+  primary: string;
+  accent: string;
+} {
+  const full =
+    typeof raw === "string" && raw.trim()
+      ? raw.trim().slice(0, 36)
+      : DEFAULT_WALLPAPER_TITLE_TEXT;
+  const lastSpace = full.lastIndexOf(" ");
+  if (lastSpace > 0 && lastSpace < full.length - 1) {
+    return {
+      full,
+      primary: full.slice(0, lastSpace + 1),
+      accent: full.slice(lastSpace + 1),
+    };
+  }
+  return { full, primary: full, accent: "" };
+}
 
 export function isLightHexColor(hex: string): boolean {
   const clean = (hex || "").replace("#", "").trim();
@@ -511,6 +535,11 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
     /^#[0-9a-fA-F]{6}$/.test(input.solidColor.trim())
       ? input.solidColor.trim().toLowerCase()
       : DEFAULT_BACKDROP_SETTINGS.solidColor;
+  const wallpaperTitleText =
+    typeof input.wallpaperTitleText === "string" &&
+    input.wallpaperTitleText.trim()
+      ? input.wallpaperTitleText.trim().slice(0, 36)
+      : DEFAULT_WALLPAPER_TITLE_TEXT;
   const wallpaperTitleFont: WallpaperFontId = WALLPAPER_FONT_PRESETS.some(
     (f) => f.id === input.wallpaperTitleFont
   )
@@ -535,6 +564,7 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
   return {
     mode,
     solidColor,
+    wallpaperTitleText,
     wallpaperTitleFont,
     wallpaperSubtitleFont,
     wallpaperSubtitleEffect,
