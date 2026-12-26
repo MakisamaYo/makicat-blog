@@ -11,6 +11,8 @@ import {
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   CornerDownRight,
   Crown,
@@ -66,15 +68,18 @@ import type {
 import {
   DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
+  DEFAULT_MAGIC_CIRCLES_SETTINGS,
   DEFAULT_MAGIC_QUOTE_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
   DEFAULT_PAPER_PLANE_SETTINGS,
   GALLERY_ALBUMS,
   getWallpaperFontClass,
   isLightHexColor,
+  MAGIC_CIRCLE_STYLES,
   normalizeBackdropSettings,
   normalizeGalleryAlbum,
   normalizeGreetingSettings,
+  normalizeMagicCirclesSettings,
   normalizeMagicQuoteSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
@@ -85,6 +90,7 @@ import {
   WALLPAPER_SUBTITLE_EFFECTS,
   type GalleryAlbum,
   type GreetingSettings,
+  type MagicCirclesSettings,
   type MagicQuoteSettings,
   type MascotSettings,
   type PaperPlaneSettings,
@@ -399,9 +405,10 @@ export function AdminConsole() {
   const [galCaption, setGalCaption] = useState("");
   const [galFeatured, setGalFeatured] = useState(false);
 
-  // 7) Background Wallpaper Quick-Add State
+  // 7) Background Wallpaper Quick-Add & Collapsible Panel State
   const [newBgUrl, setNewBgUrl] = useState("");
   const [newBgTitle, setNewBgTitle] = useState("");
+  const [backgroundsCollapsed, setBackgroundsCollapsed] = useState(true);
 
   const showToast = useCallback(
     (type: "ok" | "err", text: string, href?: string) => {
@@ -5799,7 +5806,286 @@ export function AdminConsole() {
             );
           })()}
 
-          {/* Homepage / Site Background Wallpapers Manager */}
+          {/* Homepage Dual Celestial Magic Circles Manager */}
+          {(() => {
+            const backdrop = settings.backdrop || DEFAULT_BACKDROP_SETTINGS;
+            const mc: MagicCirclesSettings = normalizeMagicCirclesSettings(
+              backdrop.magicCircles
+            );
+            const patchMagicCircles = (patch: Partial<MagicCirclesSettings>) => {
+              patchBackdrop({
+                magicCircles: {
+                  ...mc,
+                  ...patch,
+                },
+              });
+            };
+            return (
+              <div
+                id="admin-magic-circles-section"
+                className="ice-glass space-y-4 rounded-[2rem] p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                      <Sparkles className="h-4 w-4 text-sky-500" />
+                      <span>背景双魔法阵管理（右上主阵 · 左下副阵）</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      控制主页与全站背景的 2 个旋转星盘魔法阵：支持分别开关、切换阵型样式、调节尺寸、透明度与转速（点击立即实时预览，保存后全站生效）。
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchBackdrop({
+                          magicCircles: { ...DEFAULT_MAGIC_CIRCLES_SETTINGS },
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-sky-300/40 bg-white/55 px-3 py-1.5 text-xs font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-sky-600 dark:bg-slate-900/45 dark:hover:text-sky-300"
+                    >
+                      恢复默认
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="admin-magic-circles-toggle"
+                      onClick={() =>
+                        patchMagicCircles({ enabled: !mc.enabled })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                        mc.enabled
+                          ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-300/50 bg-white/50 text-[var(--fg-muted)] dark:bg-slate-900/40"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          mc.enabled ? "bg-emerald-500" : "bg-slate-400"
+                        }`}
+                      />
+                      <span>
+                        {mc.enabled
+                          ? "双魔法阵已开启（点击关闭）"
+                          : "已关闭双魔法阵（点击开启）"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Individual Switches for Top-Right & Bottom-Left Magic Circles */}
+                <div
+                  className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+                    mc.enabled ? "opacity-100" : "opacity-55"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    data-testid="admin-magic-circle-topright"
+                    onClick={() =>
+                      patchMagicCircles({
+                        enabled: true,
+                        showTopRight: !mc.showTopRight,
+                      })
+                    }
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+                      mc.enabled && mc.showTopRight
+                        ? "border-sky-400/60 bg-sky-500/12 text-[var(--fg-primary)]"
+                        : "border-sky-300/25 bg-white/45 text-[var(--fg-muted)] dark:bg-slate-900/40"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-extrabold">右上角 · 主星盘魔法阵</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">
+                        位于首页右上蓝调微光处的大型星盘法阵
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        mc.enabled && mc.showTopRight
+                          ? "bg-sky-500 text-white"
+                          : "bg-slate-400/25 text-[var(--fg-muted)]"
+                      }`}
+                    >
+                      {mc.enabled && mc.showTopRight ? "显示" : "隐藏"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="admin-magic-circle-bottomleft"
+                    onClick={() =>
+                      patchMagicCircles({
+                        enabled: true,
+                        showBottomLeft: !mc.showBottomLeft,
+                      })
+                    }
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+                      mc.enabled && mc.showBottomLeft
+                        ? "border-sky-400/60 bg-sky-500/12 text-[var(--fg-primary)]"
+                        : "border-sky-300/25 bg-white/45 text-[var(--fg-muted)] dark:bg-slate-900/40"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-extrabold">左下角 · 副星盘魔法阵</p>
+                      <p className="mt-0.5 text-[11px] opacity-80">
+                        位于左下对角呼应的逆向旋转星盘法阵
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        mc.enabled && mc.showBottomLeft
+                          ? "bg-sky-500 text-white"
+                          : "bg-slate-400/25 text-[var(--fg-muted)]"
+                      }`}
+                    >
+                      {mc.enabled && mc.showBottomLeft ? "显示" : "隐藏"}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Style Selector */}
+                <div
+                  className={`space-y-3 ${
+                    mc.enabled ? "opacity-100" : "opacity-55"
+                  }`}
+                >
+                  <div>
+                    <p className="mb-1.5 text-xs font-bold text-[var(--fg-secondary)]">
+                      法阵几何样式
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {MAGIC_CIRCLE_STYLES.map((st) => {
+                        const active = mc.style === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            data-testid={`admin-magic-circle-style-${st.id}`}
+                            onClick={() =>
+                              patchMagicCircles({ enabled: true, style: st.id })
+                            }
+                            className={`rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                              active
+                                ? "border-sky-400 bg-sky-500/14 ring-1 ring-sky-400/35"
+                                : "border-sky-300/30 bg-white/50 hover:border-sky-400/60 dark:bg-slate-900/45"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-extrabold text-[var(--fg-primary)]">
+                                {st.name}
+                              </span>
+                              {active && (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-sky-500" />
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[10.5px] text-[var(--fg-muted)]">
+                              {st.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Size / Opacity / Speed Presets */}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div className="rounded-2xl border border-sky-300/25 bg-white/45 p-3 dark:bg-slate-900/40">
+                      <p className="mb-2 text-[11px] font-bold text-[var(--fg-secondary)]">
+                        尺寸比例（当前 {mc.scale.toFixed(1)}x）
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "小巧", val: 0.8 },
+                          { label: "标准", val: 1 },
+                          { label: "大气", val: 1.2 },
+                        ].map((opt) => (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              patchMagicCircles({ enabled: true, scale: opt.val })
+                            }
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                              Math.abs(mc.scale - opt.val) < 0.05
+                                ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] dark:bg-slate-900/50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-sky-300/25 bg-white/45 p-3 dark:bg-slate-900/40">
+                      <p className="mb-2 text-[11px] font-bold text-[var(--fg-secondary)]">
+                        线条透明度（当前 {Math.round(mc.opacity * 100)}%）
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "轻柔", val: 0.6 },
+                          { label: "标准", val: 1 },
+                          { label: "醒目", val: 1.35 },
+                        ].map((opt) => (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              patchMagicCircles({
+                                enabled: true,
+                                opacity: opt.val,
+                              })
+                            }
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                              Math.abs(mc.opacity - opt.val) < 0.05
+                                ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] dark:bg-slate-900/50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-sky-300/25 bg-white/45 p-3 dark:bg-slate-900/40">
+                      <p className="mb-2 text-[11px] font-bold text-[var(--fg-secondary)]">
+                        旋转速度（当前 {mc.speed === 0 ? "静止" : `${mc.speed.toFixed(1)}x`}）
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "静止", val: 0 },
+                          { label: "舒缓", val: 0.6 },
+                          { label: "标准", val: 1 },
+                          { label: "灵动", val: 1.6 },
+                        ].map((opt) => (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() =>
+                              patchMagicCircles({ enabled: true, speed: opt.val })
+                            }
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                              Math.abs(mc.speed - opt.val) < 0.05
+                                ? "border-sky-400 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                : "border-sky-300/30 bg-white/60 text-[var(--fg-secondary)] dark:bg-slate-900/50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Homepage / Site Background Wallpapers Manager (Collapsible) */}
           <div
             id="admin-backgrounds-section"
             className="ice-glass space-y-4 rounded-[2rem] p-6"
@@ -5818,6 +6104,28 @@ export function AdminConsole() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="admin-backgrounds-collapse-btn"
+                  aria-expanded={!backgroundsCollapsed}
+                  onClick={() => setBackgroundsCollapsed((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300/45 bg-white/65 px-3 py-2 text-xs font-bold text-[var(--fg-primary)] transition hover:border-sky-400 hover:bg-white/90 dark:bg-slate-900/55 dark:hover:bg-slate-900/80"
+                >
+                  {backgroundsCollapsed ? (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5 text-sky-500" />
+                      <span>
+                        展开壁纸列表 ({(settings.backgrounds || []).length})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5 text-sky-500" />
+                      <span>收起壁纸列表</span>
+                    </>
+                  )}
+                </button>
+
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/12 px-3.5 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-200">
                   <ImagePlus className="h-3.5 w-3.5" />
                   <span>{uploading ? "上传中..." : "上传新壁纸"}</span>
@@ -5833,6 +6141,7 @@ export function AdminConsole() {
                         const names = files.map((f) =>
                           f.name.replace(/\.[^.]+$/, "").slice(0, 24)
                         );
+                        setBackgroundsCollapsed(false);
                         void uploadBatchFiles(files, (urls) => {
                           appendBackgroundScenes(
                             urls.map((u, idx) => ({
@@ -5862,40 +6171,75 @@ export function AdminConsole() {
               </div>
             </div>
 
-            {/* Quick Add by URL */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-              <input
-                value={newBgTitle}
-                onChange={(e) => setNewBgTitle(e.target.value)}
-                placeholder="场景名称（如：冬日樱花雪）"
-                className={`${INPUT_CLASS} sm:col-span-4`}
-              />
-              <input
-                value={newBgUrl}
-                onChange={(e) => setNewBgUrl(e.target.value)}
-                placeholder="图片链接（/uploads/... /images/... 或 https://...）"
-                className={`${INPUT_CLASS} sm:col-span-6`}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const u = newBgUrl.trim();
-                  if (!u) return;
-                  appendBackgroundScenes([
-                    { url: u, title: newBgTitle.trim() || undefined },
-                  ]);
-                  setNewBgUrl("");
-                  setNewBgTitle("");
-                }}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-400/50 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/25 sm:col-span-2 dark:text-sky-200"
+            {/* Compact Thumbnail Strip When Collapsed */}
+            {backgroundsCollapsed ? (
+              <div
+                data-testid="admin-backgrounds-compact-strip"
+                className="flex items-center gap-2.5 overflow-x-auto pb-1"
               >
-                <Plus className="h-3.5 w-3.5" />
-                添加画布
-              </button>
-            </div>
+                {(settings.backgrounds || []).map((bg, idx) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => setBackgroundsCollapsed(false)}
+                    title={`点击展开编辑：${bg.title}`}
+                    className="group relative h-[64px] w-[112px] shrink-0 overflow-hidden rounded-xl border border-sky-300/35 bg-sky-100/40 text-left transition hover:-translate-y-0.5 hover:border-sky-400 dark:bg-slate-900/50"
+                  >
+                    <img
+                      src={getOptimizedImageUrl(bg.url, 320, 75)}
+                      alt={bg.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
+                    <span className="absolute left-1.5 top-1 rounded-full bg-slate-950/65 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-200">
+                      {idx === 0
+                        ? "★01"
+                        : String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="absolute inset-x-1.5 bottom-1 truncate text-[10px] font-semibold text-white">
+                      {bg.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <>
+                {/* Quick Add by URL */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                  <input
+                    value={newBgTitle}
+                    onChange={(e) => setNewBgTitle(e.target.value)}
+                    placeholder="场景名称（如：冬日樱花雪）"
+                    className={`${INPUT_CLASS} sm:col-span-4`}
+                  />
+                  <input
+                    value={newBgUrl}
+                    onChange={(e) => setNewBgUrl(e.target.value)}
+                    placeholder="图片链接（/uploads/... /images/... 或 https://...）"
+                    className={`${INPUT_CLASS} sm:col-span-6`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const u = newBgUrl.trim();
+                      if (!u) return;
+                      appendBackgroundScenes([
+                        { url: u, title: newBgTitle.trim() || undefined },
+                      ]);
+                      setNewBgUrl("");
+                      setNewBgTitle("");
+                    }}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-400/50 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/25 sm:col-span-2 dark:text-sky-200"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    添加画布
+                  </button>
+                </div>
 
-            {/* Wallpaper Cards Grid */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {/* Wallpaper Cards Grid */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {(settings.backgrounds || []).map((bg, idx) => (
                 <div
                   key={bg.id}
@@ -6028,6 +6372,8 @@ export function AdminConsole() {
                 </div>
               ))}
             </div>
+              </>
+            )}
           </div>
 
           {/* Author Profile & Site Tagline */}

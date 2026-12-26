@@ -151,6 +151,11 @@ export function AmbientBackdrop({
   const [dayPhase, setDayPhase] = useState<DayPhase>("day");
   const isDarkRef = useRef(isDark);
   const bgmPlayingRef = useRef(false);
+  const magicCirclesRef = useRef(backdropCfg.magicCircles);
+
+  useEffect(() => {
+    magicCirclesRef.current = backdropCfg.magicCircles;
+  }, [backdropCfg.magicCircles]);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -436,16 +441,22 @@ export function AmbientBackdrop({
       t: number,
       dark: boolean,
       energy: number,
-      pBlend: number
+      pBlend: number,
+      mcOpacity: number,
+      mcSpeed: number,
+      mcStyle: "hexagram" | "octagram" | "ring"
     ) => {
       ctx.save();
       ctx.translate(cx, cy);
 
-      const baseAlpha = (dark ? 0.34 : 0.38) + pBlend * 0.24;
+      const baseAlpha = Math.min(
+        0.92,
+        ((dark ? 0.34 : 0.38) + pBlend * 0.24) * mcOpacity
+      );
       const strokeIce = dark
         ? `rgba(125, 211, 252, ${baseAlpha.toFixed(3)})`
-        : `rgba(255, 255, 255, ${(baseAlpha + 0.14).toFixed(3)})`;
-      const strokeSakura = `rgba(249, 168, 212, ${(baseAlpha * (0.65 + pBlend * 0.55)).toFixed(3)})`;
+        : `rgba(255, 255, 255, ${Math.min(0.96, baseAlpha + 0.14 * mcOpacity).toFixed(3)})`;
+      const strokeSakura = `rgba(249, 168, 212, ${Math.min(0.92, baseAlpha * (0.65 + pBlend * 0.55)).toFixed(3)})`;
 
       // Outer celestial ring with subtle scale pulse on music
       const rScale = 1 + energy * 0.06 * pBlend;
@@ -453,7 +464,7 @@ export function AmbientBackdrop({
 
       // Ring 1: Outer solid + tick marks (slow clockwise)
       ctx.save();
-      ctx.rotate(t * (0.08 + pBlend * 0.14));
+      ctx.rotate(t * mcSpeed * (0.08 + pBlend * 0.14));
       ctx.strokeStyle = strokeIce;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
@@ -473,7 +484,7 @@ export function AmbientBackdrop({
 
       // Ring 2: Counter-rotating dashed orbit + orbiting glowing nodes
       ctx.save();
-      ctx.rotate(-t * (0.11 + pBlend * 0.22));
+      ctx.rotate(-t * mcSpeed * (0.11 + pBlend * 0.22));
       ctx.strokeStyle = strokeSakura;
       ctx.lineWidth = 1.1;
       ctx.setLineDash([6, 8]);
@@ -482,28 +493,63 @@ export function AmbientBackdrop({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 6-pointed inscribed snow-crystal hexagram (very subtle & iconic anime magic circle)
-      ctx.strokeStyle = strokeIce;
-      ctx.lineWidth = 0.85;
-      for (let tri = 0; tri < 2; tri++) {
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) {
-          const ang = (k / 3) * Math.PI * 2 + (tri * Math.PI) / 3;
-          const x = Math.cos(ang) * (radius * 0.72);
-          const y = Math.sin(ang) * (radius * 0.72);
-          if (k === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+      if (mcStyle === "hexagram") {
+        // 6-pointed inscribed snow-crystal hexagram
+        ctx.strokeStyle = strokeIce;
+        ctx.lineWidth = 0.85;
+        for (let tri = 0; tri < 2; tri++) {
+          ctx.beginPath();
+          for (let k = 0; k < 3; k++) {
+            const ang = (k / 3) * Math.PI * 2 + (tri * Math.PI) / 3;
+            const x = Math.cos(ang) * (radius * 0.72);
+            const y = Math.sin(ang) * (radius * 0.72);
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.stroke();
         }
-        ctx.closePath();
+      } else if (mcStyle === "octagram") {
+        // 8-pointed ornate dual-square octagram + inner compass ring
+        ctx.strokeStyle = strokeIce;
+        ctx.lineWidth = 0.9;
+        for (let sq = 0; sq < 2; sq++) {
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const ang = (k / 4) * Math.PI * 2 + (sq * Math.PI) / 4;
+            const x = Math.cos(ang) * (radius * 0.74);
+            const y = Math.sin(ang) * (radius * 0.74);
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Minimalist double orbital star-ring
+        ctx.strokeStyle = strokeIce;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.56, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // 3 orbiting starlight nodes
-      for (let n = 0; n < 3; n++) {
-        const ang = (n / 3) * Math.PI * 2;
+      // Orbiting starlight nodes
+      const nodeCount = mcStyle === "octagram" ? 4 : 3;
+      for (let n = 0; n < nodeCount; n++) {
+        const ang = (n / nodeCount) * Math.PI * 2;
         const nx = Math.cos(ang) * (radius * 0.79);
         const ny = Math.sin(ang) * (radius * 0.79);
-        drawFourPointStar(nx, ny, 3.6 + pBlend * 2.2, 0.85, n === 0 ? "sakura" : "ice");
+        drawFourPointStar(
+          nx,
+          ny,
+          3.6 + pBlend * 2.2,
+          Math.min(1, 0.85 * mcOpacity),
+          n % 2 === 0 ? "sakura" : "ice"
+        );
       }
       ctx.restore();
 
@@ -991,26 +1037,42 @@ export function AmbientBackdrop({
         }
       }
 
-      // ===== B. SIGNATURE ANIME CELESTIAL ASTROLABES (Static Star-Chart -> Playing 360° Spectrum Halo!) =====
-      const mainR = Math.min(width, height) * 0.21;
-      drawAstrolabe(
-        width * 0.86 - currMx * 24,
-        height * 0.24 - currMy * 16,
-        mainR,
-        t,
-        dark,
-        smoothEnergy,
-        playBlend
-      );
-      drawAstrolabe(
-        width * 0.11 - currMx * 18,
-        height * 0.78 - currMy * 12,
-        mainR * 0.68,
-        -t * 0.85,
-        dark,
-        smoothEnergy,
-        playBlend
-      );
+      // ===== B. SIGNATURE ANIME CELESTIAL ASTROLABES (Admin Configurable!) =====
+      const mc = magicCirclesRef.current;
+      if (mc?.enabled !== false) {
+        const mainR = Math.min(width, height) * 0.21 * (mc?.scale ?? 1);
+        const mcOpacity = mc?.opacity ?? 1;
+        const mcSpeed = mc?.speed ?? 1;
+        const mcStyle = mc?.style ?? "hexagram";
+        if (mc?.showTopRight !== false) {
+          drawAstrolabe(
+            width * 0.86 - currMx * 24,
+            height * 0.24 - currMy * 16,
+            mainR,
+            t,
+            dark,
+            smoothEnergy,
+            playBlend,
+            mcOpacity,
+            mcSpeed,
+            mcStyle
+          );
+        }
+        if (mc?.showBottomLeft !== false) {
+          drawAstrolabe(
+            width * 0.11 - currMx * 18,
+            height * 0.78 - currMy * 12,
+            mainR * 0.68,
+            -t * 0.85,
+            dark,
+            smoothEnergy,
+            playBlend,
+            mcOpacity,
+            mcSpeed,
+            mcStyle
+          );
+        }
+      }
 
       // ===== C. FLOATING CRYSTALLINE PRISM DIAMONDS (Always clearly visible) =====
       ctx.save();

@@ -425,6 +425,77 @@ export type WallpaperFontId =
 
 export type WallpaperSubtitleEffect = "wave" | "typewriter" | "flip";
 
+export type MagicCircleStyle = "hexagram" | "octagram" | "ring";
+
+export interface MagicCirclesSettings {
+  enabled: boolean;
+  showTopRight: boolean;
+  showBottomLeft: boolean;
+  style: MagicCircleStyle;
+  scale: number;
+  opacity: number;
+  speed: number;
+}
+
+export const MAGIC_CIRCLE_STYLES: Array<{
+  id: MagicCircleStyle;
+  name: string;
+  desc: string;
+}> = [
+  {
+    id: "hexagram",
+    name: "六芒星阵",
+    desc: "经典交错雪晶六芒星 + 刻度星轨",
+  },
+  {
+    id: "octagram",
+    name: "八芒星阵",
+    desc: "双重旋转菱方八芒圣印 + 璀璨节点",
+  },
+  {
+    id: "ring",
+    name: "极简星轨环",
+    desc: "去除内嵌多边形，仅留双层轻盈星轨",
+  },
+];
+
+export const DEFAULT_MAGIC_CIRCLES_SETTINGS: MagicCirclesSettings = {
+  enabled: true,
+  showTopRight: true,
+  showBottomLeft: true,
+  style: "hexagram",
+  scale: 1,
+  opacity: 1,
+  speed: 1,
+};
+
+export function normalizeMagicCirclesSettings(
+  raw?: unknown
+): MagicCirclesSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_MAGIC_CIRCLES_SETTINGS };
+  }
+  const input = raw as Partial<MagicCirclesSettings>;
+  const style: MagicCircleStyle =
+    input.style === "octagram" || input.style === "ring"
+      ? input.style
+      : "hexagram";
+  const clampNum = (v: unknown, min: number, max: number, fb: number) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fb;
+    return Math.round(Math.max(min, Math.min(max, n)) * 100) / 100;
+  };
+  return {
+    enabled: input.enabled !== false,
+    showTopRight: input.showTopRight !== false,
+    showBottomLeft: input.showBottomLeft !== false,
+    style,
+    scale: clampNum(input.scale, 0.7, 1.35, 1),
+    opacity: clampNum(input.opacity, 0.35, 1.5, 1),
+    speed: clampNum(input.speed, 0, 2, 1),
+  };
+}
+
 export interface SiteBackdropSettings {
   mode: SiteBackdropMode;
   solidColor: string;
@@ -433,6 +504,7 @@ export interface SiteBackdropSettings {
   wallpaperSubtitleFont: WallpaperFontId;
   wallpaperSubtitleEffect: WallpaperSubtitleEffect;
   wallpaperSubtitleLines: string[];
+  magicCircles: MagicCirclesSettings;
 }
 
 export const WALLPAPER_SUBTITLE_EFFECTS: Array<{
@@ -538,6 +610,7 @@ export const DEFAULT_BACKDROP_SETTINGS: SiteBackdropSettings = {
   wallpaperSubtitleFont: "wenkai",
   wallpaperSubtitleEffect: "wave",
   wallpaperSubtitleLines: [],
+  magicCircles: { ...DEFAULT_MAGIC_CIRCLES_SETTINGS },
 };
 
 export function splitWallpaperTitle(raw?: string | null): {
@@ -583,7 +656,11 @@ export function getWallpaperFontClass(fontId?: WallpaperFontId | null): string {
 
 export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
   if (!raw || typeof raw !== "object") {
-    return { ...DEFAULT_BACKDROP_SETTINGS, wallpaperSubtitleLines: [] };
+    return {
+      ...DEFAULT_BACKDROP_SETTINGS,
+      wallpaperSubtitleLines: [],
+      magicCircles: { ...DEFAULT_MAGIC_CIRCLES_SETTINGS },
+    };
   }
   const input = raw as Partial<SiteBackdropSettings>;
   const mode: SiteBackdropMode =
@@ -619,6 +696,7 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
         .filter(Boolean)
         .slice(0, 12)
     : [];
+  const magicCircles = normalizeMagicCirclesSettings(input.magicCircles);
   return {
     mode,
     solidColor,
@@ -627,6 +705,7 @@ export function normalizeBackdropSettings(raw?: unknown): SiteBackdropSettings {
     wallpaperSubtitleFont,
     wallpaperSubtitleEffect,
     wallpaperSubtitleLines,
+    magicCircles,
   };
 }
 
