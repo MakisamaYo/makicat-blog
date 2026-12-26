@@ -3,14 +3,17 @@ import { readJsonCollection, writeJsonCollection } from "@/lib/store";
 import {
   DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
+  DEFAULT_MAGIC_QUOTE_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
   DEFAULT_PAPER_PLANE_SETTINGS,
   normalizeBackdropSettings,
   normalizeGreetingSettings,
+  normalizeMagicQuoteSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
   normalizeThemePalette,
   type GreetingSettings,
+  type MagicQuoteSettings,
   type MascotSettings,
   type PaperPlaneSettings,
   type SiteBackdropSettings,
@@ -52,6 +55,7 @@ export interface SiteSettings {
   mascot: MascotSettings;
   paperPlane: PaperPlaneSettings;
   greetings: GreetingSettings;
+  magicQuote: MagicQuoteSettings;
   gameUids: GameUidEntry[];
   backgrounds: BackgroundScene[];
 }
@@ -189,6 +193,7 @@ export function getDefaultSiteSettings(): SiteSettings {
     mascot: { ...DEFAULT_MASCOT_SETTINGS, customLines: [] },
     paperPlane: { ...DEFAULT_PAPER_PLANE_SETTINGS, messages: [] },
     greetings: { ...DEFAULT_GREETING_SETTINGS },
+    magicQuote: { ...DEFAULT_MAGIC_QUOTE_SETTINGS },
     gameUids: siteConfig.gameUids.map((item) => ({ ...item })),
     backgrounds: DEFAULT_BACKGROUND_SCENES.map((item) => ({ ...item })),
   };
@@ -217,6 +222,7 @@ export async function getSiteSettingsAsync(): Promise<SiteSettings> {
     mascot: normalizeMascotSettings(stored.mascot),
     paperPlane: normalizePaperPlaneSettings(stored.paperPlane),
     greetings: normalizeGreetingSettings(stored.greetings),
+    magicQuote: normalizeMagicQuoteSettings(stored.magicQuote),
     gameUids:
       Array.isArray(stored.gameUids) && stored.gameUids.length > 0
         ? stored.gameUids.map((entry, idx) => {

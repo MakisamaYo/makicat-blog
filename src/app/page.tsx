@@ -220,7 +220,7 @@ export default async function HomePage() {
       </CinemaReveal>
 
       {/* Mid-Page Scroll-Driven Tagline Reveal Moment (B11) */}
-      <ScrollTaglineReveal />
+      <ScrollTaglineReveal config={settings.magicQuote} />
 
       {/* Main Content + Calm Editorial Monograph Sidebar */}
       <CinemaReveal>

@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DEFAULT_MAGIC_QUOTE_SETTINGS,
+  normalizeMagicQuoteSettings,
+  type MagicQuoteSettings,
+} from "@/lib/site-customization";
 
 interface StardustParticle {
   x: number;
@@ -37,7 +42,33 @@ const MAGIC_COLORS = [
  * - Idle-sleeping high-DPI Canvas wand stardust trail on hover (0% CPU when idle)
  * - Clicking anywhere casts a glowing mini hexagram spell ring + radiating 4-point stars
  */
-export function ScrollTaglineReveal() {
+export function ScrollTaglineReveal({
+  config = DEFAULT_MAGIC_QUOTE_SETTINGS,
+}: {
+  config?: MagicQuoteSettings;
+}) {
+  const [quoteCfg, setQuoteCfg] = useState<MagicQuoteSettings>(() =>
+    normalizeMagicQuoteSettings(config)
+  );
+
+  useEffect(() => {
+    setQuoteCfg(normalizeMagicQuoteSettings(config));
+  }, [config]);
+
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ magicQuote?: MagicQuoteSettings }>)
+        .detail;
+      if (detail?.magicQuote) {
+        setQuoteCfg(normalizeMagicQuoteSettings(detail.magicQuote));
+      }
+    };
+    window.addEventListener("yukilog:site-settings-updated", onUpdated);
+    return () => {
+      window.removeEventListener("yukilog:site-settings-updated", onUpdated);
+    };
+  }, []);
+
   const sectionRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -322,10 +353,17 @@ export function ScrollTaglineReveal() {
     }, 950);
   };
 
+  if (!quoteCfg.enabled) return null;
+
+  const hasPunchline = Boolean(
+    quoteCfg.punchlinePrefix || quoteCfg.punchlineHighlight
+  );
+
   return (
     <section
       ref={sectionRef}
       aria-label="冬日小记"
+      data-testid="home-magic-quote"
       className="relative flex w-full flex-col items-center py-4 sm:py-6"
     >
       <div
@@ -559,54 +597,64 @@ export function ScrollTaglineReveal() {
           </span>
 
           <div className="max-w-[660px] space-y-2.5">
-            <p
-              className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
-                revealed
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-2 opacity-0"
-              }`}
-            >
-              我真的是无语了，刚刚去超市，他们不让我进，说我很危险。
-            </p>
-
-            <p
-              style={{ transitionDelay: revealed ? "180ms" : "0ms" }}
-              className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
-                revealed
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-2 opacity-0"
-              }`}
-            >
-              我说我很健康，没咳嗽没发烧怎么就危✕险了？
-            </p>
-
-            <p
-              style={{ transitionDelay: revealed ? "360ms" : "0ms" }}
-              className={`relative inline-flex flex-wrap items-baseline gap-x-0.5 overflow-hidden rounded-lg pt-1 text-pretty text-base font-semibold leading-snug tracking-tight text-slate-900 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-xl dark:text-white ${
-                revealed
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-2 opacity-0"
-              }`}
-            >
-              <span>他们说：</span>
-              <span className="bg-gradient-to-r from-sky-600 via-indigo-500 to-sky-500 bg-clip-text text-transparent dark:from-sky-300 dark:via-violet-300 dark:to-cyan-200">
-                你帅气外表，就是一把尖利的刀。
-              </span>
-              <span
-                aria-hidden="true"
-                className="magic-star-breathe ml-1 inline-block text-sm text-amber-400/90 dark:text-amber-300/90"
+            {quoteCfg.line1 && (
+              <p
+                className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
+                  revealed
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-2 opacity-0"
+                }`}
               >
-                ✦
-              </span>
+                {quoteCfg.line1}
+              </p>
+            )}
 
-              {/* One-Shot Enchanted Wand Shimmer Passing Over Punchline */}
-              {revealed && (
+            {quoteCfg.line2 && (
+              <p
+                style={{ transitionDelay: revealed ? "180ms" : "0ms" }}
+                className={`text-pretty text-sm font-medium leading-relaxed text-[var(--fg-secondary)] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-base ${
+                  revealed
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-2 opacity-0"
+                }`}
+              >
+                {quoteCfg.line2}
+              </p>
+            )}
+
+            {hasPunchline && (
+              <p
+                style={{ transitionDelay: revealed ? "360ms" : "0ms" }}
+                className={`relative inline-flex flex-wrap items-baseline gap-x-0.5 overflow-hidden rounded-lg pt-1 text-pretty text-base font-semibold leading-snug tracking-tight text-slate-900 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-xl dark:text-white ${
+                  revealed
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-2 opacity-0"
+                }`}
+              >
+                {quoteCfg.punchlinePrefix && (
+                  <span>{quoteCfg.punchlinePrefix}</span>
+                )}
+                {quoteCfg.punchlineHighlight && (
+                  <span className="bg-gradient-to-r from-sky-600 via-indigo-500 to-sky-500 bg-clip-text text-transparent dark:from-sky-300 dark:via-violet-300 dark:to-cyan-200">
+                    {quoteCfg.punchlineHighlight}
+                  </span>
+                )}
                 <span
                   aria-hidden="true"
-                  className="magic-glint-pass pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-violet-200/45"
-                />
-              )}
-            </p>
+                  className="magic-star-breathe ml-1 inline-block text-sm text-amber-400/90 dark:text-amber-300/90"
+                >
+                  ✦
+                </span>
+
+                {/* One-Shot Enchanted Wand Shimmer Passing Over Punchline */}
+                {revealed && (
+                  <span
+                    aria-hidden="true"
+                    className="magic-glint-pass pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-violet-200/45"
+                  />
+                )}
+              </p>
+            )}
           </div>
         </div>
       </div>

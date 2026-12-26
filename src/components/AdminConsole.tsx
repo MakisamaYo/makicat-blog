@@ -66,6 +66,7 @@ import type {
 import {
   DEFAULT_BACKDROP_SETTINGS,
   DEFAULT_GREETING_SETTINGS,
+  DEFAULT_MAGIC_QUOTE_SETTINGS,
   DEFAULT_MASCOT_SETTINGS,
   DEFAULT_PAPER_PLANE_SETTINGS,
   GALLERY_ALBUMS,
@@ -74,6 +75,7 @@ import {
   normalizeBackdropSettings,
   normalizeGalleryAlbum,
   normalizeGreetingSettings,
+  normalizeMagicQuoteSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
   SITE_SOLID_COLORS,
@@ -83,6 +85,7 @@ import {
   WALLPAPER_SUBTITLE_EFFECTS,
   type GalleryAlbum,
   type GreetingSettings,
+  type MagicQuoteSettings,
   type MascotSettings,
   type PaperPlaneSettings,
   type SiteBackdropSettings,
@@ -1266,6 +1269,7 @@ export function AdminConsole() {
             mascot: savedSettings.mascot,
             paperPlane: savedSettings.paperPlane,
             greetings: savedSettings.greetings,
+            magicQuote: savedSettings.magicQuote,
           },
         })
       );
@@ -1323,6 +1327,23 @@ export function AdminConsole() {
       return {
         ...prev,
         greetings: {
+          ...cur,
+          [field]: value,
+        },
+      };
+    });
+  };
+
+  const updateMagicQuoteField = <K extends keyof MagicQuoteSettings>(
+    field: K,
+    value: MagicQuoteSettings[K]
+  ) => {
+    setSettings((prev) => {
+      if (!prev) return prev;
+      const cur = prev.magicQuote ?? normalizeMagicQuoteSettings(undefined);
+      return {
+        ...prev,
+        magicQuote: {
           ...cur,
           [field]: value,
         },
@@ -5603,6 +5624,176 @@ export function AdminConsole() {
                     placeholder="该睡觉啦"
                     className={`${INPUT_CLASS} text-xs`}
                   />
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Homepage Mid-Page Astral Magic Quote Card Customizer */}
+          {(() => {
+            const mq = settings.magicQuote || DEFAULT_MAGIC_QUOTE_SETTINGS;
+            return (
+              <div
+                id="admin-magic-quote-section"
+                className="ice-glass space-y-4 rounded-[2rem] p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                      <Sparkles className="h-4 w-4 text-sky-500" />
+                      <span>首页星霜魔法阵语录卡片（中段互动横幅）</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                      自定义首页中段带旋转魔法阵与星尘特效的语录卡片文案（三行自由编辑，可留空隐藏某一行，也可一键开关整张卡片）。
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSettings((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                magicQuote: {
+                                  ...DEFAULT_MAGIC_QUOTE_SETTINGS,
+                                  enabled: mq.enabled,
+                                },
+                              }
+                            : prev
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-sky-300/40 bg-white/55 px-3 py-1.5 text-xs font-semibold text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-sky-600 dark:bg-slate-900/45 dark:hover:text-sky-300"
+                    >
+                      恢复默认文案
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="admin-magic-quote-toggle"
+                      onClick={() =>
+                        updateMagicQuoteField("enabled", !mq.enabled)
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                        mq.enabled
+                          ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-300/50 bg-white/50 text-[var(--fg-muted)] dark:bg-slate-900/40"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          mq.enabled ? "bg-emerald-500" : "bg-slate-400"
+                        }`}
+                      />
+                      <span>
+                        {mq.enabled
+                          ? "语录卡片已开启（点击隐藏）"
+                          : "已隐藏语录卡片（点击开启）"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Preview */}
+                <div
+                  data-testid="admin-magic-quote-preview"
+                  className={`rounded-2xl border border-sky-300/35 bg-white/55 px-5 py-4 transition dark:bg-slate-900/45 ${
+                    mq.enabled ? "opacity-100" : "opacity-50"
+                  }`}
+                >
+                  <div className="mb-2 font-mono text-[10px] font-bold tracking-[0.18em] text-sky-600/80 dark:text-sky-300/80">
+                    LIVE QUOTE PREVIEW
+                  </div>
+                  <div className="space-y-1.5">
+                    {mq.line1 && (
+                      <p className="text-xs font-medium text-[var(--fg-secondary)] sm:text-sm">
+                        {mq.line1}
+                      </p>
+                    )}
+                    {mq.line2 && (
+                      <p className="text-xs font-medium text-[var(--fg-secondary)] sm:text-sm">
+                        {mq.line2}
+                      </p>
+                    )}
+                    {(mq.punchlinePrefix || mq.punchlineHighlight) && (
+                      <p className="pt-0.5 text-sm font-semibold text-slate-900 sm:text-base dark:text-white">
+                        <span>{mq.punchlinePrefix}</span>
+                        <span className="bg-gradient-to-r from-sky-600 via-indigo-500 to-sky-500 bg-clip-text text-transparent dark:from-sky-300 dark:via-violet-300 dark:to-cyan-200">
+                          {mq.punchlineHighlight}
+                        </span>
+                        <span className="ml-1 text-xs text-amber-400">✦</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className={LABEL_CLASS}>第一行文案（可留空）</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      data-testid="admin-magic-quote-line1"
+                      value={mq.line1}
+                      onChange={(e) =>
+                        updateMagicQuoteField("line1", e.target.value)
+                      }
+                      placeholder={DEFAULT_MAGIC_QUOTE_SETTINGS.line1}
+                      className={`${INPUT_CLASS} text-xs`}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={LABEL_CLASS}>第二行文案（可留空）</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      data-testid="admin-magic-quote-line2"
+                      value={mq.line2}
+                      onChange={(e) =>
+                        updateMagicQuoteField("line2", e.target.value)
+                      }
+                      placeholder={DEFAULT_MAGIC_QUOTE_SETTINGS.line2}
+                      className={`${INPUT_CLASS} text-xs`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>
+                      第三行前半句（普通加粗色，可留空）
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={48}
+                      data-testid="admin-magic-quote-prefix"
+                      value={mq.punchlinePrefix}
+                      onChange={(e) =>
+                        updateMagicQuoteField("punchlinePrefix", e.target.value)
+                      }
+                      placeholder={DEFAULT_MAGIC_QUOTE_SETTINGS.punchlinePrefix}
+                      className={`${INPUT_CLASS} text-xs`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>
+                      第三行高亮金句（冰蓝渐变高亮）
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      data-testid="admin-magic-quote-highlight"
+                      value={mq.punchlineHighlight}
+                      onChange={(e) =>
+                        updateMagicQuoteField(
+                          "punchlineHighlight",
+                          e.target.value
+                        )
+                      }
+                      placeholder={
+                        DEFAULT_MAGIC_QUOTE_SETTINGS.punchlineHighlight
+                      }
+                      className={`${INPUT_CLASS} text-xs`}
+                    />
+                  </div>
                 </div>
               </div>
             );

@@ -31,6 +31,7 @@ import {
   normalizeBackdropSettings,
   normalizeGalleryAlbum,
   normalizeGreetingSettings,
+  normalizeMagicQuoteSettings,
   normalizeMascotSettings,
   normalizePaperPlaneSettings,
   normalizeThemePalette,
@@ -542,6 +543,10 @@ export async function POST(request: Request) {
           input.greetings && typeof input.greetings === "object"
             ? normalizeGreetingSettings(input.greetings)
             : current.greetings,
+        magicQuote:
+          input.magicQuote && typeof input.magicQuote === "object"
+            ? normalizeMagicQuoteSettings(input.magicQuote)
+            : current.magicQuote,
         gameUids: Array.isArray(input.gameUids)
           ? input.gameUids.map((g, idx) => {
               const fb = current.gameUids[idx] || current.gameUids[0];

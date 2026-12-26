@@ -355,6 +355,64 @@ export function resolveTimeGreeting(
   };
 }
 
+export interface MagicQuoteSettings {
+  enabled: boolean;
+  line1: string;
+  line2: string;
+  punchlinePrefix: string;
+  punchlineHighlight: string;
+}
+
+export const DEFAULT_MAGIC_QUOTE_SETTINGS: MagicQuoteSettings = {
+  enabled: true,
+  line1: "我真的是无语了，刚刚去超市，他们不让我进，说我很危险。",
+  line2: "我说我很健康，没咳嗽没发烧怎么就危✕险了？",
+  punchlinePrefix: "他们说：",
+  punchlineHighlight: "你帅气外表，就是一把尖利的刀。",
+};
+
+export function normalizeMagicQuoteSettings(raw?: unknown): MagicQuoteSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_MAGIC_QUOTE_SETTINGS };
+  }
+  const input = raw as Partial<MagicQuoteSettings>;
+  const clean = (val: unknown, max = 120) =>
+    typeof val === "string" ? val.trim().slice(0, max) : undefined;
+
+  const line1 =
+    clean(input.line1) !== undefined
+      ? clean(input.line1)!
+      : DEFAULT_MAGIC_QUOTE_SETTINGS.line1;
+  const line2 =
+    clean(input.line2) !== undefined
+      ? clean(input.line2)!
+      : DEFAULT_MAGIC_QUOTE_SETTINGS.line2;
+  const punchlinePrefix =
+    clean(input.punchlinePrefix, 48) !== undefined
+      ? clean(input.punchlinePrefix, 48)!
+      : DEFAULT_MAGIC_QUOTE_SETTINGS.punchlinePrefix;
+  const punchlineHighlight =
+    clean(input.punchlineHighlight) !== undefined
+      ? clean(input.punchlineHighlight)!
+      : DEFAULT_MAGIC_QUOTE_SETTINGS.punchlineHighlight;
+
+  const hasAny = Boolean(line1 || line2 || punchlinePrefix || punchlineHighlight);
+  if (!hasAny) {
+    return {
+      ...DEFAULT_MAGIC_QUOTE_SETTINGS,
+      enabled: input.enabled !== false,
+    };
+  }
+
+  return {
+    enabled: input.enabled !== false,
+    line1,
+    line2,
+    punchlinePrefix,
+    punchlineHighlight,
+  };
+}
+
 export type SiteBackdropMode = "wallpaper" | "solid";
 
 export type WallpaperFontId =
