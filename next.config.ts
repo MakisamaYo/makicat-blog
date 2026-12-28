@@ -18,7 +18,36 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const noStoreHeaders = [
+      {
+        key: "Cache-Control",
+        value: "private, no-store, no-cache, must-revalidate",
+      },
+      { key: "CDN-Cache-Control", value: "no-store" },
+      { key: "Pragma", value: "no-cache" },
+    ];
+
     return [
+      {
+        source: "/admin",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/admin/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/studio",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/admin/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/(manage|publish|upload|moment-comments|likes|views|visitors|search|bgm|backgrounds)",
+        headers: noStoreHeaders,
+      },
       {
         source: "/giscus-ice-:theme.css",
         headers: [
