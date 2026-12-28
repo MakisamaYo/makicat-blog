@@ -33,11 +33,26 @@ import { VisitorTracker } from "@/components/VisitorTracker";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
+  applicationName: siteConfig.name,
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/favicon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  manifest: "/site.webmanifest",
   openGraph: {
     title: siteConfig.name,
     description: siteConfig.description,
@@ -52,11 +67,43 @@ export const metadata: Metadata = {
     description: siteConfig.description,
   },
   alternates: {
+    canonical: "/",
     types: {
       "application/rss+xml": `${siteConfig.url}/rss.xml`,
     },
   },
 };
+
+const CANONICAL_SITE_URL = siteConfig.url.replace(/\/+$/, "");
+
+const SITE_STRUCTURED_DATA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${CANONICAL_SITE_URL}/#website`,
+      url: `${CANONICAL_SITE_URL}/`,
+      name: siteConfig.name,
+      alternateName: siteConfig.englishName,
+      description: siteConfig.description,
+      inLanguage: "zh-CN",
+      publisher: { "@id": `${CANONICAL_SITE_URL}/#person` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${CANONICAL_SITE_URL}/#person`,
+      name: siteConfig.author.name,
+      url: `${CANONICAL_SITE_URL}/`,
+      image: {
+        "@type": "ImageObject",
+        url: `${CANONICAL_SITE_URL}/favicon-512x512.png`,
+        width: 512,
+        height: 512,
+      },
+      sameAs: [siteConfig.author.bilibili, siteConfig.author.github],
+    },
+  ],
+});
 
 const THEME_INIT_SCRIPT = `
 (function() {
@@ -130,6 +177,10 @@ export default async function RootLayout({
       <head>
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: SITE_STRUCTURED_DATA }}
+        />
         {initialBackdrop.mode !== "solid" && initialBackgrounds[0]?.url && (
           <link
             rel="preload"
