@@ -163,8 +163,8 @@ export function FriendApplyForm() {
           </div>
 
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/45 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-700 dark:border-sky-300/25 dark:text-sky-200">
-            <Sparkles className="h-3 w-3" />
-            <span>通过即上架</span>
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span>站长通过审核之后你的小站就可以显示啦~</span>
           </span>
         </div>
 
