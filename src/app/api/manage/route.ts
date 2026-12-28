@@ -6,12 +6,14 @@ import {
   BLOB_KEYS,
   getAllAcgItemsAsync,
   getAllBgmTracksAsync,
+  getAllFriendApplicationsAsync,
   getAllFriendsAsync,
   getAllGalleryPhotosAsync,
   getAllMomentsAsync,
   getAllPostDetailsAsync,
   type AcgItem,
   type BgmTrackItem,
+  type FriendApplication,
   type FriendLink,
   type GalleryPhoto,
   type MomentItem,
@@ -74,6 +76,7 @@ export async function GET(request: Request) {
     moments,
     acg,
     friends,
+    friendApplications,
     bgm,
     gallery,
     momentComments,
@@ -85,6 +88,7 @@ export async function GET(request: Request) {
     getAllMomentsAsync(),
     getAllAcgItemsAsync(),
     getAllFriendsAsync(),
+    getAllFriendApplicationsAsync(),
     getAllBgmTracksAsync(),
     getAllGalleryPhotosAsync(),
     readMomentCommentsMapAsync(),
@@ -107,6 +111,7 @@ export async function GET(request: Request) {
     moments,
     acg,
     friends,
+    friendApplications,
     bgm,
     gallery,
     momentComments,
@@ -157,6 +162,21 @@ interface UpsertFriendPayload {
     desc: string;
     tag: string;
   };
+}
+
+interface ReorderFriendsPayload {
+  action: "reorder_friends";
+  ids: string[];
+}
+
+interface ApproveFriendApplicationPayload {
+  action: "approve_friend_application";
+  id: string;
+}
+
+interface RejectFriendApplicationPayload {
+  action: "reject_friend_application";
+  id: string;
 }
 
 interface UpsertBgmPayload {
@@ -229,6 +249,9 @@ type ManagePostPayload =
   | UpsertAcgPayload
   | UpdateMomentPayload
   | UpsertFriendPayload
+  | ReorderFriendsPayload
+  | ApproveFriendApplicationPayload
+  | RejectFriendApplicationPayload
   | UpsertBgmPayload
   | UpsertGalleryPayload
   | UpsertSettingsPayload
@@ -405,6 +428,140 @@ export async function POST(request: Request) {
         item: normalized,
         url: "/friends",
         ...result,
+      });
+    }
+
+    if (payload.action === "reorder_friends") {
+      const requestedIds = Array.isArray(payload.ids)
+        ? payload.ids.map((id) => String(id || "").trim()).filter(Boolean)
+        : [];
+      if (requestedIds.length === 0) {
+        return NextResponse.json(
+          { error: "友链排序列表不能为空" },
+          { status: 400 }
+        );
+      }
+
+      const existing = await getAllFriendsAsync();
+      const byId = new Map(existing.map((f) => [f.id, f]));
+      const ordered: FriendLink[] = [];
+      const seen = new Set<string>();
+
+      for (const id of requestedIds) {
+        const item = byId.get(id);
+        if (item && !seen.has(id)) {
+          ordered.push(item);
+          seen.add(id);
+        }
+      }
+      for (const item of existing) {
+        if (!seen.has(item.id)) {
+          ordered.push(item);
+        }
+      }
+
+      const result = await writeJsonCollection(
+        BLOB_KEYS.friends,
+        "friends.json",
+        ordered,
+        "chore(friends): reorder friend links"
+      );
+
+      revalidatePath("/friends");
+
+      return NextResponse.json({
+        ...result,
+        ok: true,
+        friends: ordered,
+        url: "/friends",
+        message: "友链展示顺序已更新！",
+      });
+    }
+
+    if (payload.action === "approve_friend_application") {
+      const appId = String(payload.id || "").trim();
+      if (!appId) {
+        return NextResponse.json({ error: "缺少友链申请 ID" }, { status: 400 });
+      }
+
+      const [applications, existingFriends] = await Promise.all([
+        getAllFriendApplicationsAsync(),
+        getAllFriendsAsync(),
+      ]);
+
+      const target: FriendApplication | undefined = applications.find(
+        (a) => a.id === appId
+      );
+      if (!target) {
+        return NextResponse.json(
+          { error: "未找到该条友链申请（可能已处理）" },
+          { status: 404 }
+        );
+      }
+
+      const newFriend: FriendLink = {
+        id: `friend-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`,
+        name: target.name.trim(),
+        url: target.url.trim(),
+        avatar: target.avatar?.trim() || "/images/avatar-maki.jpg",
+        desc: target.desc?.trim() || "欢迎来到我的小站做客~",
+        tag: target.tag?.trim() || "好友",
+      };
+
+      const updatedFriends = [...existingFriends, newFriend];
+      const updatedApplications = applications.filter((a) => a.id !== appId);
+
+      await writeJsonCollection(
+        BLOB_KEYS.friends,
+        "friends.json",
+        updatedFriends,
+        `feat(friends): approve application ${newFriend.name}`
+      );
+      await writeJsonCollection(
+        BLOB_KEYS.friendApplications,
+        "friend-applications.json",
+        updatedApplications,
+        `chore(friends): remove approved application ${appId}`
+      );
+
+      revalidatePath("/friends");
+
+      return NextResponse.json({
+        ok: true,
+        friend: newFriend,
+        friends: updatedFriends,
+        friendApplications: updatedApplications,
+        url: "/friends",
+        message: `已通过「${newFriend.name}」的友链申请并直接上架冰晶友链墙！`,
+      });
+    }
+
+    if (payload.action === "reject_friend_application") {
+      const appId = String(payload.id || "").trim();
+      if (!appId) {
+        return NextResponse.json({ error: "缺少友链申请 ID" }, { status: 400 });
+      }
+
+      const applications = await getAllFriendApplicationsAsync();
+      const updatedApplications = applications.filter((a) => a.id !== appId);
+      if (updatedApplications.length === applications.length) {
+        return NextResponse.json(
+          { error: "未找到该条友链申请" },
+          { status: 404 }
+        );
+      }
+
+      await writeJsonCollection(
+        BLOB_KEYS.friendApplications,
+        "friend-applications.json",
+        updatedApplications,
+        `chore(friends): reject application ${appId}`
+      );
+
+      return NextResponse.json({
+        ok: true,
+        friendApplications: updatedApplications,
+        message: "已拒绝并删除该条友链申请",
       });
     }
 

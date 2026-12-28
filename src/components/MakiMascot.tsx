@@ -148,7 +148,7 @@ function getContextLine(pathname: string): string {
     return "雪境自习室就绪！小龙娘已经搬出笔记本陪你专注啦 💻";
   }
   if (pathname.startsWith("/friends")) {
-    return "雪境留言贴纸墙欢迎打卡～留下一句冬日问候，也可以顺手交换友链哦";
+    return "欢迎来到冰晶友链墙～按下方友链格式提交，审核通过就会直接上架哦";
   }
   if (pathname.startsWith("/about")) {
     return "被你发现关于 Maki Cat 的秘密档案啦 ✨";

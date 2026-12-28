@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
         headers: noStoreHeaders,
       },
       {
-        source: "/api/(manage|publish|upload|moment-comments|likes|views|visitors|search|bgm|backgrounds)",
+        source: "/api/(manage|publish|upload|moment-comments|friend-apply|likes|views|visitors|search|bgm|backgrounds)",
         headers: noStoreHeaders,
       },
       {

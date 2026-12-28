@@ -595,7 +595,7 @@ export function HomeVisitorLog({
               href="/friends"
               className="font-semibold text-sky-700 transition hover:text-sky-500 dark:text-sky-300 dark:hover:text-cyan-200"
             >
-              去雪境留言贴纸墙留句话 →
+              去冰晶友链墙串门 / 交换友链 →
             </Link>
           </div>
         </div>

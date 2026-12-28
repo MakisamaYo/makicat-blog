@@ -324,10 +324,10 @@ export function SearchModal({
       {
         id: "cmd-ticket",
         group: "command",
-        title: "前往雪境留言贴纸墙 & 友链",
-        subtitle: "留下贴纸留言或交换友情链接",
+        title: "前往冰晶友链墙 & 申请友链",
+        subtitle: "逛逛同频小站或按格式提交友链交换申请",
         badge: "友链",
-        keywords: "留言 贴纸 友链 交换 friends guestbook",
+        keywords: "友链 交换 申请 名片 friends links",
         icon: "ticket",
         action: () => go("/friends"),
       },

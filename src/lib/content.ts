@@ -69,6 +69,16 @@ export interface FriendLink {
   tag: string;
 }
 
+export interface FriendApplication {
+  id: string;
+  name: string;
+  url: string;
+  avatar: string;
+  desc: string;
+  tag: string;
+  createdAt: string;
+}
+
 export interface BgmTrackItem {
   id: string;
   title: string;
@@ -107,6 +117,7 @@ export const BLOB_KEYS = {
   moments: "moments-v1",
   acg: "acg-v1",
   friends: "friends-v1",
+  friendApplications: "friend-applications-v1",
   bgm: "bgm-v3",
   gallery: "gallery-v1",
 } as const;
@@ -448,6 +459,16 @@ export async function getAllFriendsAsync(): Promise<FriendLink[]> {
   return readJsonCollection<FriendLink[]>(
     BLOB_KEYS.friends,
     "friends.json",
+    []
+  );
+}
+
+export async function getAllFriendApplicationsAsync(): Promise<
+  FriendApplication[]
+> {
+  return readJsonCollection<FriendApplication[]>(
+    BLOB_KEYS.friendApplications,
+    "friend-applications.json",
     []
   );
 }

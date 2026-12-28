@@ -106,11 +106,11 @@ export function SiteExchangeCard() {
   return (
     <section className="space-y-5">
       <CinemaSceneDivider
-        cut="CUT 02"
+        cut="CUT 03"
         title="SITE CARD"
         meta="ONE-CLICK COPY · MAKICAT.CN"
         heading="交换友链名片"
-        subtitle="复制本站名片信息，在上方雪境留言贴纸墙留下你的小站即可申请互换"
+        subtitle="复制本站名片信息，在上方按友链格式提交你的站点即可申请互换"
       />
 
       <div className="ice-glass relative overflow-hidden rounded-3xl p-6 sm:p-7">
@@ -127,7 +127,7 @@ export function SiteExchangeCard() {
               <span>欢迎交换友链 · 本站名片信息</span>
             </h3>
             <p className="mt-1 text-xs text-[var(--fg-secondary)]">
-              如果你也有自己的二次元博客或技术小站，欢迎在上方雪境留言贴纸墙留下你的站点信息，审核通过后就会挂上冰晶友链墙！
+              如果你也有自己的二次元博客或技术小站，欢迎在上方「申请加入友链」填写你的站点信息，审核通过后就会直接上架冰晶友链墙！
             </p>
           </div>
 
@@ -197,7 +197,7 @@ export function SiteExchangeCard() {
 
         <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
           <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
-          <span>小提示：在上方雪境留言贴纸墙留下你的站点名称、网址、头像与一句话简介即可申请互换友链</span>
+          <span>小提示：在上方按友链格式填写你的站点名称、网址、头像、标签与一句话简介，审核通过后即自动成为冰晶友链</span>
         </div>
       </div>
     </section>
@@ -208,7 +208,7 @@ export function FriendsBoard({ friends }: { friends: FriendLink[] }) {
   return (
     <section className="space-y-5">
       <CinemaSceneDivider
-        cut="CUT 03"
+        cut="CUT 01"
         title="FRIENDS CIRCLE"
         meta={`${friends.length} SITES · SNOWFIELD LINKS`}
         heading="冰晶友链墙"

@@ -51,6 +51,7 @@ import {
 import type {
   AcgItem,
   BgmTrackItem,
+  FriendApplication,
   FriendLink,
   GalleryPhoto,
   MomentItem,
@@ -144,6 +145,7 @@ interface ManageResponse {
   moments: MomentItem[];
   acg: AcgItem[];
   friends: FriendLink[];
+  friendApplications?: FriendApplication[];
   bgm: BgmTrackItem[];
   gallery: GalleryPhoto[];
   momentComments: MomentCommentsMap;
@@ -306,6 +308,9 @@ export function AdminConsole() {
   const [moments, setMoments] = useState<MomentItem[]>([]);
   const [acgList, setAcgList] = useState<AcgItem[]>([]);
   const [friends, setFriends] = useState<FriendLink[]>([]);
+  const [friendApplications, setFriendApplications] = useState<
+    FriendApplication[]
+  >([]);
   const [bgmList, setBgmList] = useState<BgmTrackItem[]>([]);
   const [galleryList, setGalleryList] = useState<GalleryPhoto[]>([]);
   const [commentsMap, setCommentsMap] = useState<MomentCommentsMap>({});
@@ -435,6 +440,7 @@ export function AdminConsole() {
       setMoments(data.moments || []);
       setAcgList(data.acg || []);
       setFriends(data.friends || []);
+      setFriendApplications(data.friendApplications || []);
       setBgmList(data.bgm || []);
       setGalleryList(data.gallery || []);
       setCommentsMap(data.momentComments || {});
@@ -1112,6 +1118,114 @@ export function AdminConsole() {
       showToast("ok", data.message || "友链已更新！", "/friends");
       resetFriendForm();
       await loadInventory();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleMoveFriend = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= friends.length) return;
+    const prevFriends = friends;
+    const nextFriends = [...friends];
+    const [moved] = nextFriends.splice(index, 1);
+    nextFriends.splice(targetIndex, 0, moved);
+    setFriends(nextFriends);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reorder_friends",
+          ids: nextFriends.map((f) => f.id),
+        }),
+      });
+      const data = (await res.json()) as {
+        friends?: FriendLink[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setFriends(prevFriends);
+        showToast("err", data.error || "调整友链顺序失败");
+        return;
+      }
+      if (Array.isArray(data.friends)) {
+        setFriends(data.friends);
+      }
+      showToast("ok", data.message || "友链展示顺序已更新！", "/friends");
+    } catch {
+      setFriends(prevFriends);
+      showToast("err", "调整友链顺序时网络异常");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleApproveFriendApplication = async (app: FriendApplication) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "approve_friend_application",
+          id: app.id,
+        }),
+      });
+      const data = (await res.json()) as {
+        friends?: FriendLink[];
+        friendApplications?: FriendApplication[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "通过友链申请失败");
+        return;
+      }
+      if (Array.isArray(data.friends)) setFriends(data.friends);
+      if (Array.isArray(data.friendApplications)) {
+        setFriendApplications(data.friendApplications);
+      }
+      showToast(
+        "ok",
+        data.message || `已通过「${app.name}」并直接上架冰晶友链墙！`,
+        "/friends"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRejectFriendApplication = async (app: FriendApplication) => {
+    const confirmed = window.confirm(
+      `确定拒绝并删除「${app.name}」（${app.url}）的友链申请吗？`
+    );
+    if (!confirmed) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reject_friend_application",
+          id: app.id,
+        }),
+      });
+      const data = (await res.json()) as {
+        friendApplications?: FriendApplication[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showToast("err", data.error || "移除友链申请失败");
+        return;
+      }
+      if (Array.isArray(data.friendApplications)) {
+        setFriendApplications(data.friendApplications);
+      }
+      showToast("ok", data.message || "已拒绝并删除该条友链申请");
     } finally {
       setSaving(false);
     }
@@ -1889,6 +2003,10 @@ export function AdminConsole() {
                 {tab.key === "comments" && pendingCommentsCount > 0 ? (
                   <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950 shadow-sm">
                     待审 {pendingCommentsCount}
+                  </span>
+                ) : tab.key === "community" && friendApplications.length > 0 ? (
+                  <span className="rounded-full bg-amber-400/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950 shadow-sm">
+                    待审 {friendApplications.length}
                   </span>
                 ) : (
                   typeof tab.count === "number" && (
@@ -3932,10 +4050,108 @@ export function AdminConsole() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Friends Management */}
           <div className="ice-glass space-y-5 rounded-[2rem] p-6">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
-              <HeartHandshake className="h-4 w-4 text-rose-500" />
-              <span>友链管理 ({friends.length})</span>
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--fg-primary)]">
+                <HeartHandshake className="h-4 w-4 text-rose-500" />
+                <span>友链管理 ({friends.length})</span>
+              </h2>
+              <span className="text-[11px] text-[var(--fg-muted)]">
+                支持一键审核上架与上下调整前台顺序
+              </span>
+            </div>
+
+            {/* Pending Friend-Link Applications Queue */}
+            {friendApplications.length > 0 && (
+              <div className="space-y-3 rounded-2xl border border-amber-400/50 bg-amber-50/65 p-4 dark:border-amber-300/30 dark:bg-amber-950/25">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-2 w-2 rounded-full bg-amber-500" />
+                    <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-200">
+                      待审核友链申请 ({friendApplications.length})
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-amber-700/80 dark:text-amber-200/75">
+                    通过后将直接变成友链展示在前台
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {friendApplications.map((app) => (
+                    <div
+                      key={app.id}
+                      className="rounded-2xl border border-amber-300/45 bg-white/80 p-3 shadow-sm dark:border-amber-200/20 dark:bg-slate-900/65"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <img
+                            src={getOptimizedImageUrl(
+                              app.avatar || "/images/avatar-maki.jpg",
+                              320,
+                              78
+                            )}
+                            alt={app.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-10 w-10 shrink-0 rounded-xl border border-sky-200/60 object-cover"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-xs font-extrabold text-[var(--fg-primary)]">
+                                {app.name}
+                              </span>
+                              <span className="rounded-full border border-sky-300/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-200">
+                                {app.tag || "友链"}
+                              </span>
+                              <span className="font-mono text-[10px] text-[var(--fg-muted)]">
+                                {app.createdAt}
+                              </span>
+                            </div>
+                            <a
+                              href={app.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-sky-600 hover:underline dark:text-sky-300"
+                            >
+                              <span className="truncate">{app.url}</span>
+                              <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                            </a>
+                            <p className="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                              {app.desc}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleApproveFriendApplication(app)
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-600 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>通过上架</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void handleRejectFriendApplication(app)
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl bg-rose-500/12 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                            <span>拒绝</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <form onSubmit={(e) => void handleSaveFriend(e)} className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
@@ -4016,7 +4232,7 @@ export function AdminConsole() {
                 friends.map((f) => f.id),
                 "友链"
               )}
-              {friends.map((f) => {
+              {friends.map((f, index) => {
                 const checked = isItemSelected("friend", f.id);
                 return (
                 <div
@@ -4035,6 +4251,9 @@ export function AdminConsole() {
                       onChange={() => toggleItemSelect("friend", f.id)}
                       className="h-4 w-4 shrink-0 cursor-pointer rounded accent-sky-500"
                     />
+                    <span className="w-6 shrink-0 text-center font-mono text-[10px] font-bold text-[var(--fg-muted)]">
+                      #{String(index + 1).padStart(2, "0")}
+                    </span>
                     <img
                       src={getOptimizedImageUrl(f.avatar, 320, 78)}
                       alt={f.name}
@@ -4051,7 +4270,27 @@ export function AdminConsole() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={saving || index === 0}
+                      onClick={() => void handleMoveFriend(index, -1)}
+                      title="上移一位"
+                      aria-label={`上移友链 ${f.name}`}
+                      className="rounded-lg border border-sky-300/35 bg-white/70 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-900/60 dark:hover:text-sky-300"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving || index === friends.length - 1}
+                      onClick={() => void handleMoveFriend(index, 1)}
+                      title="下移一位"
+                      aria-label={`下移友链 ${f.name}`}
+                      className="rounded-lg border border-sky-300/35 bg-white/70 p-1.5 text-[var(--fg-secondary)] transition hover:border-sky-400 hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-35 dark:bg-slate-900/60 dark:hover:text-sky-300"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -4062,6 +4301,7 @@ export function AdminConsole() {
                         setFriendTag(f.tag);
                         setFriendDesc(f.desc);
                       }}
+                      title="编辑友链"
                       className="rounded-lg bg-sky-500/12 p-1.5 text-sky-700 dark:text-sky-200"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -4069,6 +4309,7 @@ export function AdminConsole() {
                     <button
                       type="button"
                       onClick={() => void handleDelete("friend", f.id, f.name)}
+                      title="删除友链"
                       className="rounded-lg bg-rose-500/12 p-1.5 text-rose-600 dark:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
