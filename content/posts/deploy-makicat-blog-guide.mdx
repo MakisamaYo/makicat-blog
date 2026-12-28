@@ -1,0 +1,211 @@
+---
+title: "从零搭建同款二次元全栈博客：域名、服务器选购与宝塔保姆级部署教程"
+date: "2026-12-28"
+summary: "Maki Cat の小破站完整开源部署教程：手把手带你搞定域名与云服务器选购避坑、DNS 解析、宝塔面板环境搭建、Next.js 15 构建与 PM2 守护、免费 HTTPS 证书以及后台 3 分钟个性化改造。"
+category: "建站教程"
+cover: "/images/wallpapers/wp-00-ice-water.webp"
+covers:
+  - "/images/wallpapers/wp-00-ice-water.webp"
+  - "/images/wallpapers/wp-05.webp"
+mood: "开源建站指南"
+featured: true
+tags:
+  - "建站教程"
+  - "Next.js 15"
+  - "宝塔面板"
+  - "域名与服务器"
+  - "开源博客"
+---
+
+很多小伙伴看完视频后问：**「这个二次元博客怎么才能自己搭一个？买域名和服务器会不会踩坑？」**
+
+本站源码已经在 GitHub 开源（[MakisamaYo/makicat-blog](https://github.com/MakisamaYo/makicat-blog)）。需要提前说明的是：开源仓库只包含网站前后端源码与基础示例数据，**不包含作者的服务器、域名环境和后台密码**，每位站长都需要在自己的服务器上独立运行。
+
+这篇保姆级图文教程配合 B 站视频同步更新，把所有踩坑点、可复制命令和配置文件一次整理好，跟着做 20 分钟就能拥有属于自己的二次元小破站。
+
+---
+
+## 一、第一步：怎么买域名不踩坑？
+
+域名就是你网站在互联网上的门牌号（比如 `makicat.cn`）。推荐选择正规大型注册商（阿里云、腾讯云、Cloudflare、Spaceship 等），重点看三件事：
+
+1. **看清首年价与次年续费价**：很多后缀首年只要几块钱，但第二年续费要好几十甚至上百元，下单前一定要点开价格表看清续费价。
+2. **常见后缀参考**：
+   - `.com`：最通用稳妥，首年和续费都比较稳定（约 70~85 元/年）。
+   - `.cn`：简短好看，需实名认证，次年续费约 39 元/年。
+   - `.top` / `.xyz`：预算有限尝鲜友好，选之前核对好续费价格即可。
+3. **及时完成实名/邮箱认证**：买完域名后按注册商提示完成认证，否则域名会被临时锁定无法解析。
+
+---
+
+## 二、第二步：独立云服务器怎么选？
+
+因为本站支持上传高清 2K 壁纸、相册和最大 100MB 的无损音乐，用**独立轻量应用服务器 + 宝塔面板**体验最完整，后续也完全不用折腾外部数据库。
+
+### 推荐配置清单
+
+| 项目 | 建议规格 | 原因 |
+| --- | --- | --- |
+| CPU 与内存 | **2 核 2G** 起（预算够选 2 核 4G） | 2G 内存可稳定运行，构建前加 2GB Swap 即可流畅打包 |
+| 操作系统 | **Ubuntu 22.04 LTS** | 对 Node.js 22、Next.js 15 和图片压缩组件兼容性最好 |
+| 硬盘容量 | **40 GB SSD 以上** | 方便后续自由放相册、壁纸和冬日歌单音频 |
+
+### 地域与备案选择（超重要！）
+
+- **中国大陆服务器**（上海 / 广州 / 北京等）：国内直连速度快，但**绑定域名对外开放前必须走 ICP 备案流程**（一般 1~2 周）。
+- **中国香港 / 新加坡 / 日本服务器**：**免备案**，买完做好域名解析就能直接访问，适合想当天上线的个人博客；后续想要更快加载，还可以给域名套一层 CDN 加速。
+
+---
+
+## 三、第三步：配置域名 DNS 解析
+
+拿到服务器的**公网 IP** 后，打开域名控制台的 **DNS 解析管理**，添加两条 `A` 记录：
+
+| 记录类型 | 主机记录 | 记录值 | 说明 |
+| --- | --- | --- | --- |
+| `A` | `@` | 你的服务器公网 IP | 让 `yourdomain.com` 指向服务器 |
+| `A` | `www` | 你的服务器公网 IP | 让 `www.yourdomain.com` 指向服务器 |
+
+保存后等待 2~3 分钟，在自己电脑终端里 `ping yourdomain.com`，能返回你的服务器 IP 就代表解析通了。
+
+---
+
+## 四、第四步：安装宝塔面板与基础环境
+
+### 1. 放行防火墙端口
+在云厂商控制台的「防火墙 / 安全组」中，放行 `22`（SSH）、`80`（HTTP）、`443`（HTTPS），以及安装完宝塔后生成的面板安全端口。
+
+### 2. 一键安装宝塔面板（Ubuntu）
+使用 SSH 登录服务器后执行：
+
+```bash
+wget -O install.sh https://download.bt.cn/install/install-ubuntu_6.0.sh && sudo bash install.sh ed8484bec
+```
+
+安装完成后登录宝塔面板，第一件事建议修改默认账号与密码。
+
+### 3. 安装三大必需组件
+在宝塔左侧 **「软件商店」** 中依次安装：
+1. **Nginx**：用于站点反向代理和自动申请免费 HTTPS 证书。
+2. **Node.js 版本管理器**：安装 **Node.js 22 LTS**（最低要求 Node 20+），并设为命令行默认版本。
+3. **Linux 工具箱**（2G 内存服务器强烈推荐）：打开后进入「Swap/虚拟内存」，添加 **2048 MB** 虚拟内存，避免编译 Next.js 时内存爆掉。
+
+打开宝塔左侧 **「终端」** 安装 PM2 进程守护工具：
+
+```bash
+node -v
+npm install -g pm2
+```
+
+---
+
+## 五、第五步：拉取开源代码、配置密码并启动
+
+### 1. 克隆代码仓库
+
+```bash
+mkdir -p /www/wwwroot
+cd /www/wwwroot
+git clone https://github.com/MakisamaYo/makicat-blog.git blog-app
+cd /www/wwwroot/blog-app
+```
+
+### 2. 生成强密码并写入 `.env.production`
+
+先随机生成一段 48 位后台管理密钥（请妥善保存，这就是你登录 `/admin` 后台的密码）：
+
+```bash
+openssl rand -hex 24
+```
+
+写入生产配置文件（把域名和密钥换成你自己的）：
+
+```bash
+cat > /www/wwwroot/blog-app/.env.production << 'EOF'
+NEXT_PUBLIC_SITE_URL=https://你的域名
+STUDIO_ADMIN_TOKEN=粘贴刚才生成的随机密钥
+EOF
+
+chmod 600 /www/wwwroot/blog-app/.env.production
+```
+
+### 3. 安装依赖、构建并用 PM2 常驻运行
+
+```bash
+npm install
+npm run build
+pm2 start npm --name "makicat-blog" -- start
+pm2 save
+pm2 startup
+```
+
+确认启动成功：
+
+```bash
+pm2 list
+curl -I http://127.0.0.1:3000
+```
+
+看到 `makicat-blog` 为 `online`、返回 `200 OK`，核心服务就已经跑起来啦！
+
+---
+
+## 六、第六步：绑定域名、反向代理与免费 HTTPS
+
+1. 宝塔左侧 **「网站」→「PHP项目」→「添加站点」**：填入你的域名（根目录选 `/www/wwwroot/blog-app`，PHP 选「纯静态」）。
+2. 点开站点右侧 **「设置」→「SSL」→「Let's Encrypt」**：勾选域名一键申请免费证书，成功后打开 **「强制 HTTPS」**。
+3. 点开 **「反向代理」→「添加反向代理」**：
+   - 目标 URL 填 `http://127.0.0.1:3000`
+   - 发送域名保持 `$host`
+4. 点开 **「配置文件」**，确认有以下上传限制和真实 IP 透传配置：
+
+```nginx
+client_max_body_size 120M;
+```
+
+```nginx
+proxy_pass http://127.0.0.1:3000;
+proxy_http_version 1.1;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+保存后，浏览器直接打开 `https://你的域名`，你的专属二次元博客就正式上线了！
+
+---
+
+## 七、第七步：3 分钟改造成你自己的小站
+
+访问 `https://你的域名/admin`，输入 `.env.production` 里的 `STUDIO_ADMIN_TOKEN` 登录管理后台：
+
+- **外观 & 配置**：一键修改站名、个人简介、B 站 / GitHub 链接、游戏 UID 名片、6 套全站主题色、纯色/壁纸模式、壁纸排序、双魔法阵、纸飞机、时段问候语与看板娘。
+- **内容与歌单**：清理默认示例文章，上传你自己的 2K 壁纸、AI 绘图/游戏插画相册与冬日音乐歌单（支持 2MB 分片上传和 LRC 双语歌词）。
+- **友链互换**：小站搭好之后，欢迎到本站的 [冰晶友链墙](/friends) 按格式提交友链申请，大家一起做雪境里的好邻居！
+
+---
+
+## 八、后续安全更新代码的正确姿势
+
+以后仓库更新了新功能，千万别直接覆盖线上目录，按下面这段脚本先备份 `.env.production`、`content/` 和 `public/uploads/` 再拉取重建，文章、图片和访客数据一个都不会丢：
+
+```bash
+BK="/tmp/makicat-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BK"
+cp -a /www/wwwroot/blog-app/.env.production "$BK/"
+cp -a /www/wwwroot/blog-app/content "$BK/"
+cp -a /www/wwwroot/blog-app/public/uploads "$BK/"
+
+cd /www/wwwroot/blog-app
+git fetch origin main && git reset --hard origin/main
+
+cp -a "$BK/.env.production" .env.production
+rm -rf content && cp -a "$BK/content" content
+mkdir -p public/uploads && cp -a "$BK/uploads/." public/uploads/
+
+npm install && rm -rf .next && npm run build
+pm2 restart makicat-blog --update-env && pm2 save
+```
+
+完整部署文档与 FAQ 也会同步维护在仓库根目录的 `DEPLOY.md` 中，如果教程帮到你了，别忘了给仓库点一颗免费的 Star！

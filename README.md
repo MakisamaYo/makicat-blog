@@ -3,6 +3,7 @@
 一个基于 Next.js 15、React 19 与 Tailwind CSS 4 构建的二次元蓝调雪境风格全栈个人网站，用于记录技术文章与开源项目、生活碎碎念、AI 绘图与游戏插画、冬日歌单以及番剧与游戏足迹。
 
 - 在线访问：[https://makicat.cn](https://makicat.cn)
+- 保姆级部署文档：[DEPLOY.md — 独立服务器 + 域名 + 宝塔从零部署指南](./DEPLOY.md)
 - Bilibili 主页：[真纪Makiovo](https://space.bilibili.com/12949796)
 - Agent Skills 仓库：[MakisamaYo/agent-skills](https://github.com/MakisamaYo/agent-skills)
 
@@ -23,7 +24,7 @@
 | 冬日音乐屋 | `/music` | 云端歌单管理、本地音频直传播放、Web Audio 三段声场均衡（EQ）、16 段实时 FFT 频谱、LRC 双语滚动歌词与跨页不断播 |
 | 番剧和游戏 | `/acg` | 个人追番与游戏游玩进度、评分卡片及日常刷新倒计时 |
 | 关于我 | `/about` | 个人档案、技术栈说明与可一键复制的游戏 UID 名片 |
-| 友链与留言 | `/friends` | 雪境留言贴纸墙（支持后台审核发布）、本站名片与友情链接展示 |
+| 冰晶友链墙 | `/friends` | 冰晶友链墙展示、标准友链格式自助申请（支持实时预览与后台一键通过直接上架）、后台友链顺序调节与本站名片一键复制 |
 | 时光归档 | `/archive` | 全站内容编年时间线归档与按分类/标签速览 |
 | 雪境自习室 | `/focus` | 番茄钟专注计时、全屏雪境时钟屏保、待办清单与 LRC 歌词校准 |
 
@@ -171,7 +172,9 @@ npm run start      # 启动生产服务
 3. **纯本地运行**
    - 若仅作本地学习或离线体验，直接按「本地开发」步骤运行即可，所有内容与媒体默认保存在本地 `content/` 与 `public/uploads/` 目录。
 
-### 5. 自有 Linux 服务器生产部署（Nginx + PM2）
+### 5. 自有 Linux 服务器生产部署（Nginx + PM2 / 宝塔面板）
+
+> 完整图文与保姆级命令清单（含域名选购避坑、轻量服务器配置与备案说明、DNS 解析、宝塔环境初始化、2GB Swap 配置、HTTPS 证书、安全迭代脚本与 CDN 联调）请直接阅读：[DEPLOY.md](./DEPLOY.md)。
 
 1. 在服务器项目目录创建 `.env.production`（请务必使用强随机口令，切勿提交到公开仓库）：
 
