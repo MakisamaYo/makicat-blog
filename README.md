@@ -3,7 +3,6 @@
 一个基于 Next.js 15、React 19 与 Tailwind CSS 4 构建的二次元蓝调雪境风格全栈个人网站，用于记录技术文章与开源项目、生活碎碎念、AI 绘图与游戏插画、冬日歌单以及番剧与游戏足迹。
 
 - 在线访问：[https://makicat.cn](https://makicat.cn)
-- 保姆级部署文档：[DEPLOY.md — 独立服务器 + 域名 + 宝塔从零部署指南](./DEPLOY.md)
 - Bilibili 主页：[真纪Makiovo](https://space.bilibili.com/12949796)
 - Agent Skills 仓库：[MakisamaYo/agent-skills](https://github.com/MakisamaYo/agent-skills)
 
@@ -172,9 +171,7 @@ npm run start      # 启动生产服务
 3. **纯本地运行**
    - 若仅作本地学习或离线体验，直接按「本地开发」步骤运行即可，所有内容与媒体默认保存在本地 `content/` 与 `public/uploads/` 目录。
 
-### 5. 自有 Linux 服务器生产部署（Nginx + PM2 / 宝塔面板）
-
-> 完整图文与保姆级命令清单（含域名选购避坑、轻量服务器配置与备案说明、DNS 解析、宝塔环境初始化、2GB Swap 配置、HTTPS 证书、安全迭代脚本与 CDN 联调）请直接阅读：[DEPLOY.md](./DEPLOY.md)。
+### 5. 自有 Linux 服务器生产部署（Nginx + PM2）
 
 1. 在服务器项目目录创建 `.env.production`（请务必使用强随机口令，切勿提交到公开仓库）：
 
