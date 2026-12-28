@@ -418,7 +418,7 @@ export default async function AboutPage() {
           cut="CUT 04"
           title="SYSTEM ARCHITECTURE"
           meta="06 MODULES"
-          heading="本站全栈技术架构"
+          heading="技术架构"
           subtitle="小破站的底层器物与工艺"
         />
 
