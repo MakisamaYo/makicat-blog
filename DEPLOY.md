@@ -12,7 +12,12 @@
 
 ### 1. 选购域名（约 15 ~ 75 元/年）
 
-可在阿里云（万网）、腾讯云（DNSPod）、Cloudflare Registrar、Spaceship 或 Porkbun 等正规注册商购买。
+本站教程演示的域名与独立云服务器均可在同一平台一站式选购：
+
+- **作者推广入口（通过此链接注册购买可支持开源维护）**：[https://hbyidc.com/recommend/O0gR51NLWyte](https://hbyidc.com/recommend/O0gR51NLWyte)
+- **平台官网地址**：[https://hb.bkvm.info/](https://hb.bkvm.info/)
+
+（你也可以根据自身习惯选择其他正规域名注册商，流程完全一致。）
 
 | 常见后缀 | 适用场景 | 避坑提醒 |
 | --- | --- | --- |
@@ -24,6 +29,8 @@
 > 选购原则：看清「首年价」与「次年续费价」；域名注册后先完成实名认证或邮箱验证，避免域名被暂停解析（`clientHold`）。
 
 ### 2. 选购独立云服务器（轻量应用服务器即可）
+
+同样可以直接在推荐平台一站式购买服务器与域名（[通过作者推广链接进入](https://hbyidc.com/recommend/O0gR51NLWyte) ｜ [平台官网 `hb.bkvm.info`](https://hb.bkvm.info/)），购买后在控制台即可拿到服务器公网 IP 与 SSH 登录信息。
 
 | 配置项 | 最低可用 | 推荐配置 | 说明 |
 | --- | --- | --- | --- |
